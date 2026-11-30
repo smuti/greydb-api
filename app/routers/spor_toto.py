@@ -172,8 +172,14 @@ def _generate_for_match(match_id: int, home: dict, away: dict, lig_haftasi: Opti
         if not takim.get("team_id"):
             raise stf.SporTotoFetchError(f"{taraf} takımı ({takim.get('name')}) veritabanındaki bir takıma eşleşmedi; önce eşleştir")
     # Veri maçın oynandığı turnuvadan: lig maçında lig, Avrupa kupası / Uluslar Ligi maçında o turnuva (son 5 maç, istatistik, korner, kart)
-    comp_id = stf.mac_turnuvasi(home.get("team_id"), away.get("team_id"), mac_tarihi)
-    match_data = stf.build_match_data(home, away, lig_haftasi, comp_id=comp_id)
+    # Yerel kupa istisna: kupada birkaç maç olur, veri takımın kendi liginden gelir
+    turnuva_id = stf.mac_turnuvasi(home.get("team_id"), away.get("team_id"), mac_tarihi)
+    home_league = stf.get_team_league(home["team_id"]) if home.get("team_id") else {}
+    away_league = stf.get_team_league(away["team_id"]) if away.get("team_id") else {}
+    kupa = stf.yerel_kupa_adi(turnuva_id, home_league.get("league_id"), away_league.get("league_id"))
+    match_data = stf.build_match_data(home, away, lig_haftasi, comp_id=None if kupa else turnuva_id)
+    if kupa:
+        match_data["lig"] = kupa
     dayanaklar = _paket_dayanaklari(match_id)
     if dayanaklar:      # haftanın Skorjin paketindeki "neden önemli" dayanakları: metin yalnız ham istatistik değil, oran/ihtiyaç/seri yorumunu da öğretir
         match_data["bizim_analizimiz"] = dayanaklar
@@ -181,15 +187,13 @@ def _generate_for_match(match_id: int, home: dict, away: dict, lig_haftasi: Opti
     # yazilir - build_match_data'nin "lig" alani basarisiz eslesmede lig_haftasi'na
     # (Sportoto'nun per-mac round etiketine, ör. "8. Hafta") duser, onu DB'ye yazmiyoruz,
     # cunku lig_haftasi zaten ayri bir kolonda duruyor.
-    home_league = stf.get_team_league(home["team_id"]) if home.get("team_id") else {}
-    away_league = stf.get_team_league(away["team_id"]) if away.get("team_id") else {}
     # Istatistiksel model (opsiyonel): olasilik + karar + gerekce. Basarisizsa None -> eski akis.
     farkli_lig = stf.farkli_lig_mi(home_league.get("league_id"), away_league.get("league_id"))
     if farkli_lig:
-        # Avrupa kupası: model yalnızca iç ligleri görür, iki ligin gücü aynı ölçekte değil -> piyasa oranı (yoksa model yok)
-        model = stf.fetch_piyasa_tahmini(home, away)
+        # Avrupa kupası / farklı kümeli yerel kupa: iki ligin gücü aynı ölçekte değil -> piyasa oranı (yoksa model yok)
+        model = stf.fetch_piyasa_tahmini(home, away, yerel_kupa=bool(kupa))
         milli = stf.milli_mac_mi(home_league.get("league_id"), away_league.get("league_id"))
-        turnuva = stf.ULUSLAR_LIGI if milli else stf.GENEL_TURNUVA
+        turnuva = kupa or (stf.ULUSLAR_LIGI if milli else stf.GENEL_TURNUVA)
         match_data["lig"] = turnuva
         if milli:
             # Milli maç: karar piyasadan (varsa); bizim milli modelimiz (milli-1.0, yalnız 1-0-2) oran yokken asıl model, oran varken yazıda ikinci görüş.
@@ -208,11 +212,11 @@ def _generate_for_match(match_id: int, home: dict, away: dict, lig_haftasi: Opti
     _save_entries(match_id, scenarios)
     _save_model(match_id, model)
     real_lig = home_league.get("league_name") or away_league.get("league_name")
-    if farkli_lig:
-        # Turnuva adı hafta çekilirken yazıldı; yazılmadıysa ya da eski üretimden ev sahibinin iç ligi kaldıysa genel ad
+    if farkli_lig or kupa:
+        # Turnuva adı hafta çekilirken yazıldı; yazılmadıysa ya da eski üretimden ev sahibinin iç ligi kaldıysa kupa / genel ad
         execute_insert(
             "UPDATE greydb.spor_toto_matches SET lig = :lig WHERE id = :id AND (lig IS NULL OR lig IN (:h, :a))",
-            {"lig": turnuva, "id": match_id, "h": home_league.get("league_name") or "", "a": away_league.get("league_name") or ""},
+            {"lig": kupa or turnuva, "id": match_id, "h": home_league.get("league_name") or "", "a": away_league.get("league_name") or ""},
         )
     elif real_lig:
         execute_insert(

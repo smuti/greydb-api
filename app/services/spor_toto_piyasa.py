@@ -50,6 +50,29 @@ def ikinci_gorus(piyasa: Dict[str, Any], model: Dict[str, Any]) -> Dict[str, Any
         uyarilar=[u for u in f.get("uyarilar", []) if "yeterli geçmiş veri yok" in u])
 
 
+# Yerel kupalar: (ad, o ülkenin public.leagues kimlikleri, kupanın kendi kimliği). 42 DFB Pokal, 43 Coppa Italia; Türkiye ve İngiltere kupalarının lig kaydı yok.
+# Kupa kimliği ülke kümesinde de durur: yalnız kupada görülmüş alt küme takımının public.teams.league_id'si kupa kimliğidir.
+YEREL_KUPALAR = (
+    ("Türkiye Kupası", frozenset({4, 28}), None),
+    ("İngiltere Kupası", frozenset({5, 36}), None),
+    ("Almanya Kupası", frozenset({7, 41, 42}), 42),
+    ("İtalya Kupası", frozenset({8, 44, 43}), 43),
+)
+YEREL_KUPA_LIG_IDLERI = tuple(k for _, _, k in YEREL_KUPALAR if k is not None)
+
+
+def yerel_kupa_adi(turnuva_id: Optional[int], ev_lig_id: Optional[int], dep_lig_id: Optional[int]) -> Optional[str]:
+    """Maç yerel kupa maçıysa adı, değilse None. Fikstürde turnuva biliniyorsa yalnız o belirler; bilinmiyorsa aynı ülkenin iki FARKLI kümesinden
+    takımlar ancak kupada karşılaşır. Aynı kümeden iki takımın fikstürü bulunamazsa lig maçı sayılır."""
+    for ad, ligler, kupa_id in YEREL_KUPALAR:
+        if turnuva_id is not None:
+            if turnuva_id == kupa_id:
+                return ad
+        elif ev_lig_id != dep_lig_id and {ev_lig_id, dep_lig_id} <= ligler:
+            return ad
+    return None
+
+
 def farkli_lig_mi(ev_lig_id: Optional[int], dep_lig_id: Optional[int]) -> bool:
     if ev_lig_id in AVRUPA_KUPA_LIG_IDLERI or dep_lig_id in AVRUPA_KUPA_LIG_IDLERI or milli_mac_mi(ev_lig_id, dep_lig_id):
         return True
@@ -108,7 +131,7 @@ def karar(p1: float, p0: float, p2: float) -> Dict[str, Any]:
 _PARCALAR = {"1": ("1",), "0": ("0",), "2": ("2",), "1-0": ("1", "0"), "1-2": ("1", "2"), "0-2": ("0", "2"), "1-0-2": ("1", "0", "2")}   # 1-2: beraberlik dışarıda; yalnız Fuat seçimi için, karar kuralı (karar) bunu seçmez
 
 
-def piyasa_tahmini(olaylar: List[Dict[str, Any]], ev_adi: str, dep_adi: str) -> Optional[Dict[str, Any]]:
+def piyasa_tahmini(olaylar: List[Dict[str, Any]], ev_adi: str, dep_adi: str, yerel_kupa: bool = False) -> Optional[Dict[str, Any]]:
     """matchforge /api/ms/predict sonucuyla aynı şekilde sözlük; iddaa'da maç ya da Maç Sonucu pazarı yoksa None."""
     olay = olay_bul(olaylar, ev_adi, dep_adi)
     oran = ms_pazari(olay) if olay else None
@@ -121,11 +144,12 @@ def piyasa_tahmini(olaylar: List[Dict[str, Any]], ev_adi: str, dep_adi: str) -> 
     for kod, parca in _PARCALAR.items():
         p = sum(ih[k] for k in parca)
         senaryolar.append(dict(senaryo=kod, ihtimal=p, guven_dili=_guven(p, len(parca)), onerilen=(kod == dec["senaryo"])))
+    neden = "farklı kümelerden" if yerel_kupa else "farklı ülke liglerinden"
     facts = dict(
         ev=ev_adi, deplasman=dep_adi, ihtimaller=dict(p1=p1, p0=p0, p2=p2),
         favori_taraf="ev" if p1 >= p2 else "deplasman",
         kademe=dec["tier"], onerilen=dec["senaryo"], banko=dec["banko"], kolon=dec["kolon"], senaryolar=senaryolar,
-        uyarilar=["Bu ihtimaller iddaa Maç Sonucu oranlarından (bahis payı çıkarılarak) hesaplandı; farklı ülke liglerinden takımlar karşılaştığı için istatistiksel modelin yerine kullanıldı.",
+        uyarilar=[f"Bu ihtimaller iddaa Maç Sonucu oranlarından (bahis payı çıkarılarak) hesaplandı; {neden} takımlar karşılaştığı için istatistiksel modelin yerine kullanıldı.",
                   "Kadro, sakatlık, hakem ve hava durumu hesaba katılmadı; tahmin maçtan günler önce üretilir."],
         model_version=KAYNAK, as_of=None, kaynak="piyasa", oranlar=oran)
     return dict(home_team_id=None, away_team_id=None, p1=p1, p0=p0, p2=p2, decision=dec, facts=facts)
