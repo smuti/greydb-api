@@ -259,7 +259,6 @@ async def check_prediction_results():
     - result'ı güncelle (won/lost/void)
     - Hata olursa status = 'problem' yap
     """
-    import httpx
     from datetime import datetime, timedelta
     
     # Maç saati en az 2 saat önce geçmiş ve henüz sonuçlanmamış tahminleri bul
@@ -326,20 +325,18 @@ async def check_prediction_results():
                         
                         if match_id_match:
                             fotmob_match_id = match_id_match.group(1)
-                            async with httpx.AsyncClient(timeout=10.0) as client:
-                                fotmob_api_url = f"https://www.fotmob.com/api/data/matchDetails?matchId={fotmob_match_id}"
-                                response = await client.get(fotmob_api_url)
-                                if response.status_code == 200:
-                                    data = response.json()
-                                    # Maç bitti mi kontrol et
-                                    if data.get("general", {}).get("finished"):
-                                        teams = data.get("header", {}).get("teams", [])
-                                        if len(teams) >= 2:
-                                            match_result = {
-                                                "home_score": teams[0].get("score", 0),
-                                                "away_score": teams[1].get("score", 0),
-                                                "status": "finished"
-                                            }
+                            from app.services.fotmob_sayfa import mac_detayi_async      # FotMob API'si imza istiyor: maç sayfasından
+                            data = await mac_detayi_async(int(fotmob_match_id), zaman_asimi=10.0)
+                            if data is not None:
+                                # Maç bitti mi kontrol et
+                                if data.get("general", {}).get("finished"):
+                                    teams = data.get("header", {}).get("teams", [])
+                                    if len(teams) >= 2:
+                                        match_result = {
+                                            "home_score": teams[0].get("score", 0),
+                                            "away_score": teams[1].get("score", 0),
+                                            "status": "finished"
+                                        }
                     except Exception as fotmob_error:
                         print(f"FotMob API error for prediction {pred_id}: {fotmob_error}")
             

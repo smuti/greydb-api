@@ -18,7 +18,6 @@ from app.services.takim_renk import NOTR, baskin_renk
 
 log = logging.getLogger("yayin")
 ISTATISTIK = "https://web-production-0ce73.up.railway.app"
-FOTMOB_DETAY = "https://www.fotmob.com/api/data/matchDetails"
 LOGO_URL = "https://images.fotmob.com/image_resources/logo/teamlogo/{id}.png"
 UA = {"User-Agent": "Mozilla/5.0"}
 _TSI = 3  # Türkiye saati UTC+3 (yaz saati yok)
@@ -40,8 +39,13 @@ def _get(url: str, **params) -> Optional[Any]:
 
 
 def fotmob_detay(mac_id: int) -> Optional[Dict[str, Any]]:
-    d = _get(FOTMOB_DETAY, matchId=mac_id)
-    return d if isinstance(d, dict) and d.get("general") else None
+    """matchDetails maç sayfasından (FotMob API'si 2026-11-30'dan beri imza istiyor)."""
+    from app.services.fotmob_sayfa import mac_detayi
+    try:
+        return mac_detayi(mac_id)
+    except Exception as e:  # noqa: BLE001
+        log.warning("FotMob maç sayfası %s: %s", mac_id, e)
+        return None
 
 
 _liglerin_takimlari: Dict[int, List[Dict[str, Any]]] = {}
