@@ -8,7 +8,6 @@ from fastapi import APIRouter, HTTPException, BackgroundTasks
 from pydantic import BaseModel
 from typing import Optional, List
 from datetime import datetime, timedelta
-import httpx
 import asyncio
 import time
 
@@ -19,14 +18,6 @@ router = APIRouter(
     prefix="/match-data",
     tags=["Match Data Management"]
 )
-
-# FotMob API config
-FOTMOB_API_URL = "https://www.fotmob.com/api/data"
-FOTMOB_HEADERS = {
-    "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-    "Accept": "application/json",
-}
-
 
 class UnprocessedMatch(BaseModel):
     id: int
@@ -60,19 +51,12 @@ class ProcessResult(BaseModel):
 
 
 async def fetch_match_details(match_id: int) -> dict:
-    """FotMob API'den maç detaylarını çek"""
-    url = f"{FOTMOB_API_URL}/matchDetails?matchId={match_id}"
-    
-    async with httpx.AsyncClient(timeout=30.0) as client:
-        response = await client.get(url, headers=FOTMOB_HEADERS)
-        
-        if response.status_code != 200:
-            raise HTTPException(
-                status_code=response.status_code,
-                detail=f"FotMob API error: {response.status_code}"
-            )
-        
-        return response.json()
+    """FotMob maç ayrıntısı (matchDetails biçimi) maç sayfasından: API 2026-11-30'dan beri imzalı x-mas başlığı istiyor (başlıksız 401)."""
+    from app.services.fotmob_sayfa import mac_detayi_async
+    data = await mac_detayi_async(match_id)
+    if data is None:
+        raise HTTPException(status_code=502, detail=f"FotMob maç sayfası okunamadı: {match_id}")
+    return data
 
 
 # process-finished ve refill-missing-data aynı anda çalışmasın (aynı maçı iki kez işlemesin).
