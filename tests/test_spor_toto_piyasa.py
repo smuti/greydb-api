@@ -91,7 +91,7 @@ def akis(monkeypatch):
     monkeypatch.setattr(router.stf, "get_team_league", lambda t: ligler[t])
     monkeypatch.setattr(router.stf, "build_match_data", lambda h, a, l, **k: {"ev_sahibi": "Fenerbahçe", "deplasman": "Liverpool", "lig": "Super Lig"})
     monkeypatch.setattr(router.stf, "fetch_model_prediction", lambda *a, **k: log.__setitem__("model_cagri", log["model_cagri"] + 1))
-    monkeypatch.setattr(router.stf, "fetch_piyasa_tahmini", lambda h, a: pz.piyasa_tahmini([olay("Fenerbahçe", "Liverpool")], "Fenerbahçe", "Liverpool"))
+    monkeypatch.setattr(router.stf, "fetch_piyasa_tahmini", lambda h, a, yerel_kupa=False: pz.piyasa_tahmini([olay("Fenerbahçe", "Liverpool")], "Fenerbahçe", "Liverpool"))
     def gen(md):
         log["md"] = md
         return [{"senaryo": c, "metin": "m", "onerilen": c == "1-0-2"} for c in ["1", "0", "2", "1-0", "0-2", "1-0-2"]]
@@ -120,7 +120,7 @@ def test_farkli_lig_ligi_ic_lige_cevirmez(akis):
 
 
 def test_farkli_lig_oran_yoksa_model_yok_yedek_kart(akis, monkeypatch):
-    monkeypatch.setattr(router.stf, "fetch_piyasa_tahmini", lambda h, a: None)
+    monkeypatch.setattr(router.stf, "fetch_piyasa_tahmini", lambda h, a, yerel_kupa=False: None)
     router._generate_for_match(5, HOME, AWAY, "4. Hafta", "2026-11-04T20:45:00")
     assert "model_tahmini" not in akis["md"]
     ent = [p for s, p in akis["sql"] if "INSERT INTO greydb.spor_toto_entries" in s]
@@ -235,7 +235,7 @@ def test_ikinci_gorus_yalniz_gecmis_uyarisi_tasinir_diger_uyarilar_degil():
 
 def test_uluslar_ligi_oran_yoksa_milli_model_kullanilir(akis, monkeypatch):
     monkeypatch.setattr(router.stf, "get_team_league", lambda t: {"league_id": 24, "league_name": "UEFA Nations League A"})
-    monkeypatch.setattr(router.stf, "fetch_piyasa_tahmini", lambda h, a: None)
+    monkeypatch.setattr(router.stf, "fetch_piyasa_tahmini", lambda h, a, yerel_kupa=False: None)
     cagrilar = []
     monkeypatch.setattr(router.stf, "fetch_model_prediction", lambda home, away, tarih, lig=None: cagrilar.append((tarih, lig)) or MILLI_MODEL)
     router._generate_for_match(5, HOME, AWAY, "6. Hafta", "2026-11-15T22:45:00")
@@ -249,7 +249,7 @@ def test_uluslar_ligi_oran_yoksa_milli_model_kullanilir(akis, monkeypatch):
 
 def test_uluslar_ligi_oran_ve_model_yoksa_model_yok(akis, monkeypatch):
     monkeypatch.setattr(router.stf, "get_team_league", lambda t: {"league_id": 24, "league_name": "UEFA Nations League A"})
-    monkeypatch.setattr(router.stf, "fetch_piyasa_tahmini", lambda h, a: None)
+    monkeypatch.setattr(router.stf, "fetch_piyasa_tahmini", lambda h, a, yerel_kupa=False: None)
     monkeypatch.setattr(router.stf, "fetch_model_prediction", lambda *a, **k: None)
     router._generate_for_match(5, HOME, AWAY, "6. Hafta", "2026-11-15T22:45:00")
     assert "model_tahmini" not in akis["md"]
@@ -259,7 +259,7 @@ def test_uluslar_ligi_oran_ve_model_yoksa_model_yok(akis, monkeypatch):
 
 def test_avrupa_kupasi_oran_yoksa_milli_model_cagrilmaz(akis, monkeypatch):
     # Kulüp kupası: oran yoksa model yok (kulüp modeli iki farklı ülke ligini karşılaştıramaz); milli model yalnız milli maçlarda
-    monkeypatch.setattr(router.stf, "fetch_piyasa_tahmini", lambda h, a: None)
+    monkeypatch.setattr(router.stf, "fetch_piyasa_tahmini", lambda h, a, yerel_kupa=False: None)
     router._generate_for_match(5, HOME, AWAY, "4. Hafta", "2026-11-04T20:45:00")
     assert akis["model_cagri"] == 0 and "model_tahmini" not in akis["md"]
 
@@ -267,7 +267,7 @@ def test_avrupa_kupasi_oran_yoksa_milli_model_cagrilmaz(akis, monkeypatch):
 def test_uluslar_ligi_eski_matchforge_kulup_modeli_kabul_edilmez(akis, monkeypatch):
     # Dağıtım sırası güvencesi: matchforge milli yönlendirmesi henüz yayında değilse kulüp modeli sahte %43/%27/%29 döner; milli maçta yalnız milli-* sürümü kabul
     monkeypatch.setattr(router.stf, "get_team_league", lambda t: {"league_id": 24, "league_name": "UEFA Nations League A"})
-    monkeypatch.setattr(router.stf, "fetch_piyasa_tahmini", lambda h, a: None)
+    monkeypatch.setattr(router.stf, "fetch_piyasa_tahmini", lambda h, a, yerel_kupa=False: None)
     eski = {**MILLI_MODEL, "p1": 0.4328, "p0": 0.2745, "p2": 0.2927, "facts": {"model_version": "harman-v1-2026-11-m5", "onerilen": "1-0"}}
     monkeypatch.setattr(router.stf, "fetch_model_prediction", lambda *a, **k: eski)
     router._generate_for_match(5, HOME, AWAY, "6. Hafta", "2026-11-15T22:45:00")

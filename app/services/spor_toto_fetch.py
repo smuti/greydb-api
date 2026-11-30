@@ -18,7 +18,7 @@ import httpx
 import pandas as pd
 
 from app.services.db import query_to_df, execute_insert
-from app.services.spor_toto_piyasa import GENEL_TURNUVA, ULUSLAR_LIGI, ULUSLAR_LIGI_IDLERI, farkli_lig_mi, ikinci_gorus, milli_mac_mi, turnuva_adi  # noqa: F401 (router tarafından stf üzerinden kullanılır)
+from app.services.spor_toto_piyasa import GENEL_TURNUVA, ULUSLAR_LIGI, ULUSLAR_LIGI_IDLERI, farkli_lig_mi, ikinci_gorus, milli_mac_mi, turnuva_adi, yerel_kupa_adi, YEREL_KUPA_LIG_IDLERI  # noqa: F401 (router tarafından stf üzerinden kullanılır)
 from app.services.skorjin_match_analysis import (
     MATCHFORGE_BASE,
     _get as _mf_get,
@@ -392,10 +392,9 @@ def _clean_for_json(obj: Any) -> Any:
     return obj
 
 
-# teamAnalyzer'ın kapsadığı 17 ligin ID'leri — skorjin_match_analysis.py'deki
-# LEAGUE_NAME_TO_ID map'in DEĞERLERİ. public.leagues.id ile AYNI ID uzayını
-# paylaştığı doğrulandı (ör. "Super Lig" hem public.leagues'te hem teamAnalyzer'da id=4).
-_RICH_TIER_LEAGUE_IDS = {4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 17, 20, 21, 24, 25, 26, 27}
+# Maç listeli (matchforge uçları) veri yolunu kullanan ligler; public.leagues.id (ör. "Super Lig" = 4). İlk 17'si skorjin_match_analysis.py'deki
+# LEAGUE_NAME_TO_ID değerleri; 28 1. Lig, 36 Championship, 41 2. Bundesliga, 44 Serie B, 42/43 yerel kupalar (yedek yolda maç listesi yok).
+_RICH_TIER_LEAGUE_IDS = {4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 17, 20, 21, 24, 25, 26, 27, 28, 36, 41, 42, 43, 44}
 
 
 def get_team_league(team_id: int) -> Dict[str, Any]:
@@ -413,21 +412,24 @@ def get_team_league(team_id: int) -> Dict[str, Any]:
 
 def mac_turnuvasi(home_team_id: Optional[int], away_team_id: Optional[int], mac_tarihi: Any) -> Optional[int]:
     """Spor Toto maçının oynandığı turnuva (public.leagues.id): fikstürde aynı ev/deplasman eşleşmesi, maç saatine en yakın kayıt (±3 gün).
-    Lig maçında lig, Avrupa kupasında kupa (ör. 10 Şampiyonlar Ligi), milli maçta Uluslar Ligi grubu. Bulunamazsa None (eski davranış)."""
+    Lig maçında lig, Avrupa kupasında kupa (ör. 10 Şampiyonlar Ligi), milli maçta Uluslar Ligi grubu. Bulunamazsa None (eski davranış).
+    Yerel kupa fikstürü oynanmadan önce yalnız upcoming_matches'te olabilir: matches'te yoksa orada yalnız yerel kupa aranır."""
     if not home_team_id or not away_team_id or mac_tarihi is None or pd.isna(mac_tarihi):
         return None
-    try:
-        df = query_to_df(
-            "SELECT league_id FROM public.matches WHERE home_team_id = %s AND away_team_id = %s "
-            "AND match_date BETWEEN CAST(%s AS timestamp) - interval '3 day' AND CAST(%s AS timestamp) + interval '3 day' "
-            "ORDER BY abs(extract(epoch FROM match_date - CAST(%s AS timestamp))) LIMIT 1",
-            (int(home_team_id), int(away_team_id), str(mac_tarihi), str(mac_tarihi), str(mac_tarihi)),
-        )
-    except Exception:
-        return None
-    if df.empty or pd.isna(df.iloc[0]["league_id"]):
-        return None
-    return int(df.iloc[0]["league_id"])
+    kupalar = ", ".join(str(k) for k in YEREL_KUPA_LIG_IDLERI)
+    for tablo, suzgec in (("public.matches", ""), ("public.upcoming_matches", f"AND league_id IN ({kupalar}) ")):
+        try:
+            df = query_to_df(
+                f"SELECT league_id FROM {tablo} WHERE home_team_id = %s AND away_team_id = %s {suzgec}"
+                "AND match_date BETWEEN CAST(%s AS timestamp) - interval '3 day' AND CAST(%s AS timestamp) + interval '3 day' "
+                "ORDER BY abs(extract(epoch FROM match_date - CAST(%s AS timestamp))) LIMIT 1",
+                (int(home_team_id), int(away_team_id), str(mac_tarihi), str(mac_tarihi), str(mac_tarihi)),
+            )
+        except Exception:
+            return None
+        if not df.empty and pd.notna(df.iloc[0]["league_id"]):
+            return int(df.iloc[0]["league_id"])
+    return None
 
 
 def _takim_db_adi(team_id: int) -> Optional[str]:
@@ -518,13 +520,13 @@ def fetch_model_prediction(home: Dict[str, Any], away: Dict[str, Any], mac_tarih
         return None
 
 
-def fetch_piyasa_tahmini(home: Dict[str, Any], away: Dict[str, Any]) -> Optional[Dict[str, Any]]:
-    """Farklı ülke ligleri maçı için iddaa Maç Sonucu oranından tahmin (matchforge sonucuyla aynı şekil). Maç iddaa listesinde yoksa
+def fetch_piyasa_tahmini(home: Dict[str, Any], away: Dict[str, Any], yerel_kupa: bool = False) -> Optional[Dict[str, Any]]:
+    """Farklı ligler (farklı ülke ya da yerel kupada farklı küme) maçı için iddaa Maç Sonucu oranından tahmin (matchforge sonucuyla aynı şekil). Maç iddaa listesinde yoksa
     (liste ~3 günlük pencere) ya da istek patlarsa None: üretim ASLA bunun yüzünden düşmez."""
     try:
         from app.routers.iddaa import olaylari_cek
         from app.services.spor_toto_piyasa import piyasa_tahmini
-        return piyasa_tahmini(olaylari_cek(), translate_team_name(home.get("name")) or "", translate_team_name(away.get("name")) or "")
+        return piyasa_tahmini(olaylari_cek(), translate_team_name(home.get("name")) or "", translate_team_name(away.get("name")) or "", yerel_kupa=yerel_kupa)
     except Exception as e:  # noqa: BLE001 — piyasa opsiyonel
         print(f"[spor_toto] piyasa oranı alınamadı: {e}")
         return None
