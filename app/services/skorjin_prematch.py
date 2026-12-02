@@ -208,6 +208,7 @@ class Kaynaklar:
     hakem: Optional[Callable[[str, Optional[str], Any, datetime], Tuple[Optional[Dict[str, Any]], Optional[Dict[str, Any]]]]] = None   # (ad, ülke, lig, maç günü) -> (hakem, lig istatistiği)
     karne: Optional[Callable[[Dict[str, Any]], None]] = None      # gol karnesi kaydı (greydb.gol_karne_tahmin); yoksa karne tutulmaz
     son_oran_kaydi: Optional[Callable[[int], Optional[datetime]]] = None   # iddaa kimliği -> son otomatik oran kaydının zamanı (UTC, naive)
+    son_oran_turleri: Optional[Callable[[int], Optional[Set[str]]]] = None  # iddaa kimliği -> son kayıttaki (her kaynak) açık pazar türleri "t_st"; kayıt yoksa None
     oran_kaydet: Optional[Callable[[Dict[str, Any], Dict[str, Any]], None]] = None   # (maç, ham iddaa olayı) -> greydb.odds_snapshots'a yeni satır
 
 
@@ -250,6 +251,15 @@ ORAN_KAYDI_TOLERANS_SAAT = 5 / 60          # 30 dakikalık zamanlamanın oynamas
 ORAN_KAYDI_SQL = """INSERT INTO greydb.odds_snapshots (iddaa_match_id, home_team, away_team, total_markets, raw_data, interpretation, created_by_email)
 VALUES (:eid, :ev, :dep, :n, CAST(:ham AS jsonb), NULL, :kaynak)"""
 SON_ORAN_KAYDI_SQL = "SELECT max(created_at) AS son FROM greydb.odds_snapshots WHERE iddaa_match_id = :eid AND created_by_email = :kaynak"
+# Son kayıttaki (otomatik ya da elle) açık pazar türleri; satır yoksa sonuç boş. Yalnız türler döner (ham olay taşınmaz).
+SON_ORAN_TURLERI_SQL = """SELECT (SELECT array_agg(DISTINCT (x->>'t') || '_' || (x->>'st')) FROM jsonb_array_elements(s.raw_data->'m') x
+                                  WHERE coalesce(x->>'s', '1') = '1') AS turler
+FROM greydb.odds_snapshots s WHERE s.iddaa_match_id = :eid AND jsonb_typeof(s.raw_data->'m') = 'array' ORDER BY s.created_at DESC LIMIT 1"""
+
+
+def acik_pazar_turleri(olay: Optional[Dict[str, Any]]) -> Set[str]:
+    """iddaa olayındaki açık (s=1 ya da s yok) pazarların türleri "t_st". Tür: çizgi kayınca değişmez (pazar kimliği değişir)."""
+    return {f"{x.get('t')}_{x.get('st')}" for x in (olay or {}).get("m") or [] if x.get("s", 1) == 1}
 
 
 def oran_kaydi_gerekli(kickoff: datetime, simdi: datetime, son: Optional[datetime]) -> bool:
@@ -271,6 +281,13 @@ def _oran_kaydi(m: Dict[str, Any], olay: Optional[Dict[str, Any]], k: Kaynaklar,
         if oran_kaydi_gerekli(m["match_date"], simdi, son):
             k.oran_kaydet(m, olay)
             rapor["oran_kaydi"] += 1
+        elif m["match_date"] > simdi and k.son_oran_turleri:
+            # iddaa sonradan pazar açtıysa (ör. maç günü takım şut/faul/taç) sırayı bekleme: yeni pazar listeye en geç bir sonraki oran koşusunda girer
+            eski = k.son_oran_turleri(m["iddaa_event_id"])
+            if eski is not None and acik_pazar_turleri(olay) - eski:
+                k.oran_kaydet(m, olay)
+                rapor["oran_kaydi"] += 1
+                rapor["oran_kaydi_yeni_pazar"] += 1
     except Exception as e:  # noqa: BLE001 — oran geçmişi yazılamazsa ön maç verisi yine hazırlanır
         rapor["hatalar"].append({"fotmob_match_id": m["fotmob_match_id"], "hata": f"oran_kaydi: {type(e).__name__}"})
 
@@ -304,7 +321,7 @@ def hazirla(kapsam: str, dry_run: bool, k: Kaynaklar, simdi: datetime, model_sur
     ufuk = simdi + (timedelta(days=ufuk_gun) if kapsam == "gunluk" else timedelta(hours=oran_ufku_saat))
     maclar = k.maclar(simdi, ufuk)
     rapor: Dict[str, Any] = {"kapsam": kapsam, "dry_run": dry_run, "aday": len(maclar), "hazirlanan": 0, "model_yok": 0,
-                             "iddaa_hatasi": 0, "fotmob_hatasi": 0, "sezon_hatasi": 0, "okuma_hatasi": 0, "oyuncu_hatasi": 0, "hakem_hatasi": 0, "program_hatasi": 0, "satiri_yok": 0, "iddaa_kimligi_yok": 0, "karne_kaydi": 0, "oran_kaydi": 0,
+                             "iddaa_hatasi": 0, "fotmob_hatasi": 0, "sezon_hatasi": 0, "okuma_hatasi": 0, "oyuncu_hatasi": 0, "hakem_hatasi": 0, "program_hatasi": 0, "satiri_yok": 0, "iddaa_kimligi_yok": 0, "karne_kaydi": 0, "oran_kaydi": 0, "oran_kaydi_yeni_pazar": 0,
                              "model_yok_ayrinti": {"kapsam_disi": 0, "yeni_takim": 0, "matris_yok": 0}, "hatalar": [], "maclar": []}
 
     modeller: Dict[int, Dict[str, Any]] = {}
@@ -666,7 +683,7 @@ def gercek_kaynaklar() -> Kaynaklar:
         form=lambda takim, tarih: execute_query(FORM_SQL, {"t": takim, "tarih": tarih}),
         h2h=lambda a, b, tarih: execute_query(H2H_SQL, {"a": a, "b": b, "tarih": tarih}),
         model=_model, iddaa=_iddaa, mevcut=_mevcut, yaz=_yaz, fotmob=_fotmob, sezon=_sezon_kaynagi(), okuma=_okuma_kaynagi(), oyuncu=_oyuncu_kaynagi(), hakem=_hakem_kaynagi(), program=_program_kaynagi(), alias=_alias_senkron, karne=_karne_yaz,
-        son_oran_kaydi=_son_oran_kaydi, oran_kaydet=_oran_kaydet,
+        son_oran_kaydi=_son_oran_kaydi, son_oran_turleri=_son_oran_turleri, oran_kaydet=_oran_kaydet,
     )
 
 
@@ -675,6 +692,12 @@ def _son_oran_kaydi(eid: int) -> Optional[datetime]:
     r = db.execute_query(SON_ORAN_KAYDI_SQL, {"eid": eid, "kaynak": ORAN_KAYDI_KAYNAK})
     son = r[0]["son"] if r else None
     return son.astimezone(timezone.utc).replace(tzinfo=None) if son is not None and son.tzinfo else son
+
+
+def _son_oran_turleri(eid: int) -> Optional[Set[str]]:
+    from app.services import db
+    r = db.execute_query(SON_ORAN_TURLERI_SQL, {"eid": eid})
+    return set(r[0]["turler"] or []) if r else None
 
 
 def _oran_kaydet(m: Dict[str, Any], olay: Dict[str, Any]) -> None:
