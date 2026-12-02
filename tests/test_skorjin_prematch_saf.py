@@ -4,7 +4,7 @@ from datetime import datetime
 import pytest
 
 from app.services.skorjin_prematch import (
-    h2h_listesi, iddaa_kalabalik, iddaa_oranlari, model_verisi, takim_maclari,
+    FORM_SQL, h2h_listesi, iddaa_kalabalik, iddaa_oranlari, model_verisi, takim_maclari,
 )
 
 CFG = {"1_1": {"n": "Maç Sonucu"}, "1_89": {"n": "Karşılıklı Gol"}, "1_101": {"n": "Alt/Üst {0}"}}
@@ -34,6 +34,20 @@ def test_takim_maclari_takimin_penceresinden_yazar_ve_sirayi_korur():
 def test_takim_maclari_skorsuz_maci_atlar():
     rows = [satir(datetime(2026, 9, 17), 1, 7, None, None), satir(datetime(2026, 9, 10), 1, 7, 1, 1)]
     assert [m["d"] for m in takim_maclari(rows, 1)] == ["2026-09-10"]
+
+
+def test_takim_maclari_turnuva_kimligini_yazar():
+    r = satir(datetime(2026, 9, 17), 1, 7, 2, 0)
+    r["lig_id"] = 36
+    assert takim_maclari([r], 1)[0]["lg"] == 36
+
+
+def test_takim_maclari_turnuva_kimligi_yoksa_lg_yazmaz():
+    assert "lg" not in takim_maclari([satir(datetime(2026, 9, 17), 1, 7, 2, 0)], 1)[0]
+
+
+def test_form_sorgusu_turnuva_kimligini_getirir():
+    assert "m.league_id AS lig_id" in FORM_SQL
 
 
 # ---------------------------------------------------------------- h2h

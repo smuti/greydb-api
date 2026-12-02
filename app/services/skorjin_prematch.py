@@ -55,6 +55,8 @@ def takim_maclari(satirlar: List[Dict[str, Any]], takim_ic_id: Any) -> List[Dict
             "gf": s["home_score"] if ev_mi else s["away_score"], "ga": s["away_score"] if ev_mi else s["home_score"],
             "opp": s["dep_ad"] if ev_mi else s["ev_ad"],
         }
+        if s.get("lig_id") is not None:
+            mac["lg"] = s["lig_id"]          # maçın turnuvası (public.leagues.id): Skorjin lig maçında yalnız lig, kupada yalnız o kupa formunu okur
         st = _istatistik(s, ev_mi)
         if st:
             mac["st"] = st
@@ -557,7 +559,7 @@ JOIN public.teams dep ON dep.id = m.away_team_id
 """
 _FILTRE = "AND m.finished AND NOT COALESCE(m.cancelled, false) AND m.home_score IS NOT NULL AND m.away_score IS NOT NULL AND m.match_date < :tarih"
 _FORM_ORTAK = _ORTAK.replace(
-    "dep.name AS dep_ad", "dep.name AS dep_ad,\n"
+    "dep.name AS dep_ad", "dep.name AS dep_ad, m.league_id AS lig_id,\n"
     "       st.home_shots AS ev_sut, st.away_shots AS dep_sut, st.home_shots_on_target AS ev_isabetli, st.away_shots_on_target AS dep_isabetli,\n"
     "       st.home_corners AS ev_korner, st.away_corners AS dep_korner, st.home_yellow_cards AS ev_sari, st.away_yellow_cards AS dep_sari"
 ) + "LEFT JOIN public.match_stats st ON st.match_id = m.id\n"
