@@ -46,7 +46,7 @@ def _normalize(name: str) -> str:
 
 # Spor Toto'nun (Türkçe medya) kullandığı ad ile veritabanındaki ad farklıysa: normalize edilmiş Spor Toto adı -> normalize edilmiş veritabanı adı.
 # Yalnız canlıda doğrulanmış olanlar yazılır ("Athletic Bilbao" = "Athletic Club", "Bayern Münih" = "Bayern München"); yeni eşleşmeyen takım çıkarsa buraya eklenir.
-TAKIM_ADI_ESLEMELERI = {"athletic bilbao": "athletic club", "bayern munih": "bayern munchen"}
+TAKIM_ADI_ESLEMELERI = {"athletic bilbao": "athletic club", "bayern munih": "bayern munchen", "marsilya": "marseille"}
 
 # Milli takımlar (Uluslar Ligi vb.): Spor Toto Türkçe yazar ("Fransa"), veritabanı İngilizce ("France"). Ters sözlük, ekranda İngilizce -> Türkçe çeviren
 # NATIONAL_TEAM_NAMES_TR'den kurulur; aynı Türkçe ada giden iki ad varsa (Republic of Ireland / Ireland) veritabanındaki ad seçilir.
