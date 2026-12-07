@@ -88,6 +88,18 @@ def test_baslangic_verisi_kararlari_icerir():
     assert not any("Rusya" in s["ad"] or "Bolivya" in s["ad"] for s in SEED)
 
 
+def test_baslangic_verisi_alt_ve_yan_ligleri_icerir_fotmob_kimligiyle():
+    """Gol/form analizi için verisi sistemde olan ligler (lig tablosu ucuyla doğrulandı): Championship 48, Eredivisie 57, Liga Portugal 61, Serie B 86, 2. Bundesliga 146, Belçika Pro Lig 40."""
+    kimlik = {s["ad"]: (s.get("fotmob_ids") or [None])[0] for s in SEED}
+    assert kimlik["Championship"] == 48 and kimlik["Eredivisie"] == 57 and kimlik["Liga Portugal"] == 61
+    assert kimlik["Serie B"] == 86 and kimlik["2. Bundesliga"] == 146 and kimlik["Belçika Pro Lig"] == 40
+    assert all(s["logo_id"] == s["fotmob_ids"][0] for s in SEED if s["ad"] in ("Championship", "Eredivisie", "Liga Portugal", "Serie B", "2. Bundesliga", "Belçika Pro Lig"))
+
+
+def test_tff_1_lig_fotmob_kimligiyle_de_eslesir():
+    assert 165 in next(s for s in SEED if s["anahtar"] == "tff-1-lig").get("fotmob_ids", [])
+
+
 def test_baslangic_verisi_beklenen_maclari_eslestirir():
     def tutar(s, ulke, ad, lig_id=0):
         return lig_id in (s.get("fotmob_ids") or []) or (

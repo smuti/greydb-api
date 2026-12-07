@@ -54,10 +54,10 @@ def _virgul(n: float) -> str:
     return str(n).replace(".", ",")
 
 
-def _sira_blogu(baslik: str, s: dict | None, ort_on_ek: str, saha_adi: str, aciklama: str) -> dict:
+def _sira_blogu(baslik: str, s: dict | None, ort_on_ek: str, saha_adi: str, aciklama: str, kapsam: str = "ligde") -> dict:
     """"Bu sezon ligde 9., evinde 7." cümlesi ve "Maç başı ortalama ... 1,6" satırı (sunucuda hazır)."""
     s = s or {}
-    parcalar = [f"ligde {s['sira']}."] if "sira" in s else []
+    parcalar = [f"{kapsam} {s['sira']}."] if "sira" in s else []
     if s.get("saha"):
         parcalar.append(f"{saha_adi} {s['saha']['sira']}.")
     metin = "Bu sezon " + ", ".join(parcalar) if parcalar else ""
@@ -110,9 +110,10 @@ def _dagilim_tablolari(t: dict) -> list[dict]:
     return [{"tur": tur, "baslik": baslik, "kapsamlar": k} for tur, baslik, k in tablolar if k]
 
 
-def _takim_kutusu(tablo: list[dict], takim: dict, ev_mi: bool, lig_ad: str | None) -> dict:
+def _takim_kutusu(tablo: list[dict], takim: dict, ev_mi: bool, lig_ad: str | None, turnuva: bool = False) -> dict:
     ic_dis = "ic_" if ev_mi else "dis_"
     saha_adi = "evinde" if ev_mi else "deplasmanda"
+    kapsam = "turnuvada" if turnuva else "ligde"          # kupa ve Avrupa turnuvalarında "ligde" yanıltıcı olur
 
     def alan(alan_adi: str, kucuk_iyi: bool):
         genel = _siralama(tablo, takim, alan_adi, kucuk_iyi) or {}
@@ -122,8 +123,8 @@ def _takim_kutusu(tablo: list[dict], takim: dict, ev_mi: bool, lig_ad: str | Non
     g = _dagilim(takim, "")
     return {
         "tur": "takim_gol", "id": takim["takim_id"], "ad": takim["takim"], "mac": takim["oynanan"], "lig_ad": lig_ad,
-        "gol_atma": _sira_blogu("Gol atmada", alan("atilan", False), "Maç başı ortalama gol", saha_adi, "1. sıra ligde en çok gol atan takımdır."),
-        "gol_yeme": _sira_blogu("Gol yemede", alan("yenilen", True), "Maç başı ortalama yenen gol", saha_adi, "1. sıra ligde en az gol yiyen takımdır."),
+        "gol_atma": _sira_blogu("Gol atmada", alan("atilan", False), "Maç başı ortalama gol", saha_adi, f"1. sıra {kapsam} en çok gol atan takımdır.", kapsam),
+        "gol_yeme": _sira_blogu("Gol yemede", alan("yenilen", True), "Maç başı ortalama yenen gol", saha_adi, f"1. sıra {kapsam} en az gol yiyen takımdır.", kapsam),
         "dagilim_baslik": f"Bu sezon toplam {takim['oynanan']} maçta",
         "dagilim": g,
         "dagilimlar": _dagilim_kapsamlari(takim),
@@ -131,7 +132,7 @@ def _takim_kutusu(tablo: list[dict], takim: dict, ev_mi: bool, lig_ad: str | Non
     }
 
 
-def gol_kutulari(tablo: list[dict], ev_id: int, dep_id: int, beklenen: str | None, lig_ad: str | None) -> list[dict]:
+def gol_kutulari(tablo: list[dict], ev_id: int, dep_id: int, beklenen: str | None, lig_ad: str | None, turnuva: bool = False) -> list[dict]:
     """Ayrı kutular: [Beklenen gol (sayı yoksa atlanır), ev sahibi takım kutusu, deplasman takım kutusu].
     Takımlardan biri tabloda yoksa, hiç maç oynamadıysa ya da tabloda `ust05` yoksa (eski sunucu) boş liste."""
     if not tablo:
@@ -141,7 +142,7 @@ def gol_kutulari(tablo: list[dict], ev_id: int, dep_id: int, beklenen: str | Non
     if not ev or not dep or ev.get("oynanan", 0) <= 0 or dep.get("oynanan", 0) <= 0 or "ust05" not in ev or "ust05" not in dep:
         return []
     kutular = [{"tur": "beklenen_gol", "baslik": "Beklenen gol", "beklenen": beklenen, "lig_ad": lig_ad}] if beklenen else []
-    return [*kutular, _takim_kutusu(tablo, ev, True, lig_ad), _takim_kutusu(tablo, dep, False, lig_ad)]
+    return [*kutular, _takim_kutusu(tablo, ev, True, lig_ad, turnuva), _takim_kutusu(tablo, dep, False, lig_ad, turnuva)]
 
 
 def _kg_blogu(baslik: str, adet: int, mac: int) -> dict:

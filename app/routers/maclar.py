@@ -124,8 +124,9 @@ def form_bloklari_al(mac_id: int) -> dict:
     return _onbellekli(("form", mac_id), OKUMA_OMRU_SN, lambda: skorjin_form(mac_id)).get("bloklar") or {}
 
 
-# Lig tablosu (takım bazında sezon toplamları) olan FotMob ligleri: gol kutusu yalnızca bunlarda çizilir.
-TABLOLU_LIGLER = {71, 47, 87, 55, 54, 53, 57, 61, 48}
+# Yurt içi lig kimlikleri (FotMob): "Bu sezon ligde 9." denir. Listede olmayan her yarışma (kupa, Avrupa turnuvaları) "turnuvada" der.
+# Gol analizi için lig listesi YOKTUR: maçın kendi lig kimliğiyle tablo istenir, takımlar tabloda varsa kutular çıkar.
+YURT_ICI_LIGLER = {71, 47, 87, 55, 54, 53, 57, 61, 48, 86, 146, 40, 165}
 MAC_OMRU_SN = 3600
 LIG_OMRU_SN = 600
 
@@ -171,10 +172,9 @@ def mac_odasi(mac_id: int):
         gorus, tasinan = None, {}
     gol_kutulari = []
 
-    mac, lig_id = None, None
+    mac = None
     try:
         mac = mac_bilgisi_al(mac_id)
-        lig_id = next((i for i in (mac.get("league_id"), mac.get("parent_league_id")) if i in TABLOLU_LIGLER), None)
     except Exception as e:
         print(f"maclar/oda: maç bilgisi alınamadı ({mac_id}): {e}")
 
@@ -186,18 +186,28 @@ def mac_odasi(mac_id: int):
             print(f"maclar/oda: form analizi alınamadı ({mac_id}): {e}")
 
     baslik = None
-    if mac is not None and lig_id is not None:
-        try:
-            baslik = mk.mac_basligi(lig_puan_durumu_al(lig_id), mac["home_team_id"], mac["away_team_id"])
-        except Exception as e:
-            print(f"maclar/oda: puan durumu alınamadı ({mac_id}): {e}")
-        try:
-            tablo = lig_takimlari_al(lig_id)
-            ev_id, dep_id, lig_ad = mac["home_team_id"], mac["away_team_id"], mac.get("league")
-            gol_kutulari.extend(mk.gol_kutulari(tablo, ev_id, dep_id, tasinan.get("Beklenen gol"), lig_ad))
+    if mac is not None:
+        ev_id, dep_id, lig_ad = mac["home_team_id"], mac["away_team_id"], mac.get("league")
+        # Maçın lig kimliği, bulunamazsa üst lig kimliği: takım tabloda varsa o tabloyla çalışılır (lig listesi tutulmaz).
+        adaylar = [i for i in dict.fromkeys((mac.get("league_id"), mac.get("parent_league_id"))) if i is not None]
+        tablo, lig_id = [], None
+        for aday in adaylar:
+            try:
+                t = lig_takimlari_al(aday)
+            except Exception as e:
+                print(f"maclar/oda: lig tablosu alınamadı ({mac_id}, lig {aday}): {e}")
+                continue
+            if {t_["takim_id"] for t_ in t} >= {ev_id, dep_id}:
+                tablo, lig_id = t, aday
+                break
+        if lig_id is not None:
+            turnuva = lig_id not in YURT_ICI_LIGLER
+            try:
+                baslik = mk.mac_basligi(lig_puan_durumu_al(lig_id), ev_id, dep_id)
+            except Exception as e:
+                print(f"maclar/oda: puan durumu alınamadı ({mac_id}): {e}")
+            gol_kutulari.extend(mk.gol_kutulari(tablo, ev_id, dep_id, tasinan.get("Beklenen gol"), lig_ad, turnuva))
             kg = mk.kg_kutusu(tablo, ev_id, dep_id, tasinan.get("Karşılıklı gol"), lig_ad)
             if kg:
                 gol_kutulari.append(kg)
-        except Exception as e:
-            print(f"maclar/oda: gol kutusu alınamadı ({mac_id}): {e}")
     return {"mac_id": mac_id, "baslik": baslik, "gorus": gorus, "analizler": mk.analiz_listesi(gol_kutulari, form_kutulari)}
