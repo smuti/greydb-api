@@ -72,8 +72,17 @@ def _piyasali(metin: str) -> bool:
     return "piyasa" in (metin or "").casefold()
 
 
+def _en_olasi_skorlar(o: dict) -> list[dict]:
+    """Skorjin'in en olası skorları: [{"skor": "1-0", "yuzde": 19}], en çok 2, olasılık azalan. Yok ya da bozuksa boş liste (eski Skorjin yanıtı)."""
+    ham = o.get("en_olasi_skorlar")
+    if not isinstance(ham, list):
+        return []
+    gecerli = [x for x in ham if isinstance(x, dict) and _metin(x.get("skor")) and _sayi(x.get("olasilik"))]
+    return [{"skor": x["skor"], "yuzde": round(x["olasilik"] * 100)} for x in gecerli[:2]]
+
+
 def genel_okuma_modeli(x) -> dict | None:
-    """Ekran modeli: {baslik, isaretler, dikkat, sonuc_dagilimi[{etiket,yuzde}], sayilar, kisaca, veri_saati, dipnot}; yapı bozuksa ya da içerik boşsa None."""
+    """Ekran modeli: {baslik, isaretler, dikkat, sonuc_dagilimi[{etiket,yuzde}], en_olasi_skorlar[{skor,yuzde}], sayilar, kisaca, veri_saati, dipnot}; yapı bozuksa ya da içerik boşsa None."""
     if not _yapi_gecerli(x):
         return None
     o = x["okuma"]
@@ -100,5 +109,5 @@ def genel_okuma_modeli(x) -> dict | None:
     if not o.get("baslik") and not (isaretler or dikkat or sayilar or kisaca or sonuc_dagilimi):
         return None
     saat = veri_saati(x.get("data_as_of"))
-    dipnot = "Skorjin'in veriye dayalı maç öncesi görüşü" + (f"; veriler {saat} itibarıyla" if saat else "") + ". Kesin sonuç değildir."
-    return {"baslik": o.get("baslik"), "isaretler": isaretler, "dikkat": dikkat, "sonuc_dagilimi": sonuc_dagilimi, "sayilar": sayilar, "kisaca": kisaca, "veri_saati": saat, "dipnot": dipnot}
+    dipnot = "Skorjin'in veriye dayalı maç öncesi görüşü. Kesin sonuç değildir."
+    return {"baslik": o.get("baslik"), "isaretler": isaretler, "dikkat": dikkat, "sonuc_dagilimi": sonuc_dagilimi, "en_olasi_skorlar": _en_olasi_skorlar(o), "sayilar": sayilar, "kisaca": kisaca, "veri_saati": saat, "dipnot": dipnot}

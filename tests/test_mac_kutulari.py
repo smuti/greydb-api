@@ -147,13 +147,20 @@ def test_veri_yetersizse_bos_liste_takim_tabloda_yok_ust05_yok_oynamayan():
     assert mk.gol_kutulari([{**t, "oynanan": 0} for t in TABLO], 1, 3, "2,73", "L") == []
 
 
-def test_gorus_kutusu_beklenen_gol_ve_karsilikli_gol_sayilari_kendi_kutularina_tasinir_diger_sayilar_kalir():
-    okuma = {"baslik": "B", "isaretler": [], "dikkat": [], "sonuc_dagilimi": [], "veri_saati": None, "dipnot": "D", "kisaca": [],
+def test_gorus_kutusu_sade_yalniz_baslik_sonuc_dagilimi_en_olasi_skorlar_ve_dipnot():
+    okuma = {"baslik": "B", "isaretler": ["i"], "dikkat": ["d"], "sonuc_dagilimi": [{"etiket": "A", "yuzde": 40}], "veri_saati": "09:00", "dipnot": "D",
+             "kisaca": [{"baslik": "Gol", "metin": "m"}], "en_olasi_skorlar": [{"skor": "1-0", "yuzde": 19}, {"skor": "1-1", "yuzde": 14}],
              "sayilar": [{"etiket": "Beklenen gol", "deger": "2,73"}, {"etiket": "Karşılıklı gol", "deger": "%56"}, {"etiket": "2,5 üst", "deger": "%51"}]}
     k, tasinan = mk.gorus_kutusu(okuma)
-    assert k["tur"] == "gorus" and k["sayilar"] == [{"etiket": "2,5 üst", "deger": "%51"}]
-    assert tasinan == {"Beklenen gol": "2,73", "Karşılıklı gol": "%56"}
+    assert set(k) == {"tur", "baslik", "sonuc_dagilimi", "en_olasi_skorlar", "veri_saati", "dipnot"}      # öne çıkanlar, dikkat, kısaca, sayılar yok
+    assert k["tur"] == "gorus" and k["en_olasi_skorlar"] == [{"skor": "1-0", "yuzde": 19}, {"skor": "1-1", "yuzde": 14}]
+    assert tasinan == {"Beklenen gol": "2,73", "Karşılıklı gol": "%56"}            # sayılar kendi kutularına yine taşınır
     assert mk.gorus_kutusu(None) == (None, {})
+
+
+def test_gorus_kutusu_eski_okumada_en_olasi_skorlar_yoksa_bos_liste():
+    okuma = {"baslik": "B", "isaretler": [], "dikkat": [], "sonuc_dagilimi": [], "sayilar": [], "kisaca": [], "veri_saati": None, "dipnot": "D"}
+    assert mk.gorus_kutusu(okuma)[0]["en_olasi_skorlar"] == []
 
 
 def kg(beklenen="%56", ev=1, dep=3, tablo=TABLO):
@@ -304,8 +311,8 @@ PUAN = [
 
 def test_mac_basligi_ev_ve_deplasman_sira_ve_puan_hazir_cumleyle():
     b = mk.mac_basligi(PUAN, 1, 3)
-    assert b["ev"] == {"id": 1, "sira": 1, "puan": 35, "metin": "1. sıra · 35 puan"}
-    assert b["dep"] == {"id": 3, "sira": 9, "puan": 20, "metin": "9. sıra · 20 puan"}
+    assert b["ev"] == {"id": 1, "sira": 1, "puan": 35, "metin": "1. sıra · 35 puan", "sira_metin": "1. sıra", "puan_metin": "35 puan"}
+    assert b["dep"] == {"id": 3, "sira": 9, "puan": 20, "metin": "9. sıra · 20 puan", "sira_metin": "9. sıra", "puan_metin": "20 puan"}
 
 
 def test_mac_basligi_takim_tabloda_yoksa_none():
