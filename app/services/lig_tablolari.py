@@ -1,7 +1,7 @@
 """Lig tabloları: takım bazında sezon toplamları (gol, xG ve beklenen puan, şut, korner, kart, üst/alt çizgileri, KG).
 
 Kırılımlar (iddaa için en değerli ölçüler):
-- `golsuz`: gol atamadığı maç.
+- `golsuz`: gol atamadığı maç. `ust05`: toplam golü en az 1 olan maç (hiç gol olmayan maç = oynanan - ust05).
 - İç/dış saha: `ic_`/`dis_` + oynanan, kg_var, atilan, yenilen, ust15..ust45.
 - Son 5 maç: `son5_` + mac, kg_var, atilan, yenilen, ust15..ust45; kornerde `son5_korner_mac`/`son5_korner_toplam`, kartta `son5_kart_mac`/`son5_kart_toplam`
   (iki takımın toplamı; o verinin bulunduğu son 5 maç).
@@ -37,7 +37,7 @@ _STAT = ("sut", "isabetli", "korner", "faul", "sari", "kirmizi", "top")
 
 
 def _bos(kimlik: Any, ad: str) -> Dict[str, Any]:
-    t: Dict[str, Any] = {"takim_id": kimlik, "takim": ad, "oynanan": 0, "puan": 0, "atilan": 0, "yenilen": 0, "temiz_sayfa": 0, "kg_var": 0, "golsuz": 0,
+    t: Dict[str, Any] = {"takim_id": kimlik, "takim": ad, "oynanan": 0, "puan": 0, "atilan": 0, "yenilen": 0, "temiz_sayfa": 0, "kg_var": 0, "golsuz": 0, "ust05": 0,
                          "korner_ust95": 0, "kart_mac": 0, "kart_ust25": 0, "kart_ust35": 0, "kart_ust45": 0,
                          "stat_mac": 0, "xg_mac": 0, "korner_mac": 0, "korner_puan": 0, "korner_g": 0, "korner_b": 0, "korner_m": 0, "xg_atilan": 0.0, "xg_yenilen": 0.0, "xp": 0.0}
     for c in CIZGILER:
@@ -87,6 +87,8 @@ def hesapla(maclar: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
                         t[f"kart_ust{esik}5"] += 1
             gecmis.setdefault(m[f"{taraf}_id"], []).append({"ic": taraf == "ev", "kg": kg, "atilan": atilan, "yenilen": yenilen, "toplam": toplam, "kart": kart_toplam,
                                                            "korner": (_say(m.get(f"{taraf}_korner")) or 0) + (_say(m.get(f"{rakip}_korner")) or 0) if m.get(f"{taraf}_korner") is not None and m.get(f"{rakip}_korner") is not None else None})
+            if toplam > 0:
+                t["ust05"] += 1                       # en az 1 gol olan maç (0 gol = oynanan - ust05)
             for c in CIZGILER:
                 if toplam > c:
                     t[f"ust{c}5"] += 1

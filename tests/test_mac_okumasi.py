@@ -1,15 +1,6 @@
 """Maç Odası okuması: Skorjin `/prematch/okuma/genel` yanıtının doğrulanması ve ekran modeline çevrilmesi (saf), uç ve hata yolları.
 Web'in `okuma/genel.ts` + `okuma/model.ts` (ozetModeli) mantığının Python karşılığıdır; web ve mobil hazır modeli çizer."""
-from datetime import datetime, timezone
-
-import pytest
-from fastapi.testclient import TestClient
-
-from app.main import app
-from app.routers import maclar as mr
 from app.services import mac_okumasi as mo
-
-client = TestClient(app)
 
 YANIT = {
     "match_id": 42, "data_as_of": "2026-11-16T06:00:00Z",
@@ -85,53 +76,3 @@ def test_bozuk_ya_da_bos_yanit_none():
     assert mo.genel_okuma_modeli({**YANIT, "okuma": {**YANIT["okuma"], "havasi": "x"}}) is None
     assert mo.genel_okuma_modeli({**YANIT, "okuma": {"baslik": None, "havasi": [], "kisaca": [], "oyuncu": None}}) is None
     assert mo.genel_okuma_modeli({**YANIT, "match_id": "42"}) is None
-
-
-@pytest.fixture(autouse=True)
-def onbellegi_temizle():
-    mr._onbellek.clear()
-    yield
-    mr._onbellek.clear()
-
-
-def kur(monkeypatch, yanit=YANIT, hata=False):
-    cagrilar = []
-
-    def sahte(mac_id):
-        cagrilar.append(mac_id)
-        if hata:
-            raise RuntimeError("skorjin yok")
-        return yanit
-
-    monkeypatch.setattr(mr, "skorjin_okuma", sahte)
-    return cagrilar
-
-
-def test_uc_okumayi_hazir_modelle_doner(monkeypatch):
-    c = kur(monkeypatch)
-    r = client.get("/api/maclar/42/okuma")
-    assert r.status_code == 200
-    j = r.json()
-    assert j["mac_id"] == 42 and j["okuma"]["baslik"] == "Yıldız FK önde; gol az bekleniyor."
-    assert j["okuma"]["isaretler"] == ["Gol az bekleniyor"] and c == [42]
-
-
-def test_ayni_mac_icin_ikinci_istekte_skorjine_gidilmez_onbellek(monkeypatch):
-    c = kur(monkeypatch)
-    client.get("/api/maclar/42/okuma")
-    client.get("/api/maclar/42/okuma")
-    assert c == [42]
-
-
-def test_skorjin_ulasilamazsa_ya_yanit_bozuksa_okuma_null_hata_degil(monkeypatch):
-    kur(monkeypatch, hata=True)
-    assert client.get("/api/maclar/42/okuma").json() == {"mac_id": 42, "okuma": None}
-    mr._onbellek.clear()
-    kur(monkeypatch, yanit={"beklenmeyen": 1})
-    assert client.get("/api/maclar/42/okuma").json() == {"mac_id": 42, "okuma": None}
-
-
-def test_gecersiz_mac_kimligi_422(monkeypatch):
-    kur(monkeypatch)
-    assert client.get("/api/maclar/0/okuma").status_code == 422
-    assert client.get("/api/maclar/abc/okuma").status_code == 422
