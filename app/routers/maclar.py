@@ -112,6 +112,18 @@ def skorjin_okuma(mac_id: int) -> dict:
     return r.json()
 
 
+def skorjin_form(mac_id: int) -> dict:
+    """Skorjin'in Form analizi blokları (son 5 maç, sezon puanı, gidişat). Ağ/HTTP hatasında istisna fırlatır."""
+    r = httpx.get(f"{SKORJIN_ADRES}/api/v1/prematch/okuma/form", params={"match_id": mac_id}, headers=skorjin_basliklari(), timeout=OKUMA_SURE_SN)
+    r.raise_for_status()
+    return r.json()
+
+
+def form_bloklari_al(mac_id: int) -> dict:
+    """Form analizi blokları (6 saat önbellekli, görüşle aynı ömür). Hata fırlatır."""
+    return _onbellekli(("form", mac_id), OKUMA_OMRU_SN, lambda: skorjin_form(mac_id)).get("bloklar") or {}
+
+
 # Lig tablosu (takım bazında sezon toplamları) olan FotMob ligleri: gol kutusu yalnızca bunlarda çizilir.
 TABLOLU_LIGLER = {71, 47, 87, 55, 54, 53, 57, 61, 48}
 MAC_OMRU_SN = 3600
@@ -166,6 +178,13 @@ def mac_odasi(mac_id: int):
     except Exception as e:
         print(f"maclar/oda: maç bilgisi alınamadı ({mac_id}): {e}")
 
+    form_kutulari = []
+    if mac is not None:
+        try:
+            form_kutulari = mk.form_kutulari(form_bloklari_al(mac_id), mac["home_team_id"], mac["away_team_id"])
+        except Exception as e:
+            print(f"maclar/oda: form analizi alınamadı ({mac_id}): {e}")
+
     baslik = None
     if mac is not None and lig_id is not None:
         try:
@@ -181,4 +200,4 @@ def mac_odasi(mac_id: int):
                 gol_kutulari.append(kg)
         except Exception as e:
             print(f"maclar/oda: gol kutusu alınamadı ({mac_id}): {e}")
-    return {"mac_id": mac_id, "baslik": baslik, "gorus": gorus, "analizler": mk.analiz_listesi(gol_kutulari)}
+    return {"mac_id": mac_id, "baslik": baslik, "gorus": gorus, "analizler": mk.analiz_listesi(gol_kutulari, form_kutulari)}

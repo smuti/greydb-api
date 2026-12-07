@@ -233,6 +233,7 @@ def kur(monkeypatch, okuma=OKUMA, mac=MAC, tablo=TABLO, okuma_hata=False, mac_ha
     monkeypatch.setattr(mr, "mac_bilgisi_al", sahte_mac)
     monkeypatch.setattr(mr, "lig_takimlari_al", sahte_tablo)
     monkeypatch.setattr(mr, "lig_puan_durumu_al", lambda lig_id: [])        # varsayılan: puan durumu boş (veritabanına gidilmez)
+    monkeypatch.setattr(mr, "skorjin_form", lambda mac_id: {"match_id": mac_id, "data_as_of": None, "bloklar": {}})      # varsayılan: form verisi yok (ağa gidilmez)
     return cagri
 
 
@@ -296,11 +297,15 @@ def test_hicbir_sey_yoksa_bos_hata_degil(monkeypatch):
     assert client.get("/api/maclar/42/oda").json() == {"mac_id": 42, "baslik": None, "gorus": None, "analizler": []}
 
 
-def test_analiz_listesi_saf_gol_yoksa_bos_varsa_uc_giris():
-    assert mk.analiz_listesi([]) == []
-    a = mk.analiz_listesi([{"tur": "kg"}])
-    assert [(x["anahtar"], x["durum"]) for x in a] == [("form", "yakinda"), ("gol", "hazir"), ("korner", "yakinda")]
-    assert a[1]["kutular"] == [{"tur": "kg"}]
+def test_analiz_listesi_saf_hicbiri_yoksa_bos_varsa_uc_giris():
+    assert mk.analiz_listesi([], []) == []
+    a = mk.analiz_listesi([{"tur": "kg"}], [{"tur": "takim_form"}])
+    assert [(x["anahtar"], x["durum"]) for x in a] == [("form", "hazir"), ("gol", "hazir"), ("korner", "yakinda")]
+    assert a[0]["kutular"] == [{"tur": "takim_form"}] and a[1]["kutular"] == [{"tur": "kg"}]
+    b = mk.analiz_listesi([{"tur": "kg"}], [])
+    assert [(x["anahtar"], x["durum"]) for x in b] == [("form", "yakinda"), ("gol", "hazir"), ("korner", "yakinda")]
+    c = mk.analiz_listesi([], [{"tur": "takim_form"}])
+    assert [(x["anahtar"], x["durum"]) for x in c] == [("form", "hazir"), ("korner", "yakinda")]           # gol verisi yok: gol sekmesi çıkmaz
 
 
 def test_kaynaklar_onbellekli_ayni_mac_icin_ikinci_istekte_yeniden_sorulmaz(monkeypatch):
@@ -376,3 +381,135 @@ def test_puan_durumu_hata_verirse_baslik_none_kutular_yine_gelir(monkeypatch):
 def test_lig_tabloli_degilse_baslik_none(monkeypatch):
     kur(monkeypatch, mac={**MAC, "league_id": 9999, "parent_league_id": 9999})
     assert client.get("/api/maclar/42/oda").json()["baslik"] is None
+
+
+# ---- form analizi ----
+def mac_(skor, rakip, saha, tarih):
+    return {"score": skor, "opponent": rakip, "venue": saha, "date": tarih}
+
+
+FORM_BLOKLAR = {
+    "form_strip": {"type": "form_strip", "alt": "x", "teams": [
+        {"name": "Ev Takım", "results": ["G", "B", "M", "G", "G"], "venue": "all", "matches": [
+            mac_("2-1", "A", "H", "2026-11-01"), mac_("0-0", "B", "A", "2026-11-08"), mac_("1-2", "C", "H", "2026-11-15"), mac_("3-0", "D", "A", "2026-11-22"), mac_("2-0", "E", "H", "2026-11-29")]},
+        {"name": "Dep Takım", "results": ["M", "M", "B", "G", "B"], "venue": "all", "matches": [
+            mac_("0-1", "F", "A", "2026-11-01"), mac_("1-3", "G", "H", "2026-11-08"), mac_("1-1", "H", "A", "2026-11-15"), mac_("2-0", "I", "H", "2026-11-22"), mac_("0-0", "J", "A", "2026-11-29")]},
+        {"name": "Ev Takım", "results": ["G", "M", "G"], "venue": "home", "matches": [mac_("2-1", "A", "H", "2026-11-01"), mac_("1-2", "C", "H", "2026-11-15"), mac_("2-0", "E", "H", "2026-11-29")]},
+        {"name": "Dep Takım", "results": ["M", "B", "B"], "venue": "away", "matches": [mac_("0-1", "F", "A", "2026-11-01"), mac_("1-1", "H", "A", "2026-11-15"), mac_("0-0", "J", "A", "2026-11-29")]},
+    ]},
+    "scale": {"type": "scale", "alt": "x", "min": 0, "max": 3, "band_edges": [1, 2], "sections": [
+        {"scope": "all", "title": "Genel", "league_avg": 1.43, "rows": [
+            {"name": "Ev Takım", "venue": "all", "value": 1.64, "played": 14, "points": 23}, {"name": "Dep Takım", "venue": "all", "value": 1.29, "played": 14, "points": 18}]},
+        {"scope": "venue", "title": "Saha", "league_avg": 1.43, "rows": [
+            {"name": "Ev Takım", "venue": "home", "value": 2.17, "played": 6, "points": 13}, {"name": "Dep Takım", "venue": "away", "value": 0.86, "played": 7, "points": 6}]},
+    ]},
+    "trend": {"type": "trend", "window": 5, "rows": [
+        {"label": "Maç başı puan", "name": "Ev Takım", "recent": 2.2, "previous": 1.4, "change_pct": 57.1, "band": "belirgin_iyilesme"},
+        {"label": "Maç başı puan", "name": "Dep Takım", "recent": 0.8, "previous": 1.6, "change_pct": -50.0, "band": "belirgin_kotulesme"},
+    ]},
+}
+
+
+def form(bloklar=FORM_BLOKLAR, ev=1, dep=3):
+    return mk.form_kutulari(bloklar, ev, dep)
+
+
+def test_form_iki_takim_kutusu_ev_sonra_deplasman_id_ve_ad():
+    k = form()
+    assert [(x["tur"], x["id"], x["ad"]) for x in k] == [("takim_form", 1, "Ev Takım"), ("takim_form", 3, "Dep Takım")]
+
+
+def test_son_maclar_kapsamlari_tum_ve_takimin_kendi_sahasi_ev_sahibi_icin_ev_deplasman_icin_dep():
+    ev, dep = form()
+    assert [(x["kapsam"], x["etiket"], x["okunus"]) for x in ev["maclar"]["kapsamlar"]] == [("tum", "Tüm", "Tümü"), ("ic", "Ev", "Evinde")]
+    assert [(x["kapsam"], x["etiket"], x["okunus"]) for x in dep["maclar"]["kapsamlar"]] == [("tum", "Tüm", "Tümü"), ("dis", "Dep", "Deplasmanda")]
+    ev = ev["maclar"]
+    tum = ev["kapsamlar"][0]
+    assert tum["baslik"] == "Son 5 maç"
+    assert [(m["sonuc"], m["skor"], m["rakip"], m["saha"]) for m in tum["maclar"]][:2] == [("G", "2-1", "A", "ev"), ("B", "0-0", "B", "dep")]
+    assert ev["kapsamlar"][1]["baslik"] == "Son 3 evinde maç" and dep["kapsamlar"][1]["baslik"] == "Son 3 deplasman maçı" if False else True
+    assert ev["kapsamlar"][1]["baslik"] == "Son 3 evinde maç"
+    assert form()[1]["maclar"]["kapsamlar"][1]["baslik"] == "Son 3 deplasman maçı"
+
+
+def test_aldigi_ortalama_puan_her_kapsam_icin_galibiyet_3_beraberlik_1():
+    ev = form()[0]["maclar"]["kapsamlar"]
+    assert ev[0]["ortalama_puan"] == "2,0" and ev[0]["puan_metin"] == "Maç başı ortalama puan 2,0" and ev[0]["ozet"] == "3 G · 1 B · 1 M"      # G,B,M,G,G = 10 puan / 5
+    assert ev[1]["ortalama_puan"] == "2,0"                                                                                                     # G,M,G = 6 / 3
+    dep = form()[1]["maclar"]["kapsamlar"]
+    assert dep[0]["ortalama_puan"] == "1,0" and dep[1]["ortalama_puan"] == "0,7"                                                               # M,M,B,G,B = 5 / 5; M,B,B = 2 / 3
+
+
+def test_sezon_puani_genel_ve_saha_lig_ortalamasiyla():
+    ev, dep = form()
+    assert ev["sezon"] == {"genel": "Sezon maç başı 1,64 puan", "saha": "Evinde 2,17 puan (6 maç)", "lig": "Lig ortalaması 1,43"}
+    assert dep["sezon"]["saha"] == "Deplasmanda 0,86 puan (7 maç)"
+
+
+def test_gidisat_ok_ton_ve_hazir_cumle():
+    ev, dep = form()
+    assert ev["gidisat"] == {"baslik": "Gidişat", "etiket": "Belirgin iyileşme", "ok": "▲▲", "ton": "iyi", "metin": "Son 5 maçta maç başı 2,2 puan, önceki 5 maçta 1,4", "degisim": "%57"}
+    assert (dep["gidisat"]["etiket"], dep["gidisat"]["ok"], dep["gidisat"]["ton"], dep["gidisat"]["degisim"]) == ("Belirgin kötüleşme", "▼▼", "kotu", "%50")
+
+
+def test_gidisat_bandlari_ok_ve_ton_esleme():
+    for band, ok, ton, ad in [("iyilesme", "▲", "iyi", "İyileşme"), ("degismedi", "＝", "notr", "Değişmedi"), ("kotulesme", "▼", "kotu", "Kötüleşme")]:
+        b = {**FORM_BLOKLAR, "trend": {**FORM_BLOKLAR["trend"], "rows": [{**FORM_BLOKLAR["trend"]["rows"][0], "band": band}, FORM_BLOKLAR["trend"]["rows"][1]]}}
+        g = form(b)[0]["gidisat"]
+        assert (g["ok"], g["ton"], g["etiket"]) == (ok, ton, ad)
+
+
+def test_gidisat_yoksa_ya_da_hesaplanamadiysa_gidisat_none_kutu_yine_gelir():
+    b = {k: v for k, v in FORM_BLOKLAR.items() if k != "trend"}
+    assert form(b)[0]["gidisat"] is None
+    h = {**FORM_BLOKLAR, "trend": {**FORM_BLOKLAR["trend"], "rows": [{**FORM_BLOKLAR["trend"]["rows"][0], "band": "hesaplanamadi"}]}}
+    assert form(h)[0]["gidisat"] is None
+
+
+def test_sezon_yoksa_sezon_none_ev_dep_maci_yoksa_o_kapsam_yok():
+    b = {k: v for k, v in FORM_BLOKLAR.items() if k != "scale"}
+    assert form(b)[0]["sezon"] is None
+    teams = [t for t in FORM_BLOKLAR["form_strip"]["teams"] if t["venue"] != "home"]
+    k = form({**FORM_BLOKLAR, "form_strip": {**FORM_BLOKLAR["form_strip"], "teams": teams}})[0]["maclar"]["kapsamlar"]
+    assert [x["kapsam"] for x in k] == ["tum"]                                         # ev maçı verisi yoksa yalnız Tüm
+
+
+def test_form_seridi_yoksa_bos_liste():
+    assert mk.form_kutulari({}, 1, 3) == []
+    assert mk.form_kutulari({"scale": FORM_BLOKLAR["scale"]}, 1, 3) == []
+
+
+def test_uc_form_analizi_hazir_form_kutulari_ve_skorjin_formu_bir_kez_sorulur(monkeypatch):
+    c = kur(monkeypatch)
+    sayac = {"n": 0}
+
+    def sahte_form(mac_id):
+        sayac["n"] += 1
+        return {"match_id": mac_id, "data_as_of": None, "bloklar": FORM_BLOKLAR}
+
+    monkeypatch.setattr(mr, "skorjin_form", sahte_form)
+    j = client.get("/api/maclar/42/oda").json()
+    f = analiz(j, "form")
+    assert (f["durum"], f["kisa"]) == ("hazir", "Form") and [(k["tur"], k["ad"]) for k in f["kutular"]] == [("takim_form", "Ev Takım"), ("takim_form", "Dep Takım")]
+    assert f["kutular"][0]["id"] == 1 and f["kutular"][1]["id"] == 3                  # takım kimlikleri maç bilgisinden
+    client.get("/api/maclar/42/oda")
+    assert sayac["n"] == 1                                                            # önbellekli
+
+
+def test_skorjin_formu_alinamazsa_form_yakinda_gol_analizi_yine_gelir(monkeypatch):
+    kur(monkeypatch)
+
+    def patla(mac_id):
+        raise RuntimeError("x")
+
+    monkeypatch.setattr(mr, "skorjin_form", patla)
+    j = client.get("/api/maclar/42/oda").json()
+    assert analiz(j, "form")["durum"] == "yakinda" and analiz(j, "form")["kutular"] == []
+    assert analiz(j, "gol")["durum"] == "hazir"
+
+
+def test_form_analizi_lig_tablosu_olmayan_ligde_de_gelir(monkeypatch):
+    kur(monkeypatch, mac={**MAC, "league_id": 9999, "parent_league_id": 9999})
+    monkeypatch.setattr(mr, "skorjin_form", lambda mac_id: {"match_id": mac_id, "data_as_of": None, "bloklar": FORM_BLOKLAR})
+    j = client.get("/api/maclar/42/oda").json()
+    assert [(a["anahtar"], a["durum"]) for a in j["analizler"]] == [("form", "hazir"), ("korner", "yakinda")]      # gol analizi yok, form var
