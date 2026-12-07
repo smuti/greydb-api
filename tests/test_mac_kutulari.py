@@ -525,10 +525,21 @@ def test_db_satirlari_varsa_skorjin_formu_olmasa_da_kutu_gelir_sezon_gidisat_bos
     assert [x["ad"] for x in k] == ["Ev Takım", "Dep Takım"] and k[0]["sezon"] is None and k[0]["gidisat"] is None
 
 
-def test_sezon_puani_genel_ve_saha_lig_ortalamasiyla():
+def test_sezon_maç_basi_puan_iki_kutucuk_genel_ve_kendi_sahasi_lig_ortalamasi_yok():
     ev, dep = form()
-    assert ev["sezon"] == {"genel": "Sezon maç başı 1,64 puan", "saha": "Evinde 2,17 puan (6 maç)", "lig": "Lig ortalaması 1,43"}
-    assert dep["sezon"]["saha"] == "Deplasmanda 0,86 puan (7 maç)"
+    assert ev["sezon"] == {"satirlar": [
+        {"etiket": "Sezon", "deger": "1,64", "alt": "maç başı puan"},
+        {"etiket": "Evinde", "deger": "2,17", "alt": "maç başı puan · 6 maç"},
+    ]}
+    assert dep["sezon"]["satirlar"][1] == {"etiket": "Deplasmanda", "deger": "0,86", "alt": "maç başı puan · 7 maç"}
+    assert "lig" not in str(ev["sezon"]).lower()
+
+
+def test_sezon_yalniz_genel_ya_da_yalniz_saha_olursa_olan_kutucuk_gelir():
+    yalniz_genel = {**FORM_BLOKLAR, "scale": {**FORM_BLOKLAR["scale"], "sections": [FORM_BLOKLAR["scale"]["sections"][0]]}}
+    assert [x["etiket"] for x in form(yalniz_genel)[0]["sezon"]["satirlar"]] == ["Sezon"]
+    yalniz_saha = {**FORM_BLOKLAR, "scale": {**FORM_BLOKLAR["scale"], "sections": [FORM_BLOKLAR["scale"]["sections"][1]]}}
+    assert [x["etiket"] for x in form(yalniz_saha)[0]["sezon"]["satirlar"]] == ["Evinde"]
 
 
 def test_gidisat_ok_ton_ve_hazir_cumle():
