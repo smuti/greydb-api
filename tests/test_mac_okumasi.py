@@ -35,21 +35,22 @@ def test_gecerli_yanit_ekran_modeline_cevrilir_isaretler_dikkat_sayilar_kisaca()
     assert m["baslik"] == "Yıldız FK önde; gol az bekleniyor."
     assert m["isaretler"] == ["Gol az bekleniyor"]                  # "guc" etiketi işaret listesine girmez
     assert m["dikkat"] == ["Yıldız FK kontraya açık"]
-    assert m["sayilar"] == [{"etiket": "Sonuç", "deger": "%48 Yıldız FK · %31 beraberlik · %21 Kuzey SK"}, {"etiket": "Beklenen gol", "deger": "1,96"}]
+    assert m["sayilar"] == [{"etiket": "Beklenen gol", "deger": "1,96"}]            # "Sonuç" artık sayılar listesinde değil, ayrı dağılım alanında
+    assert m["sonuc_dagilimi"] == [{"etiket": "Yıldız FK", "yuzde": 48}, {"etiket": "Beraberlik", "yuzde": 31}, {"etiket": "Kuzey SK", "yuzde": 21}]
     assert m["kisaca"] == [{"baslik": "Gol", "metin": "Beklenen toplam gol 1,96."}]
 
 
 def test_veri_saati_istanbul_saatiyle_ve_dipnot_hazir_gelir():
     m = mo.genel_okuma_modeli(YANIT)
     assert m["veri_saati"] == "09:00"
-    assert m["dipnot"] == "Skorjin'in veriye dayalı maç öncesi okuması; veriler 09:00 itibarıyla. Kesin sonuç değildir."
+    assert m["dipnot"] == "Skorjin'in veriye dayalı maç öncesi görüşü; veriler 09:00 itibarıyla. Kesin sonuç değildir."
 
 
 def test_veri_zamani_yoksa_dipnot_saatsiz():
     y = {**YANIT, "data_as_of": None}
     m = mo.genel_okuma_modeli(y)
     assert m["veri_saati"] is None
-    assert m["dipnot"] == "Skorjin'in veriye dayalı maç öncesi okuması. Kesin sonuç değildir."
+    assert m["dipnot"] == "Skorjin'in veriye dayalı maç öncesi görüşü. Kesin sonuç değildir."
 
 
 def test_isaretler_en_cok_uc_ve_guce_gore_sirali_dikkat_guc_en_az_1():
@@ -58,6 +59,24 @@ def test_isaretler_en_cok_uc_ve_guce_gore_sirali_dikkat_guc_en_az_1():
     y = {**YANIT, "okuma": {**YANIT["okuma"], "havasi": havasi}}
     m = mo.genel_okuma_modeli(y)
     assert m["isaretler"] == ["M1", "M3", "M0"] and m["dikkat"] == ["D"]       # guç 3,3,2 (eşitlikte sıra korunur); guç 1 işaret olmaz
+
+
+def test_piyasa_ile_ilgili_maddeler_atilir_isaret_dikkat_ve_kisacada():
+    havasi = [
+        {"id": "a", "metin": "Gol az bekleniyor", "alt": "", "guc": 2, "taraf": None, "olumsuz": False, "neden": []},
+        {"id": "p", "metin": "Piyasa ile okumamız ayrışıyor", "alt": "", "guc": 3, "taraf": None, "olumsuz": False, "neden": []},
+        {"id": "q", "metin": "piyasa oranı düşüyor", "alt": "", "guc": 2, "taraf": None, "olumsuz": True, "neden": []},
+        {"id": "d", "metin": "Kilit eksik: Kasımpaşa", "alt": "", "guc": 1, "taraf": None, "olumsuz": True, "neden": []},
+    ]
+    kisaca = [{"baslik": "Gol", "metin": "Beklenen gol 1,96.", "neden": []}, {"baslik": "Piyasa", "metin": "Piyasa ile okumamız ayrışıyor.", "neden": []}, {"baslik": "Eksikler", "metin": "Kilit eksik.", "neden": []}]
+    m = mo.genel_okuma_modeli({**YANIT, "okuma": {**YANIT["okuma"], "havasi": havasi, "kisaca": kisaca}})
+    assert m["isaretler"] == ["Gol az bekleniyor"] and m["dikkat"] == ["Kilit eksik: Kasımpaşa"]
+    assert [k["baslik"] for k in m["kisaca"]] == ["Gol", "Eksikler"]
+
+
+def test_sonuc_dagilimi_yoksa_bos_liste():
+    y = {**YANIT, "okuma": {**YANIT["okuma"], "bolumler": []}}
+    assert mo.genel_okuma_modeli(y)["sonuc_dagilimi"] == []
 
 
 def test_bozuk_ya_da_bos_yanit_none():

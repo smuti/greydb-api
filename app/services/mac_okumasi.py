@@ -67,22 +67,28 @@ def _bolum(o: dict, bolum_id: str, tur: str):
     return None
 
 
+def _piyasali(metin: str) -> bool:
+    """Piyasa (oran) ile ilgili madde: Skorjin görüşünde gösterilmez (oran/piyasa içeriği üyeye ayrılmıştır)."""
+    return "piyasa" in (metin or "").casefold()
+
+
 def genel_okuma_modeli(x) -> dict | None:
-    """Ekran modeli: {baslik, isaretler, dikkat, sayilar, kisaca, veri_saati, dipnot}; yapı bozuksa ya da içerik boşsa None."""
+    """Ekran modeli: {baslik, isaretler, dikkat, sonuc_dagilimi[{etiket,yuzde}], sayilar, kisaca, veri_saati, dipnot}; yapı bozuksa ya da içerik boşsa None."""
     if not _yapi_gecerli(x):
         return None
     o = x["okuma"]
-    etiketler = [e for e in o["havasi"] if e["id"] != "guc"]
+    etiketler = [e for e in o["havasi"] if e["id"] != "guc" and not _piyasali(e["metin"])]
 
     def guc_sirali(olumsuz: bool, en_az: int) -> list[str]:
         secilen = [e for e in etiketler if e["olumsuz"] == olumsuz and e["guc"] >= en_az]
         return [e["metin"] for e in sorted(secilen, key=lambda e: -e["guc"])[:ADET]]     # sort kararlı: eşitlikte sıra korunur
 
     sayilar = []
+    sonuc_dagilimi = []
     guc = _bolum(o, "guc_dengesi", "uclu")
     if guc and isinstance(guc.get("uclu"), list) and len(guc["uclu"]) == 3 and isinstance(guc.get("takimlar"), list) and len(guc["takimlar"]) == 2:
         u, t = guc["uclu"], guc["takimlar"]
-        sayilar.append({"etiket": "Sonuç", "deger": f"%{u[0]} {t[0]} · %{u[1]} beraberlik · %{u[2]} {t[1]}"})
+        sonuc_dagilimi = [{"etiket": t[0], "yuzde": u[0]}, {"etiket": "Beraberlik", "yuzde": u[1]}, {"etiket": t[1], "yuzde": u[2]}]
     akis = _bolum(o, "mac_akisi", "tablo")
     for satir_adi, etiket in SAYI_SATIRLARI:
         satir = next((r for r in (akis or {}).get("satirlar", []) if isinstance(r, dict) and (r.get("hucreler") or [None])[0] == satir_adi), None)
@@ -90,9 +96,9 @@ def genel_okuma_modeli(x) -> dict | None:
             sayilar.append({"etiket": etiket, "deger": satir["hucreler"][1]})
 
     isaretler, dikkat = guc_sirali(False, 2), guc_sirali(True, 1)
-    kisaca = [{"baslik": m["baslik"], "metin": m["metin"]} for m in o["kisaca"]]
-    if not o.get("baslik") and not (isaretler or dikkat or sayilar or kisaca):
+    kisaca = [{"baslik": m["baslik"], "metin": m["metin"]} for m in o["kisaca"] if not _piyasali(m["baslik"]) and not _piyasali(m["metin"])]
+    if not o.get("baslik") and not (isaretler or dikkat or sayilar or kisaca or sonuc_dagilimi):
         return None
     saat = veri_saati(x.get("data_as_of"))
-    dipnot = "Skorjin'in veriye dayalı maç öncesi okuması" + (f"; veriler {saat} itibarıyla" if saat else "") + ". Kesin sonuç değildir."
-    return {"baslik": o.get("baslik"), "isaretler": isaretler, "dikkat": dikkat, "sayilar": sayilar, "kisaca": kisaca, "veri_saati": saat, "dipnot": dipnot}
+    dipnot = "Skorjin'in veriye dayalı maç öncesi görüşü" + (f"; veriler {saat} itibarıyla" if saat else "") + ". Kesin sonuç değildir."
+    return {"baslik": o.get("baslik"), "isaretler": isaretler, "dikkat": dikkat, "sonuc_dagilimi": sonuc_dagilimi, "sayilar": sayilar, "kisaca": kisaca, "veri_saati": saat, "dipnot": dipnot}
