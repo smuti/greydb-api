@@ -60,6 +60,26 @@ def _sira_blogu(baslik: str, s: dict | None, ort_on_ek: str, saha_adi: str, acik
     return {"baslik": baslik, "metin": metin, "ort": f"{ort_on_ek} {_virgul(s['ort'])}" if "ort" in s else "", "aciklama": aciklama}
 
 
+def _dagilim(t: dict, on_ek: str) -> list[dict]:
+    """Toplam gol dağılımı: 0, 1, 2, 3, 3'ten fazla gol olan maç sayıları. on_ek: '' (tüm maçlar), 'ic_' ya da 'dis_'."""
+    mac = t.get(f"{on_ek}oynanan", 0)
+    u05, u15, u25, u35 = (t[f"{on_ek}ust{c}"] for c in ("05", "15", "25", "35"))
+    adetler = [mac - u05, u05 - u15, u15 - u25, u25 - u35, u35]
+    return [{"etiket": e, "adet": a} for e, a in zip(ETIKETLER, adetler)]
+
+
+def _dagilim_kapsamlari(t: dict) -> list[dict]:
+    """Tümü / Evinde / Deplasmanda: tıklanınca değişen dağılımlar (hazır başlıklarla). Maçı olmayan ya da verisi eksik kapsam listede olmaz."""
+    kapsamlar = [("tum", "", "Tümü", "Bu sezon toplam {n} maçta"), ("ic", "ic_", "Evinde", "Bu sezon evinde toplam {n} maçta"), ("dis", "dis_", "Deplasmanda", "Bu sezon deplasmanda toplam {n} maçta")]
+    sonuc = []
+    for kod, on, etiket, baslik in kapsamlar:
+        n = t.get(f"{on}oynanan", 0)
+        if n <= 0 or any(f"{on}ust{c}" not in t for c in ("05", "15", "25", "35")):
+            continue
+        sonuc.append({"kapsam": kod, "etiket": etiket, "baslik": baslik.format(n=n), "mac": n, "dagilim": _dagilim(t, on)})
+    return sonuc
+
+
 def _takim_kutusu(tablo: list[dict], takim: dict, ev_mi: bool, lig_ad: str | None) -> dict:
     ic_dis = "ic_" if ev_mi else "dis_"
     saha_adi = "evinde" if ev_mi else "deplasmanda"
@@ -69,13 +89,14 @@ def _takim_kutusu(tablo: list[dict], takim: dict, ev_mi: bool, lig_ad: str | Non
         saha = _siralama(tablo, takim, alan_adi, kucuk_iyi, ic_dis)
         return {**genel, "saha": {"sira": saha["sira"]} if saha else None}
 
-    g = [takim["oynanan"] - takim["ust05"], takim["ust05"] - takim["ust15"], takim["ust15"] - takim["ust25"], takim["ust25"] - takim["ust35"], takim["ust35"]]
+    g = _dagilim(takim, "")
     return {
         "tur": "takim_gol", "id": takim["takim_id"], "ad": takim["takim"], "mac": takim["oynanan"], "lig_ad": lig_ad,
         "gol_atma": _sira_blogu("Gol atmada", alan("atilan", False), "Maç başı ortalama gol", saha_adi, "1. sıra ligde en çok gol atan takımdır."),
         "gol_yeme": _sira_blogu("Gol yemede", alan("yenilen", True), "Maç başı ortalama yenen gol", saha_adi, "1. sıra ligde en az gol yiyen takımdır."),
         "dagilim_baslik": f"Bu sezon toplam {takim['oynanan']} maçta",
-        "dagilim": [{"etiket": e, "adet": a} for e, a in zip(ETIKETLER, g)],
+        "dagilim": g,
+        "dagilimlar": _dagilim_kapsamlari(takim),
     }
 
 

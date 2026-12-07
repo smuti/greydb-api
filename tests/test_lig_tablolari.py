@@ -81,3 +81,10 @@ def test_korner_ve_kart_esikleri_ve_son5():
     assert (t["korner_mac"], t["korner_ust95"], t["kart_mac"], t["kart_ust45"]) == (2, 1, 2, 1)
     assert (t["kart_ust25"], t["kart_ust35"]) == (2, 1)                          # kartlar 5 ve 3
     assert (t["son5_korner_mac"], t["son5_korner_toplam"], t["son5_kart_mac"], t["son5_kart_toplam"]) == (2, 18, 2, 8)
+
+
+def test_ic_dis_ve_son5_icin_ust05_en_az_bir_gol_olan_mac():
+    maclar = [mac(1, 2, 0, 0), mac(1, 3, 2, 1), mac(4, 1, 0, 0), mac(5, 1, 1, 0)]
+    t = {x["takim_id"]: x for x in hesapla(maclar)}[1]
+    assert (t["ust05"], t["ic_ust05"], t["dis_ust05"]) == (2, 1, 1)         # 4 maç: 2 golsüz; ev 2 maç (1 gollü), dep 2 maç (1 gollü)
+    assert t["son5_ust05"] == 2
