@@ -8,7 +8,9 @@ import httpx
 from fastapi import APIRouter, HTTPException, Query
 
 from app.routers.analysis_matches import analizli_mac_idleri
+from app.services import mac_okumasi as mo
 from app.services import maclar_gun as mg
+from app.services.skorjin_anahtar import skorjin_basliklari
 from app.services.db import execute_query
 
 router = APIRouter(tags=["maclar"])
@@ -19,6 +21,9 @@ BUGUN_OMRU_SN = 30        # bugünün listesi (canlı skorlar) kısa önbellek
 DIGER_OMRU_SN = 600
 KURAL_OMRU_SN = 300
 ANALIZ_OMRU_SN = 120
+OKUMA_OMRU_SN = 6 * 3600     # bir maç için 6 saatte en çok bir Skorjin çağrısı
+OKUMA_SURE_SN = 3.0
+SKORJIN_ADRES = os.getenv("SKORJIN_URL", "https://skorjin-production.up.railway.app").rstrip("/")
 
 _onbellek: dict[tuple, tuple[float, object]] = {}
 
@@ -97,3 +102,23 @@ def maclar_gun(
         analiz = set()    # rozet susar, liste çalışır
 
     return mg.gun_yaniti(tarih, bugun, maclar, kurallar, set(analiz), durum, sadece_skorjin, gecmis, ileri)
+
+
+def skorjin_okuma(mac_id: int) -> dict:
+    """Skorjin'in maç öncesi okuması (herkese açık özet için). Ağ/HTTP hatasında istisna fırlatır."""
+    r = httpx.get(f"{SKORJIN_ADRES}/api/v1/prematch/okuma/genel", params={"match_id": mac_id}, headers=skorjin_basliklari(), timeout=OKUMA_SURE_SN)
+    r.raise_for_status()
+    return r.json()
+
+
+@router.get("/maclar/{mac_id}/okuma")
+def mac_okumasi(mac_id: int):
+    """Maç Odası: Skorjin okumasının herkese açık özeti, hazır modelle. Skorjin yoksa ya da yanıt bozuksa 200 + okuma:null (hata değil, oda "henüz hazır değil" der)."""
+    if mac_id < 1:
+        raise HTTPException(status_code=422, detail="Geçersiz maç")
+    try:
+        yanit = _onbellekli(("okuma", mac_id), OKUMA_OMRU_SN, lambda: skorjin_okuma(mac_id))
+    except Exception as e:
+        print(f"maclar: okuma alınamadı ({mac_id}): {e}")
+        return {"mac_id": mac_id, "okuma": None}
+    return {"mac_id": mac_id, "okuma": mo.genel_okuma_modeli(yanit)}
