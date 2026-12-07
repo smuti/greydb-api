@@ -23,6 +23,8 @@ def gorus_kutusu(okuma: dict | None) -> tuple[dict | None, dict]:
     if not okuma:
         return None, {}
     tasinan = {s["etiket"]: s["deger"] for s in okuma.get("sayilar", []) if s.get("etiket") in TASINAN}
+    if not (okuma.get("baslik") or okuma.get("sonuc_dagilimi") or okuma.get("en_olasi_skorlar")):
+        return None, tasinan                                    # gösterilecek içerik yok: boş kart yerine hiç görüş (taşınan sayılar yine gol/korner/KG kutularına gider)
     kutu = {
         "tur": "gorus", "baslik": okuma.get("baslik"), "sonuc_dagilimi": okuma.get("sonuc_dagilimi", []),
         "en_olasi_skorlar": okuma.get("en_olasi_skorlar", []), "veri_saati": okuma.get("veri_saati"), "dipnot": okuma.get("dipnot", ""),

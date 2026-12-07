@@ -841,3 +841,19 @@ def test_korner_beklenen_sayisi_gorus_kutusundan_cikarilir_gol_ve_kg_gibi():
              "sayilar": [{"etiket": "Beklenen korner", "deger": "9,3"}, {"etiket": "2,5 üst", "deger": "%51"}]}
     k, tasinan = mk.gorus_kutusu(okuma)
     assert tasinan == {"Beklenen korner": "9,3"} and "sayilar" not in k
+
+
+def test_gorus_kutusunda_gosterilecek_icerik_yoksa_kutu_yok_ama_tasinan_sayilar_gelir():
+    """Sade kutu yalnız başlık, sonuç dağılımı ve en olası skorları gösterir; üçü de yoksa (ör. Skorjin yalnız etiket/kısaca verdi) boş kart çıkmaz."""
+    bos = {"baslik": None, "isaretler": ["Duran top etkili"], "dikkat": [], "sonuc_dagilimi": [], "en_olasi_skorlar": [], "kisaca": [{"baslik": "x", "metin": "y"}], "veri_saati": None,
+           "dipnot": "D", "sayilar": [{"etiket": "Beklenen gol", "deger": "2,73"}]}
+    kutu, tasinan = mk.gorus_kutusu(bos)
+    assert kutu is None and tasinan == {"Beklenen gol": "2,73"}
+    for alan, deger in (("baslik", "Önde."), ("sonuc_dagilimi", [{"etiket": "A", "yuzde": 40}]), ("en_olasi_skorlar", [{"skor": "1-0", "yuzde": 19}])):
+        assert mk.gorus_kutusu({**bos, alan: deger})[0]["tur"] == "gorus"                        # üçünden biri varsa kutu gelir
+
+
+def test_uc_bos_gorus_kutusu_yerine_gorus_none_analizler_yine_gelir(monkeypatch):
+    kur(monkeypatch, okuma={**OKUMA, "baslik": None, "sonuc_dagilimi": [], "en_olasi_skorlar": [], "isaretler": ["i"]})
+    j = client.get("/api/maclar/42/oda").json()
+    assert j["gorus"] is None and analiz(j, "gol")["durum"] == "hazir"
