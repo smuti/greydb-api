@@ -194,6 +194,7 @@ def mac_odasi(mac_id: int):
         print(f"maclar/oda: görüş alınamadı ({mac_id}): {e}")
         gorus, tasinan = None, {}
     gol_kutulari = []
+    korner_kutulari = []
 
     mac = None
     try:
@@ -248,4 +249,5 @@ def mac_odasi(mac_id: int):
             kg = mk.kg_kutusu(tablo, ev_id, dep_id, tasinan.get("Karşılıklı gol"), lig_ad)
             if kg:
                 gol_kutulari.append(kg)
-    return {"mac_id": mac_id, "baslik": baslik, "gorus": gorus, "analizler": mk.analiz_listesi(gol_kutulari, form_kutulari)}
+            korner_kutulari = mk.korner_kutulari(tablo, ev_id, dep_id, tasinan.get("Beklenen korner"), lig_ad, turnuva)
+    return {"mac_id": mac_id, "baslik": baslik, "gorus": gorus, "analizler": mk.analiz_listesi(gol_kutulari, form_kutulari, korner_kutulari)}

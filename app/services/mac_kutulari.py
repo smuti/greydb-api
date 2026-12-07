@@ -14,7 +14,7 @@ from zoneinfo import ZoneInfo
 ETIKETLER = ["0 gol", "1 gol", "2 gol", "3 gol", "3'ten fazla"]
 
 
-TASINAN = ("Beklenen gol", "Karşılıklı gol")      # görüşte değil, kendi kutularında gösterilen sayılar
+TASINAN = ("Beklenen gol", "Karşılıklı gol", "Beklenen korner")      # görüşte değil, kendi kutularında gösterilen sayılar
 
 
 def gorus_kutusu(okuma: dict | None) -> tuple[dict | None, dict]:
@@ -190,15 +190,16 @@ def mac_basligi(puan_durumu: list[dict], ev_id: int, dep_id: int) -> dict | None
     return {"ev": ev, "dep": dep} if ev and dep else None
 
 
-def analiz_listesi(gol_kutulari_listesi: list[dict], form_kutulari_listesi: list[dict]) -> list[dict]:
+def analiz_listesi(gol_kutulari_listesi: list[dict], form_kutulari_listesi: list[dict], korner_kutulari_listesi: list[dict] | None = None) -> list[dict]:
     """Maç Odası'ndaki analizler (form, gol, korner sırasıyla); her biri sekme çubuğunda bir sekmedir (`kisa`: sekmedeki kısa ad) ve kendi kutularını taşır.
-    Hiçbirinin verisi yoksa liste boştur. Form verisi yoksa `durum: "yakinda"`, korner içeriği henüz tanımlı değil (her zaman yakında); gol verisi yoksa gol sekmesi hiç çıkmaz."""
-    if not gol_kutulari_listesi and not form_kutulari_listesi:
+    Hiçbirinin verisi yoksa liste boştur. Form verisi yoksa `durum: "yakinda"`; gol ve korner verisi hiç gelmeyecek ligde (lig tablosu ya da korner istatistiği yok) sekmesi hiç çıkmaz."""
+    korner = korner_kutulari_listesi or []
+    if not gol_kutulari_listesi and not form_kutulari_listesi and not korner:
         return []
     analizler = [{"anahtar": "form", "baslik": "Form analizi", "kisa": "Form", "durum": "hazir" if form_kutulari_listesi else "yakinda", "kutular": form_kutulari_listesi}]
-    if gol_kutulari_listesi:            # gol analizi verisi hiç gelmeyecek ligde (lig tablosu yok) sekme çıkmaz; "Yakında" yanıltıcı olurdu
+    if gol_kutulari_listesi:
         analizler.append({"anahtar": "gol", "baslik": "Gol analizi", "kisa": "Gol", "durum": "hazir", "kutular": gol_kutulari_listesi})
-    analizler.append({"anahtar": "korner", "baslik": "Korner analizi", "kisa": "Korner", "durum": "yakinda", "kutular": []})
+    analizler.append({"anahtar": "korner", "baslik": "Korner analizi", "kisa": "Korner", "durum": "hazir" if korner else "yakinda", "kutular": korner})
     return analizler
 
 
@@ -359,3 +360,84 @@ def form_kutulari(bloklar: dict, ev_id: int, dep_id: int, son_maclar: dict | Non
     son_maclar = son_maclar or {}
     kutular = [_form_takim(takimlar[0], ev_id, bloklar, True, son_maclar.get(ev_id), lig_ad), _form_takim(takimlar[1], dep_id, bloklar, False, son_maclar.get(dep_id), lig_ad)]
     return [k for k in kutular if k]
+
+
+# ---- Korner analizi ----
+KORNER_ASGARI_MAC = 3                                                   # bir takımın korner verili en az bu kadar maçı olmalı
+KORNER_TAKIM_ETIKETLERI = ["3 ve altı", "4-5", "6-7", "8-9", "10 ve üstü"]
+KORNER_TOPLAM_ETIKETLERI = ["7 ve altı", "8-9", "10-11", "12-13", "14 ve üstü"]
+
+
+def _korner_ort(t: dict, kapsam: str, alan: str) -> float | None:
+    o = (t.get("korner_ozet") or {}).get(kapsam) or {}
+    return o[alan] / o["mac"] if o.get("mac") else None
+
+
+def _korner_siralama(tablo: list[dict], takim: dict, kapsam: str, alan: str, kucuk_iyi: bool) -> dict | None:
+    """Takımın ligdeki korner sırası (maç başı ortalamaya göre; eşitlikte aynı sıra). kapsam: tum | ic | dis."""
+    o = _korner_ort(takim, kapsam, alan)
+    if o is None:
+        return None
+    hepsi = [x for x in (_korner_ort(t, kapsam, alan) for t in tablo) if x is not None]
+    return {"sira": _yarisma_sirasi(o, hepsi, kucuk_iyi), "ort": round(o, 1)}
+
+
+def _korner_dagilim_kapsamlari(t: dict, tur: str, etiketler: list[str]) -> list[dict]:
+    sonuc = []
+    for kod, _on, etiket, okunus, baslik in _KAPSAMLAR:
+        n = ((t.get("korner_ozet") or {}).get(kod) or {}).get("mac", 0)
+        adetler = (((t.get("korner_dagilimi") or {}).get(tur)) or {}).get(kod)
+        if n <= 0 or not adetler or len(adetler) != 5:
+            continue
+        sonuc.append({"kapsam": kod, "etiket": etiket, "okunus": okunus, "baslik": baslik.format(n=n), "mac": n,
+                      "dagilim": [{"etiket": e, "adet": a, "yuzde": round(a / n * 100)} for e, a in zip(etiketler, adetler)]})
+    return sonuc
+
+
+def _takim_korner_kutusu(tablo: list[dict], t: dict, ev_mi: bool, lig_ad: str | None, turnuva: bool) -> dict:
+    kapsam = "turnuvada" if turnuva else "ligde"
+    saha, saha_adi = ("ic", "evinde") if ev_mi else ("dis", "deplasmanda")
+
+    def blok(baslik, alan, kucuk_iyi, ort_on_ek, aciklama):
+        genel, ozel = _korner_siralama(tablo, t, "tum", alan, kucuk_iyi) or {}, _korner_siralama(tablo, t, saha, alan, kucuk_iyi)
+        return _sira_blogu(baslik, {**genel, "saha": {"sira": ozel["sira"]} if ozel else None}, ort_on_ek, saha_adi, aciklama, kapsam)
+
+    return {
+        "tur": "takim_korner", "id": t["takim_id"], "ad": t["takim"], "mac": t["korner_ozet"]["tum"]["mac"], "lig_ad": lig_ad,
+        "atma": blok("Korner almada", "alinan", False, "Maç başı ortalama korner", f"1. sıra {kapsam} en çok korner alan takımdır."),
+        "yeme": blok("Korner vermede", "verilen", True, "Maç başı verilen korner", f"1. sıra {kapsam} en az korner veren takımdır."),
+        "dagilim_tablolari": [x for x in (
+            {"tur": "alinan", "baslik": "Aldığı korner", "kapsamlar": _korner_dagilim_kapsamlari(t, "alinan", KORNER_TAKIM_ETIKETLERI)},
+            {"tur": "verilen", "baslik": "Verdiği korner", "kapsamlar": _korner_dagilim_kapsamlari(t, "verilen", KORNER_TAKIM_ETIKETLERI)},
+            {"tur": "toplam", "baslik": f"{t['takim']} maçlarında toplam korner", "kapsamlar": _korner_dagilim_kapsamlari(t, "toplam", KORNER_TOPLAM_ETIKETLERI)},
+        ) if x["kapsamlar"]],
+    }
+
+
+def _korner_ust_kutusu(ev: dict, dep: dict, lig_ad: str | None) -> dict | None:
+    def takim(t: dict, ev_mi: bool) -> dict | None:
+        k = (t.get("korner_ust95_kapsam") or {})
+        tum, saha = k.get("tum"), k.get("ic" if ev_mi else "dis")
+        if not tum or not tum.get("mac"):
+            return None
+        satir = lambda baslik, x: _kg_blogu(baslik, x["ust"], x["mac"])
+        return {"id": t["takim_id"], "ad": t["takim"], "sezon": satir("Bu sezon 9,5 üst", tum), "saha": satir("Evinde" if ev_mi else "Deplasmanda", saha) if saha and saha.get("mac") else None}
+
+    e, d = takim(ev, True), takim(dep, False)
+    return {"tur": "korner_ust", "baslik": "9,5 üst korner", "beklenen": None, "lig_ad": lig_ad, "takimlar": [e, d]} if e and d else None
+
+
+def korner_kutulari(tablo: list[dict], ev_id: int, dep_id: int, beklenen: str | None, lig_ad: str | None, turnuva: bool = False) -> list[dict]:
+    """Korner analizi kutuları (gol analizinin korner karşılığı): beklenen korner (Skorjin; yoksa atlanır), her takım için kutu (ligdeki korner alma/verme sırası,
+    maç başı ortalama, aldığı/verdiği/toplam korner dağılımı Tüm/Ev/Dep) ve 9,5 üst kutusu (x/y). Takımlardan birinin korner verili en az 3 maçı yoksa boş liste."""
+    by = {t["takim_id"]: t for t in tablo}
+    ev, dep = by.get(ev_id), by.get(dep_id)
+    if not ev or not dep:
+        return []
+    for t in (ev, dep):
+        if ((t.get("korner_ozet") or {}).get("tum") or {}).get("mac", 0) < KORNER_ASGARI_MAC:
+            return []
+    kutular = [{"tur": "beklenen_korner", "baslik": "Beklenen korner", "beklenen": beklenen, "lig_ad": lig_ad}] if beklenen else []
+    kutular += [_takim_korner_kutusu(tablo, ev, True, lig_ad, turnuva), _takim_korner_kutusu(tablo, dep, False, lig_ad, turnuva)]
+    ust = _korner_ust_kutusu(ev, dep, lig_ad)
+    return kutular + ([ust] if ust else [])

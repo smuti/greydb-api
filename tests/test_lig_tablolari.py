@@ -103,3 +103,43 @@ def test_gol_dagilimi_takimin_attigi_ve_yedigi_gol_sayilari_tum_ic_dis():
     assert g["yenilen"]["ic"] == [1, 1, 0, 0, 0]
     assert g["yenilen"]["dis"] == [1, 0, 0, 1, 0]
     assert sum(g["atilan"]["tum"]) == t["oynanan"] == sum(g["yenilen"]["tum"])
+
+
+def korner_maclari():
+    """Takım 1: evinde 8-4 (toplam 12), deplasmanda 3-9 (12), evinde 5-5 (10), deplasmanda 2-3 (5, sayı yok sayılmaz: bu da veri)."""
+    return [
+        mac(1, 2, 1, 0, ev_korner=8, dep_korner=4), mac(3, 1, 0, 1, ev_korner=3, dep_korner=9),
+        mac(1, 4, 2, 2, ev_korner=5, dep_korner=5), mac(5, 1, 1, 1, ev_korner=2, dep_korner=3),
+        mac(1, 6, 0, 0),                                             # korner verisi yok: korner sayaçlarına girmez
+    ]
+
+
+def test_korner_ozeti_kapsam_basina_mac_aldigi_ve_verdigi_toplam():
+    t = {x["takim_id"]: x for x in hesapla(korner_maclari())}[1]
+    o = t["korner_ozet"]
+    assert o["tum"] == {"mac": 4, "alinan": 8 + 9 + 5 + 3, "verilen": 4 + 3 + 5 + 2}
+    assert o["ic"] == {"mac": 2, "alinan": 13, "verilen": 9}
+    assert o["dis"] == {"mac": 2, "alinan": 12, "verilen": 5}
+
+
+def test_korner_dagilimi_alinan_verilen_ve_toplam_aralik_sayilari():
+    t = {x["takim_id"]: x for x in hesapla(korner_maclari())}[1]
+    d = t["korner_dagilimi"]
+    # takımın aldığı: 8, 9, 5, 3 -> [3 ve altı, 4-5, 6-7, 8-9, 10+]
+    assert d["alinan"]["tum"] == [1, 1, 0, 2, 0]
+    assert d["alinan"]["ic"] == [0, 1, 0, 1, 0] and d["alinan"]["dis"] == [1, 0, 0, 1, 0]
+    # verilen (rakibin): 4, 3, 5, 2 -> aynı aralıklar
+    assert d["verilen"]["tum"] == [2, 2, 0, 0, 0]
+    # toplam: 12, 12, 10, 5 -> [7 ve altı, 8-9, 10-11, 12-13, 14+]
+    assert d["toplam"]["tum"] == [1, 0, 1, 2, 0]
+    assert sum(d["toplam"]["tum"]) == t["korner_ozet"]["tum"]["mac"]
+
+
+def test_korner_ust95_kapsam_basina_ust_ve_mac():
+    t = {x["takim_id"]: x for x in hesapla(korner_maclari())}[1]
+    assert t["korner_ust95_kapsam"] == {"tum": {"ust": 3, "mac": 4}, "ic": {"ust": 2, "mac": 2}, "dis": {"ust": 1, "mac": 2}}       # 12, 12, 10 üstü; 5 değil
+
+
+def test_korner_verisi_hic_yoksa_sayaclar_bos_sifir():
+    t = {x["takim_id"]: x for x in hesapla([mac(1, 2, 1, 0)])}[1]
+    assert t["korner_ozet"]["tum"]["mac"] == 0 and t["korner_dagilimi"]["toplam"]["tum"] == [0, 0, 0, 0, 0]

@@ -5,6 +5,7 @@ Kırılımlar (iddaa için en değerli ölçüler):
 - İç/dış saha: `ic_`/`dis_` + oynanan, kg_var, atilan, yenilen, ust15..ust45.
 - Son 5 maç: `son5_` + mac, kg_var, atilan, yenilen, ust15..ust45; kornerde `son5_korner_mac`/`son5_korner_toplam`, kartta `son5_kart_mac`/`son5_kart_toplam`
   (iki takımın toplamı; o verinin bulunduğu son 5 maç).
+- Korner (maç maç): `korner_ozet` {tum|ic|dis: mac, alinan, verilen}, `korner_dagilimi` {alinan|verilen|toplam: {tum|ic|dis: 5 aralık adedi}}, `korner_ust95_kapsam` {tum|ic|dis: ust, mac}
 - Eşikler: `korner_ust95` (iki takımın korneri toplamı 9,5 üstü biten maç; payda korner_mac), `kart_mac` ve `kart_ust25`/`kart_ust35`/`kart_ust45`
   (iki takımın sarı + kırmızısı 2,5 / 3,5 / 4,5 üstü; payda kart_mac).
 Son 5 için maçlar tarih sırasıyla verilmelidir (SQL `ORDER BY match_date`).
@@ -39,6 +40,19 @@ _STAT = ("sut", "isabetli", "korner", "faul", "sari", "kirmizi", "top")
 def _gol_sayilari(goller: List[int]) -> List[int]:
     """Gol sayılarının dağılımı: [0 gol, 1 gol, 2 gol, 3 gol, 3'ten fazla] olan maç adedi."""
     return [sum(1 for x in goller if x == 0), sum(1 for x in goller if x == 1), sum(1 for x in goller if x == 2), sum(1 for x in goller if x == 3), sum(1 for x in goller if x > 3)]
+
+
+# Korner aralıkları: takımın kendi/rakibinin korneri ve maçın toplam korneri için (gol dağılımındaki 0-1-2-3-3+ gibi).
+KORNER_TAKIM_ESIKLERI = (3, 5, 7, 9)           # [3 ve altı, 4-5, 6-7, 8-9, 10+]
+KORNER_TOPLAM_ESIKLERI = (7, 9, 11, 13)        # [7 ve altı, 8-9, 10-11, 12-13, 14+]
+
+
+def _korner_araliklari(degerler: List[int], esikler: tuple) -> List[int]:
+    """Korner sayılarının aralıklara dağılımı: her aralıktaki maç adedi (5 aralık)."""
+    sayac = [0] * (len(esikler) + 1)
+    for d in degerler:
+        sayac[next((i for i, e in enumerate(esikler) if d <= e), len(esikler))] += 1
+    return sayac
 
 
 def _bos(kimlik: Any, ad: str) -> Dict[str, Any]:
@@ -91,7 +105,9 @@ def hesapla(maclar: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
                     if kart_toplam > esik + 0.5:
                         t[f"kart_ust{esik}5"] += 1
             gecmis.setdefault(m[f"{taraf}_id"], []).append({"ic": taraf == "ev", "kg": kg, "atilan": atilan, "yenilen": yenilen, "toplam": toplam, "kart": kart_toplam,
-                                                           "korner": (_say(m.get(f"{taraf}_korner")) or 0) + (_say(m.get(f"{rakip}_korner")) or 0) if m.get(f"{taraf}_korner") is not None and m.get(f"{rakip}_korner") is not None else None})
+                                                           "korner": (_say(m.get(f"{taraf}_korner")) or 0) + (_say(m.get(f"{rakip}_korner")) or 0) if m.get(f"{taraf}_korner") is not None and m.get(f"{rakip}_korner") is not None else None,
+                                                           "korner_alinan": _say(m.get(f"{taraf}_korner")) if m.get(f"{taraf}_korner") is not None and m.get(f"{rakip}_korner") is not None else None,
+                                                           "korner_verilen": _say(m.get(f"{rakip}_korner")) if m.get(f"{taraf}_korner") is not None and m.get(f"{rakip}_korner") is not None else None})
             if toplam > 0:
                 t["ust05"] += 1                       # en az 1 gol olan maç (0 gol = oynanan - ust05)
             for c in CIZGILER:
@@ -133,6 +149,15 @@ def hesapla(maclar: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
             yon: {kapsam: _gol_sayilari([x[yon] for x in liste]) for kapsam, liste in (("tum", g), ("ic", [x for x in g if x["ic"]]), ("dis", [x for x in g if not x["ic"]]))}
             for yon in ("atilan", "yenilen")
         }
+        kornerli = [x for x in g if x.get("korner_alinan") is not None]
+        kapsamlar = (("tum", kornerli), ("ic", [x for x in kornerli if x["ic"]]), ("dis", [x for x in kornerli if not x["ic"]]))
+        t["korner_ozet"] = {k: {"mac": len(l), "alinan": sum(x["korner_alinan"] for x in l), "verilen": sum(x["korner_verilen"] for x in l)} for k, l in kapsamlar}
+        t["korner_dagilimi"] = {
+            "alinan": {k: _korner_araliklari([x["korner_alinan"] for x in l], KORNER_TAKIM_ESIKLERI) for k, l in kapsamlar},
+            "verilen": {k: _korner_araliklari([x["korner_verilen"] for x in l], KORNER_TAKIM_ESIKLERI) for k, l in kapsamlar},
+            "toplam": {k: _korner_araliklari([x["korner_alinan"] + x["korner_verilen"] for x in l], KORNER_TOPLAM_ESIKLERI) for k, l in kapsamlar},
+        }
+        t["korner_ust95_kapsam"] = {k: {"ust": sum(1 for x in l if x["korner_alinan"] + x["korner_verilen"] > 9.5), "mac": len(l)} for k, l in kapsamlar}
         for olcu in ("korner", "kart"):
             son = [x[olcu] for x in g if x[olcu] is not None][-5:]
             t[f"son5_{olcu}_mac"], t[f"son5_{olcu}_toplam"] = len(son), round(sum(son), 1)
