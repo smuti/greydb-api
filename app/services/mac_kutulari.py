@@ -158,6 +158,15 @@ def _kg_blogu(baslik: str, adet: int, mac: int) -> dict:
     return {"baslik": baslik, "adet": adet, "mac": mac, "metin": f"{adet}/{mac}", "yuzde": round(adet / mac * 100) if mac else 0}
 
 
+# Modelin beklenen KG yüzdesi güvenilir değil: geri test (2025-08..2026-12) 2. Bundesliga (FotMob 146) KG log-loss sabit orana göre +0,017 ± 0,006 (kötü); Serie B (86) fark yok.
+# Takımların gerçek x/y sayıları veri olduğu için kutuda kalır, yalnızca model yüzdesi gizlenir.
+KG_MODEL_GIZLI_LIGLER = frozenset({146})
+
+
+def kg_beklenen(lig_id: int | None, beklenen: str | None) -> str | None:
+    return None if lig_id in KG_MODEL_GIZLI_LIGLER else beklenen
+
+
 def kg_kutusu(tablo: list[dict], ev_id: int, dep_id: int, beklenen: str | None, lig_ad: str | None) -> dict | None:
     """Karşılıklı gol kutusu: beklenen KG yüzdesi (Skorjin) ve her takımın bu sezon KG olan maç sayısı (x/y), ev sahibi evinde, deplasman deplasmanda.
     Takım tabloda yoksa, hiç maç oynamadıysa ya da tabloda `kg_var` yoksa None."""
