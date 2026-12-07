@@ -5,7 +5,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
-from app.routers import gol_karne, form, h2h, predictions, coupons, match_comments, feedback, skorjin, leagues, tracked_leagues, analysis_matches, standings, match_detail, match_context, match_data, spor_toto, spor_toto_yayin, spor_toto_arsiv, spor_toto_skorjin, odds_snapshots, player_stats, iddaa, kuponlar, kupon_sonuclari, veri_ozeti, yayin, sayac, altyazi, over15_algorithm, skorjin_prematch, tercih_izleme, stat_yenile, skorjin_kuponlari, canli_korner, canli_sayim, canli_gol, oyuncu_stat
+from app.routers import gol_karne, form, h2h, predictions, coupons, match_comments, feedback, skorjin, leagues, tracked_leagues, analysis_matches, standings, match_detail, match_context, match_data, spor_toto, spor_toto_yayin, spor_toto_arsiv, spor_toto_skorjin, odds_snapshots, player_stats, iddaa, kuponlar, kupon_sonuclari, veri_ozeti, yayin, sayac, altyazi, over15_algorithm, skorjin_prematch, tercih_izleme, stat_yenile, skorjin_kuponlari, canli_korner, canli_sayim, canli_gol, oyuncu_stat, maclar
 
 settings = get_settings()
 
@@ -55,6 +55,7 @@ app.include_router(skorjin.router, prefix="/api")
 app.include_router(leagues.router, prefix="/api")
 app.include_router(tracked_leagues.router, prefix="/api")
 app.include_router(analysis_matches.router, prefix="/api")
+app.include_router(maclar.router, prefix="/api")
 app.include_router(standings.router, prefix="/api")
 app.include_router(match_detail.router, prefix="/api")
 app.include_router(match_context.router, prefix="/api")
