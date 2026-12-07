@@ -90,7 +90,7 @@ def test_dagilim_basligi_toplam_mac_ve_0_1_2_3_ve_3ten_fazla_varsayilan_tumu():
 def test_dagilim_kapsamlari_tumu_evinde_deplasmanda_her_takim_icin_hazir():
     a = by_ad(kutular(), "A")
     k = a["dagilimlar"]
-    assert [(x["kapsam"], x["etiket"]) for x in k] == [("tum", "Tümü"), ("ic", "Evinde"), ("dis", "Deplasmanda")]
+    assert [(x["kapsam"], x["etiket"], x["okunus"]) for x in k] == [("tum", "Tüm", "Tümü"), ("ic", "Ev", "Evinde"), ("dis", "Dep", "Deplasmanda")]
     assert k[0]["baslik"] == "Bu sezon toplam 10 maçta" and k[0]["dagilim"] == a["dagilim"]
     ic = k[1]                                                    # ic: 5 maç; ust05=4, ust15=3, ust25=2, ust35=1
     assert ic["baslik"] == "Bu sezon evinde toplam 5 maçta" and ic["mac"] == 5
