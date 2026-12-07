@@ -857,3 +857,16 @@ def test_uc_bos_gorus_kutusu_yerine_gorus_none_analizler_yine_gelir(monkeypatch)
     kur(monkeypatch, okuma={**OKUMA, "baslik": None, "sonuc_dagilimi": [], "en_olasi_skorlar": [], "isaretler": ["i"]})
     j = client.get("/api/maclar/42/oda").json()
     assert j["gorus"] is None and analiz(j, "gol")["durum"] == "hazir"
+
+
+def test_kg_model_yuzdesi_2_bundesligada_gizlenir_diger_liglerde_kalir():
+    """Geri test: 2. Bundesliga (FotMob 146) KG'de model sabit orandan kötü (+0,017 ± 0,006); Serie B (86) fark yok."""
+    assert mk.kg_beklenen(146, "%56") is None
+    assert mk.kg_beklenen(86, "%56") == "%56"
+    assert mk.kg_beklenen(71, "%56") == "%56"
+    assert mk.kg_beklenen(146, None) is None
+
+
+def test_kg_kutusu_beklenensiz_takim_sayilari_yine_gelir():
+    k = kg(beklenen=None)
+    assert k["beklenen"] is None and len(k["takimlar"]) == 2

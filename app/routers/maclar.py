@@ -246,7 +246,7 @@ def mac_odasi(mac_id: int):
             except Exception as e:
                 print(f"maclar/oda: puan durumu alınamadı ({mac_id}): {e}")
             gol_kutulari.extend(mk.gol_kutulari(tablo, ev_id, dep_id, tasinan.get("Beklenen gol"), lig_ad, turnuva))
-            kg = mk.kg_kutusu(tablo, ev_id, dep_id, tasinan.get("Karşılıklı gol"), lig_ad)
+            kg = mk.kg_kutusu(tablo, ev_id, dep_id, mk.kg_beklenen(lig_id, tasinan.get("Karşılıklı gol")), lig_ad)
             if kg:
                 gol_kutulari.append(kg)
             korner_kutulari = mk.korner_kutulari(tablo, ev_id, dep_id, tasinan.get("Beklenen korner"), lig_ad, turnuva)
