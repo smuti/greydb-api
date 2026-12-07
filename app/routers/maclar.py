@@ -130,18 +130,21 @@ SELECT m.match_date AS tarih, ev.fotmob_team_id AS ev_id, dep.fotmob_team_id AS 
 FROM public.matches m
 JOIN public.teams ev ON ev.id = m.home_team_id
 JOIN public.teams dep ON dep.id = m.away_team_id
-WHERE (ev.fotmob_team_id = :t OR dep.fotmob_team_id = :t)
+JOIN public.leagues l ON l.id = m.league_id
+WHERE (ev.fotmob_team_id = :t OR dep.fotmob_team_id = :t) AND l.fotmob_league_id IN (:l1, :l2)
   AND m.finished AND NOT COALESCE(m.cancelled, false) AND m.home_score IS NOT NULL AND m.away_score IS NOT NULL AND m.match_date < :tarih
 ORDER BY m.match_date DESC LIMIT 40
 """
 
 
-def son_maclar_al(takim_id: int, tarih: str) -> list[dict]:
-    """Takımın verilen tarihten ÖNCEKİ bitmiş maçları (tüm yarışmalar), en yeniden eskiye, FotMob takım kimlikleriyle (logo için). Form: Tüm / Ev / Dep son 5 maç. Hata fırlatır."""
+def son_maclar_al(takim_id: int, tarih: str, ligler: tuple) -> list[dict]:
+    """Takımın verilen tarihten ÖNCEKİ bitmiş maçları, YALNIZ maçın oynandığı lig/turnuva için (`ligler`: maçın lig ve üst lig kimliği), en yeniden eskiye,
+    FotMob takım kimlikleriyle (logo için). Form: Tüm / Ev / Dep son 5 maç. Hata fırlatır."""
+    l1, l2 = ligler[0], (ligler[1] if len(ligler) > 1 else ligler[0])
     def getir():
-        satirlar = execute_query(_SON_MACLAR_SQL, {"t": takim_id, "tarih": tarih})
+        satirlar = execute_query(_SON_MACLAR_SQL, {"t": takim_id, "tarih": tarih, "l1": l1, "l2": l2})
         return [{**r, "tarih": str(r["tarih"])} for r in satirlar]
-    return _onbellekli(("son-maclar", takim_id, tarih[:10]), LIG_OMRU_SN, getir)
+    return _onbellekli(("son-maclar", takim_id, tarih[:10], l1, l2), LIG_OMRU_SN, getir)
 
 
 # Yurt içi lig kimlikleri (FotMob): "Bu sezon ligde 9." denir. Listede olmayan her yarışma (kupa, Avrupa turnuvaları) "turnuvada" der.
@@ -207,15 +210,16 @@ def mac_odasi(mac_id: int):
             print(f"maclar/oda: Skorjin formu alınamadı ({mac_id}): {e}")
             bloklar = {}
         son_maclar = {}
-        if mac.get("kickoff"):
+        ligler = tuple(i for i in dict.fromkeys((mac.get("league_id"), mac.get("parent_league_id"))) if i is not None)
+        if mac.get("kickoff") and ligler:                                  # lig kimliği yoksa tüm yarışmalar çekilmez: Skorjin yedeği (kendi turnuva süzgeciyle)
             tarih = str(mac["kickoff"]).replace("Z", "").replace("T", " ")
             for kimlik in (ev_id, dep_id):
                 try:
-                    son_maclar[kimlik] = son_maclar_al(kimlik, tarih)
+                    son_maclar[kimlik] = son_maclar_al(kimlik, tarih, ligler)
                 except Exception as e:
                     print(f"maclar/oda: son maçlar alınamadı ({mac_id}, takım {kimlik}): {e}")
         try:
-            form_kutulari = mk.form_kutulari(bloklar, ev_id, dep_id, son_maclar, [mac.get("home_team") or "", mac.get("away_team") or ""])
+            form_kutulari = mk.form_kutulari(bloklar, ev_id, dep_id, son_maclar, [mac.get("home_team") or "", mac.get("away_team") or ""], mac.get("league"))
         except Exception as e:
             print(f"maclar/oda: form analizi üretilemedi ({mac_id}): {e}")
 
