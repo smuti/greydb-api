@@ -138,7 +138,7 @@ def mac_bilgisi_al(mac_id: int) -> dict:
 def lig_takimlari_al(lig_id: int) -> list[dict]:
     """Ligdeki takımların sezon toplamları (lig tabloları servisiyle aynı veri). Hata fırlatır."""
     from app.routers.standings import lig_tablolari
-    return _onbellekli(("lig-tablosu", lig_id), LIG_OMRU_SN, lambda: lig_tablolari(lig_id)["takimlar"])
+    return _onbellekli(("lig-tablosu", lig_id), LIG_OMRU_SN, lambda: lig_tablolari(lig_id, season=None)["takimlar"])
 
 
 @router.get("/maclar/{mac_id}/oda")
