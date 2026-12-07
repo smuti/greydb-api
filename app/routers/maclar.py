@@ -157,9 +157,7 @@ def mac_odasi(mac_id: int):
         mac = mac_bilgisi_al(mac_id)
         lig_id = next((i for i in (mac.get("league_id"), mac.get("parent_league_id")) if i in TABLOLU_LIGLER), None)
         if lig_id is not None:
-            gol = mk.gol_kutusu(lig_takimlari_al(lig_id), mac["home_team_id"], mac["away_team_id"], beklenen, mac.get("league"))
-            if gol:
-                kutular.append(gol)
+            kutular.extend(mk.gol_kutulari(lig_takimlari_al(lig_id), mac["home_team_id"], mac["away_team_id"], beklenen, mac.get("league")))
     except Exception as e:
         print(f"maclar/oda: gol kutusu alınamadı ({mac_id}): {e}")
     return {"mac_id": mac_id, "kutular": kutular}

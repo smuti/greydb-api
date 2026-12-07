@@ -27,52 +27,67 @@ TABLO = [
 ]
 
 
-def test_siralama_atmada_en_cok_atan_1_yemede_en_az_yiyen_1_esitlikte_ayni_sira():
-    k = mk.gol_kutusu(TABLO, 1, 3, "2,73", "Süper Lig")
-    ev, dep = k["takimlar"]
-    assert (ev["ad"], ev["gol_atma"]["sira"], ev["gol_yeme"]["sira"]) == ("A", 2, 1)       # atma: B 3.0, A 2.5; yeme: A ve D 0.8 eşit 1.
-    assert (dep["ad"], dep["gol_atma"]["sira"], dep["gol_yeme"]["sira"]) == ("C", 4, 4)
-    d = mk.gol_kutusu(TABLO, 4, 3, "2,73", "Süper Lig")["takimlar"][0]
-    assert d["gol_yeme"]["sira"] == 1                    # eşit orantı: yarışma sırası (1, 1, 3, 4)
+def kutular(beklenen="2,73", ev=1, dep=3, tablo=TABLO):
+    return mk.gol_kutulari(tablo, ev, dep, beklenen, "Süper Lig")
 
 
-def test_ev_sahibi_ic_saha_deplasman_dis_saha_sirasi_ayrica_verilir():
-    ev, dep = mk.gol_kutusu(TABLO, 1, 3, "2,73", "Süper Lig")["takimlar"]
-    assert ev["gol_atma"]["saha"] == {"ad": "iç saha", "sira": 2, "ort": 2.8}      # iç: B 3.2, A 2.8, D 2.4, C 1.8
-    assert dep["gol_atma"]["saha"]["ad"] == "dış saha" and dep["gol_atma"]["saha"]["sira"] == 4
-    assert ev["gol_yeme"]["saha"]["ad"] == "iç saha"
+def by_ad(liste, ad):
+    return next(k for k in liste if k.get("ad") == ad)
 
 
-def test_ortalama_maç_basi_ve_toplam_ligdeki_takim_sayisi():
-    ev = mk.gol_kutusu(TABLO, 1, 3, "2,73", "Süper Lig")["takimlar"][0]
-    assert ev["gol_atma"]["ort"] == 2.5 and ev["gol_yeme"]["ort"] == 0.8 and ev["gol_atma"]["toplam_takim"] == 4
+def test_uc_ayri_kutu_beklenen_gol_sonra_ev_sonra_deplasman_takim_kutusu():
+    k = kutular()
+    assert [(x["tur"], x.get("ad")) for x in k] == [("beklenen_gol", None), ("takim_gol", "A"), ("takim_gol", "C")]
+    assert (k[0]["baslik"], k[0]["beklenen"], k[0]["lig_ad"]) == ("Beklenen gol", "2,73", "Süper Lig")
 
 
-def test_toplam_gol_dagilimi_0_1_2_3_ve_3ten_fazla():
-    ev = mk.gol_kutusu(TABLO, 1, 3, "2,73", "Süper Lig")["takimlar"][0]
-    assert ev["mac"] == 10
-    assert ev["dagilim"] == [
+def test_beklenen_gol_yoksa_beklenen_kutusu_yok_takim_kutulari_var():
+    assert [x["tur"] for x in kutular(beklenen=None)] == ["takim_gol", "takim_gol"]
+
+
+def test_takim_kutusunda_id_ad_ve_maç_sayisi():
+    a = by_ad(kutular(), "A")
+    assert (a["id"], a["ad"], a["mac"], a["lig_ad"]) == (1, "A", 10, "Süper Lig")
+
+
+def test_gol_atma_metni_ligde_ve_evinde_sira_ve_mac_basi_ortalama():
+    a = by_ad(kutular(), "A")["gol_atma"]                                   # ligde 2.; iç sahada 2.
+    assert (a["baslik"], a["metin"], a["ort"]) == ("Gol atmada", "Bu sezon ligde 2., evinde 2.", "Maç başı ortalama gol 2,5")
+    c = by_ad(kutular(), "C")["gol_atma"]                                   # deplasman: dış saha sırası
+    assert (c["metin"], c["ort"]) == ("Bu sezon ligde 4., deplasmanda 4.", "Maç başı ortalama gol 1,5")
+
+
+def test_gol_yeme_en_az_yiyen_1_ve_esitlikte_ayni_sira_metin_aciklar():
+    a = by_ad(kutular(), "A")["gol_yeme"]
+    assert a["baslik"] == "Gol yemede" and a["metin"].startswith("Bu sezon ligde 1.") and a["ort"] == "Maç başı ortalama yenen gol 0,8"
+    assert by_ad(kutular(ev=4), "D")["gol_yeme"]["metin"].startswith("Bu sezon ligde 1.")     # A ile eşit: yarışma sırası
+    assert "en az gol yiyen" in a["aciklama"]                                                 # 1 = en az yiyen notu
+
+
+def test_gol_atma_aciklamasi_1_en_cok_atan():
+    assert "en çok gol atan" in by_ad(kutular(), "A")["gol_atma"]["aciklama"]
+
+
+def test_saha_sirasi_yoksa_metin_yalniz_ligde():
+    t = [{**x, "ic_oynanan": 0} for x in TABLO]
+    assert by_ad(kutular(tablo=t), "A")["gol_atma"]["metin"] == "Bu sezon ligde 2."
+
+
+def test_dagilim_basligi_toplam_mac_ve_0_1_2_3_ve_3ten_fazla():
+    a = by_ad(kutular(), "A")
+    assert a["dagilim_baslik"] == "Bu sezon toplam 10 maçta"
+    assert a["dagilim"] == [
         {"etiket": "0 gol", "adet": 1}, {"etiket": "1 gol", "adet": 2}, {"etiket": "2 gol", "adet": 3},
         {"etiket": "3 gol", "adet": 2}, {"etiket": "3'ten fazla", "adet": 2},
     ]
 
 
-def test_kutu_basligi_beklenen_gol_ve_lig_adi():
-    k = mk.gol_kutusu(TABLO, 1, 3, "2,73", "Süper Lig")
-    assert (k["tur"], k["baslik"], k["beklenen"], k["lig_ad"]) == ("gol", "Beklenen gol", "2,73", "Süper Lig")
-
-
-def test_beklenen_gol_yoksa_kutu_yine_gelir_beklenen_bos():
-    assert mk.gol_kutusu(TABLO, 1, 3, None, "Süper Lig")["beklenen"] is None
-
-
-def test_veri_yetersizse_kutu_none_takim_tabloda_yok_ust05_yok_oynamayan():
-    assert mk.gol_kutusu(TABLO, 1, 99, "2,73", "L") is None                          # deplasman takımı tabloda yok
+def test_veri_yetersizse_bos_liste_takim_tabloda_yok_ust05_yok_oynamayan():
+    assert mk.gol_kutulari(TABLO, 1, 99, "2,73", "L") == []
     eski = [{k: v for k, v in t.items() if k != "ust05"} for t in TABLO]
-    assert mk.gol_kutusu(eski, 1, 3, "2,73", "L") is None                            # eski sunucu yanıtı: ust05 yok
-    assert mk.gol_kutusu([], 1, 3, "2,73", "L") is None
-    bos = [{**t, "oynanan": 0} for t in TABLO]
-    assert mk.gol_kutusu(bos, 1, 3, "2,73", "L") is None
+    assert mk.gol_kutulari(eski, 1, 3, "2,73", "L") == []
+    assert mk.gol_kutulari([], 1, 3, "2,73", "L") == []
+    assert mk.gol_kutulari([{**t, "oynanan": 0} for t in TABLO], 1, 3, "2,73", "L") == []
 
 
 def test_gorus_kutusu_beklenen_gol_sayisi_gol_kutusuna_tasinir_diger_sayilar_kalir():
@@ -124,18 +139,18 @@ def kur(monkeypatch, okuma=OKUMA, mac=MAC, tablo=TABLO, okuma_hata=False, mac_ha
 def test_uc_kutulari_sirayla_doner_gorus_sonra_gol(monkeypatch):
     c = kur(monkeypatch)
     j = client.get("/api/maclar/42/oda").json()
-    assert j["mac_id"] == 42 and [k["tur"] for k in j["kutular"]] == ["gorus", "gol"]
-    assert j["kutular"][1]["beklenen"] == "2,73" and j["kutular"][1]["takimlar"][0]["ad"] == "A"
+    assert j["mac_id"] == 42 and [k["tur"] for k in j["kutular"]] == ["gorus", "beklenen_gol", "takim_gol", "takim_gol"]
+    assert j["kutular"][1]["beklenen"] == "2,73" and [k["ad"] for k in j["kutular"][2:]] == ["A", "C"]
     assert c["tablo"] == [71]
 
 
 def test_gorus_yoksa_yalniz_gol_kutusu_beklenen_bos(monkeypatch):
     kur(monkeypatch, okuma_hata=True)
     j = client.get("/api/maclar/42/oda").json()
-    assert [k["tur"] for k in j["kutular"]] == ["gol"] and j["kutular"][0]["beklenen"] is None
+    assert [k["tur"] for k in j["kutular"]] == ["takim_gol", "takim_gol"]       # beklenen gol sayısı yok: o kutu çıkmaz
 
 
-def test_lig_tablosu_yoksa_ya_da_lig_tabloli_degilse_gol_kutusu_yok_gorus_var(monkeypatch):
+def test_lig_tablosu_yoksa_ya_da_lig_tabloli_degilse_gol_kutulari_yok_gorus_var(monkeypatch):
     kur(monkeypatch, tablo_hata=True)
     assert [k["tur"] for k in client.get("/api/maclar/42/oda").json()["kutular"]] == ["gorus"]
     mr._onbellek.clear()
