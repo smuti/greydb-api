@@ -311,8 +311,8 @@ PUAN = [
 
 def test_mac_basligi_ev_ve_deplasman_sira_ve_puan_hazir_cumleyle():
     b = mk.mac_basligi(PUAN, 1, 3)
-    assert b["ev"] == {"id": 1, "sira": 1, "puan": 35, "metin": "1. sıra · 35 puan"}
-    assert b["dep"] == {"id": 3, "sira": 9, "puan": 20, "metin": "9. sıra · 20 puan"}
+    assert b["ev"] == {"id": 1, "sira": 1, "puan": 35, "metin": "1. sıra · 35 puan", "sira_metin": "1. sıra", "puan_metin": "35 puan"}
+    assert b["dep"] == {"id": 3, "sira": 9, "puan": 20, "metin": "9. sıra · 20 puan", "sira_metin": "9. sıra", "puan_metin": "20 puan"}
 
 
 def test_mac_basligi_takim_tabloda_yoksa_none():

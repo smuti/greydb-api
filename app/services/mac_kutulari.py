@@ -175,7 +175,8 @@ def mac_basligi(puan_durumu: list[dict], ev_id: int, dep_id: int) -> dict | None
         t = by.get(kimlik)
         if not t or t.get("sira") is None or t.get("puan") is None:
             return None
-        return {"id": kimlik, "sira": t["sira"], "puan": t["puan"], "metin": f"{t['sira']}. sıra · {t['puan']} puan"}
+        sira_metin, puan_metin = f"{t['sira']}. sıra", f"{t['puan']} puan"       # iki ayrı rozet için ayrı ayrı hazır
+        return {"id": kimlik, "sira": t["sira"], "puan": t["puan"], "metin": f"{sira_metin} · {puan_metin}", "sira_metin": sira_metin, "puan_metin": puan_metin}
 
     ev, dep = satir(ev_id), satir(dep_id)
     return {"ev": ev, "dep": dep} if ev and dep else None
