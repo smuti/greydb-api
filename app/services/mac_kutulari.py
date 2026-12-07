@@ -295,22 +295,22 @@ def _form_takim(ad: str, kimlik: int, bloklar: dict, ev_mi: bool, satirlar: list
     if not kapsamlar:
         return None
 
-    sezon = None
+    # Sezon maç başı puan: genel ve takımın kendi sahası, iki kutucuk (lig ortalaması şimdilik yok).
     olcek = bloklar.get("scale") or {}
-    genel = saha_satiri = lig = None
+    genel = saha_satiri = None
     for sec in olcek.get("sections", []):
         for r in sec.get("rows", []):
             if r.get("name") == ad:
                 if sec.get("scope") == "all":
-                    genel, lig = r, sec.get("league_avg")
+                    genel = r
                 elif sec.get("scope") == "venue":
-                    saha_satiri, lig = r, lig if lig is not None else sec.get("league_avg")
-    if genel or saha_satiri:
-        sezon = {
-            "genel": f"Sezon maç başı {_sayi2(genel['value'])} puan" if genel else None,
-            "saha": f"{'Evinde' if ev_mi else 'Deplasmanda'} {_sayi2(saha_satiri['value'])} puan ({saha_satiri['played']} maç)" if saha_satiri else None,
-            "lig": f"Lig ortalaması {_sayi2(lig)}" if lig is not None else None,
-        }
+                    saha_satiri = r
+    satirlar = []
+    if genel:
+        satirlar.append({"etiket": "Sezon", "deger": _sayi2(genel["value"]), "alt": "maç başı puan"})
+    if saha_satiri:
+        satirlar.append({"etiket": "Evinde" if ev_mi else "Deplasmanda", "deger": _sayi2(saha_satiri["value"]), "alt": f"maç başı puan · {saha_satiri['played']} maç"})
+    sezon = {"satirlar": satirlar} if satirlar else None
 
     gidisat = None
     tr = bloklar.get("trend") or {}
