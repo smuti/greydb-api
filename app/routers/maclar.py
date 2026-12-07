@@ -8,6 +8,7 @@ import httpx
 from fastapi import APIRouter, HTTPException, Query
 
 from app.routers.analysis_matches import analizli_mac_idleri
+from app.services import mac_kutulari as mk
 from app.services import mac_okumasi as mo
 from app.services import maclar_gun as mg
 from app.services.skorjin_anahtar import skorjin_basliklari
@@ -111,14 +112,54 @@ def skorjin_okuma(mac_id: int) -> dict:
     return r.json()
 
 
-@router.get("/maclar/{mac_id}/okuma")
-def mac_okumasi(mac_id: int):
-    """Maç Odası: Skorjin okumasının herkese açık özeti, hazır modelle. Skorjin yoksa ya da yanıt bozuksa 200 + okuma:null (hata değil, oda "henüz hazır değil" der)."""
+# Lig tablosu (takım bazında sezon toplamları) olan FotMob ligleri: gol kutusu yalnızca bunlarda çizilir.
+TABLOLU_LIGLER = {71, 47, 87, 55, 54, 53, 57, 61, 48}
+MAC_OMRU_SN = 3600
+LIG_OMRU_SN = 600
+
+
+def okuma_modeli_al(mac_id: int) -> dict | None:
+    """Skorjin görüşü modeli (ham yanıt önbellekten, model sunucuda hazırlanır). Hata fırlatır."""
+    return mo.genel_okuma_modeli(_onbellekli(("okuma", mac_id), OKUMA_OMRU_SN, lambda: skorjin_okuma(mac_id)))
+
+
+def mac_bilgisi_al(mac_id: int) -> dict:
+    """Maçın takım ve lig kimlikleri (matchforge maç ayrıntısı). Hata fırlatır."""
+    def getir():
+        r = httpx.get(f"{MATCHFORGE}/api/matches/live", params={"match_id": mac_id}, timeout=SURE_SN)
+        r.raise_for_status()
+        m = r.json().get("match")
+        if not isinstance(m, dict):
+            raise ValueError("matchforge maç bilgisi yok")
+        return m
+    return _onbellekli(("mac-bilgisi", mac_id), MAC_OMRU_SN, getir)
+
+
+def lig_takimlari_al(lig_id: int) -> list[dict]:
+    """Ligdeki takımların sezon toplamları (lig tabloları servisiyle aynı veri). Hata fırlatır."""
+    from app.routers.standings import lig_tablolari
+    return _onbellekli(("lig-tablosu", lig_id), LIG_OMRU_SN, lambda: lig_tablolari(lig_id)["takimlar"])
+
+
+@router.get("/maclar/{mac_id}/oda")
+def mac_odasi(mac_id: int):
+    """Maç Odası: ekranda sırayla çizilecek kutular listesi (tek uç; yeni kutu = mac_kutulari.py'ye yeni üretici). Veri olmayan kutu listeye girmez, hata dönmez."""
     if mac_id < 1:
         raise HTTPException(status_code=422, detail="Geçersiz maç")
     try:
-        yanit = _onbellekli(("okuma", mac_id), OKUMA_OMRU_SN, lambda: skorjin_okuma(mac_id))
+        gorus, beklenen = mk.gorus_kutusu(okuma_modeli_al(mac_id))
     except Exception as e:
-        print(f"maclar: okuma alınamadı ({mac_id}): {e}")
-        return {"mac_id": mac_id, "okuma": None}
-    return {"mac_id": mac_id, "okuma": mo.genel_okuma_modeli(yanit)}
+        print(f"maclar/oda: görüş alınamadı ({mac_id}): {e}")
+        gorus, beklenen = None, None
+    kutular = [gorus] if gorus else []
+
+    try:
+        mac = mac_bilgisi_al(mac_id)
+        lig_id = next((i for i in (mac.get("league_id"), mac.get("parent_league_id")) if i in TABLOLU_LIGLER), None)
+        if lig_id is not None:
+            gol = mk.gol_kutusu(lig_takimlari_al(lig_id), mac["home_team_id"], mac["away_team_id"], beklenen, mac.get("league"))
+            if gol:
+                kutular.append(gol)
+    except Exception as e:
+        print(f"maclar/oda: gol kutusu alınamadı ({mac_id}): {e}")
+    return {"mac_id": mac_id, "kutular": kutular}
