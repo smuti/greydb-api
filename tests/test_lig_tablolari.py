@@ -88,3 +88,18 @@ def test_ic_dis_ve_son5_icin_ust05_en_az_bir_gol_olan_mac():
     t = {x["takim_id"]: x for x in hesapla(maclar)}[1]
     assert (t["ust05"], t["ic_ust05"], t["dis_ust05"]) == (2, 1, 1)         # 4 maç: 2 golsüz; ev 2 maç (1 gollü), dep 2 maç (1 gollü)
     assert t["son5_ust05"] == 2
+
+
+def test_gol_dagilimi_takimin_attigi_ve_yedigi_gol_sayilari_tum_ic_dis():
+    """Her takım için: attığı ve yediği gol 0 / 1 / 2 / 3 / 3'ten fazla olan maç sayıları (tüm maçlar, evinde, deplasmanda)."""
+    # takım 1: evinde 0-0, evinde 2-1, deplasmanda (4. takımın evinde) 0-4 yenilmiş değil: ev 4 attı 0, takım 1 dep 4 attı; deplasmanda 3-3
+    maclar = [mac(1, 2, 0, 0), mac(1, 3, 2, 1), mac(4, 1, 0, 4), mac(5, 1, 3, 3)]
+    t = {x["takim_id"]: x for x in hesapla(maclar)}[1]
+    g = t["gol_dagilimi"]
+    assert g["atilan"]["tum"] == [1, 0, 1, 1, 1]          # attığı: 0, 2, 4, 3
+    assert g["atilan"]["ic"] == [1, 0, 1, 0, 0]
+    assert g["atilan"]["dis"] == [0, 0, 0, 1, 1]
+    assert g["yenilen"]["tum"] == [2, 1, 0, 1, 0]         # yediği: 0, 1, 0, 3
+    assert g["yenilen"]["ic"] == [1, 1, 0, 0, 0]
+    assert g["yenilen"]["dis"] == [1, 0, 0, 1, 0]
+    assert sum(g["atilan"]["tum"]) == t["oynanan"] == sum(g["yenilen"]["tum"])

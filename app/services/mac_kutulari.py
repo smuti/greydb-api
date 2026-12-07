@@ -68,17 +68,42 @@ def _dagilim(t: dict, on_ek: str) -> list[dict]:
     return [{"etiket": e, "adet": a} for e, a in zip(ETIKETLER, adetler)]
 
 
+# etiket: sekmedeki kısa yazı; okunus: ekran okuyucunun okuyacağı tam ad
+_KAPSAMLAR = [("tum", "", "Tüm", "Tümü", "Bu sezon toplam {n} maçta"), ("ic", "ic_", "Ev", "Evinde", "Bu sezon evinde toplam {n} maçta"), ("dis", "dis_", "Dep", "Deplasmanda", "Bu sezon deplasmanda toplam {n} maçta")]
+
+
 def _dagilim_kapsamlari(t: dict) -> list[dict]:
     """Tümü / Evinde / Deplasmanda: tıklanınca değişen dağılımlar (hazır başlıklarla). Maçı olmayan ya da verisi eksik kapsam listede olmaz."""
-    # etiket: sekmedeki kısa yazı; okunus: ekran okuyucunun okuyacağı tam ad
-    kapsamlar = [("tum", "", "Tüm", "Tümü", "Bu sezon toplam {n} maçta"), ("ic", "ic_", "Ev", "Evinde", "Bu sezon evinde toplam {n} maçta"), ("dis", "dis_", "Dep", "Deplasmanda", "Bu sezon deplasmanda toplam {n} maçta")]
     sonuc = []
-    for kod, on, etiket, okunus, baslik in kapsamlar:
+    for kod, on, etiket, okunus, baslik in _KAPSAMLAR:
         n = t.get(f"{on}oynanan", 0)
         if n <= 0 or any(f"{on}ust{c}" not in t for c in ("05", "15", "25", "35")):
             continue
         sonuc.append({"kapsam": kod, "etiket": etiket, "okunus": okunus, "baslik": baslik.format(n=n), "mac": n, "dagilim": _dagilim(t, on)})
     return sonuc
+
+
+def _kapsam_dagilimlari(t: dict, sayilar: dict | None) -> list[dict]:
+    """Tüm/Ev/Dep kapsamlı dağılım listesi, hazır sayılardan (`gol_dagilimi.atilan|yenilen`: {tum, ic, dis} -> 5 adet)."""
+    if not sayilar:
+        return []
+    sonuc = []
+    for kod, on, etiket, okunus, baslik in _KAPSAMLAR:
+        n = t.get(f"{on}oynanan", 0)
+        adetler = sayilar.get(kod)
+        if n <= 0 or not adetler or len(adetler) != 5:
+            continue
+        sonuc.append({"kapsam": kod, "etiket": etiket, "okunus": okunus, "baslik": baslik.format(n=n), "mac": n,
+                      "dagilim": [{"etiket": e, "adet": a} for e, a in zip(ETIKETLER, adetler)]})
+    return sonuc
+
+
+def _dagilim_tablolari(t: dict) -> list[dict]:
+    """Takım kutusundaki üç dağılım tablosu: attığı gol, yediği gol (lig tablosunda `gol_dagilimi` varsa) ve maçlarda toplam gol (iki takım)."""
+    gd = t.get("gol_dagilimi") or {}
+    tablolar = [("atilan", "Attığı gol", _kapsam_dagilimlari(t, gd.get("atilan"))), ("yenilen", "Yediği gol", _kapsam_dagilimlari(t, gd.get("yenilen"))),
+                ("toplam", "Maçlarda toplam gol (iki takım)", _dagilim_kapsamlari(t))]
+    return [{"tur": tur, "baslik": baslik, "kapsamlar": k} for tur, baslik, k in tablolar if k]
 
 
 def _takim_kutusu(tablo: list[dict], takim: dict, ev_mi: bool, lig_ad: str | None) -> dict:
@@ -98,6 +123,7 @@ def _takim_kutusu(tablo: list[dict], takim: dict, ev_mi: bool, lig_ad: str | Non
         "dagilim_baslik": f"Bu sezon toplam {takim['oynanan']} maçta",
         "dagilim": g,
         "dagilimlar": _dagilim_kapsamlari(takim),
+        "dagilim_tablolari": _dagilim_tablolari(takim),
     }
 
 
