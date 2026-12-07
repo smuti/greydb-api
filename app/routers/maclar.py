@@ -124,6 +124,26 @@ def form_bloklari_al(mac_id: int) -> dict:
     return _onbellekli(("form", mac_id), OKUMA_OMRU_SN, lambda: skorjin_form(mac_id)).get("bloklar") or {}
 
 
+_SON_MACLAR_SQL = """
+SELECT m.match_date AS tarih, ev.fotmob_team_id AS ev_id, dep.fotmob_team_id AS dep_id, ev.name AS ev_ad, dep.name AS dep_ad,
+       m.home_score AS ev_gol, m.away_score AS dep_gol
+FROM public.matches m
+JOIN public.teams ev ON ev.id = m.home_team_id
+JOIN public.teams dep ON dep.id = m.away_team_id
+WHERE (ev.fotmob_team_id = :t OR dep.fotmob_team_id = :t)
+  AND m.finished AND NOT COALESCE(m.cancelled, false) AND m.home_score IS NOT NULL AND m.away_score IS NOT NULL AND m.match_date < :tarih
+ORDER BY m.match_date DESC LIMIT 40
+"""
+
+
+def son_maclar_al(takim_id: int, tarih: str) -> list[dict]:
+    """Takımın verilen tarihten ÖNCEKİ bitmiş maçları (tüm yarışmalar), en yeniden eskiye, FotMob takım kimlikleriyle (logo için). Form: Tüm / Ev / Dep son 5 maç. Hata fırlatır."""
+    def getir():
+        satirlar = execute_query(_SON_MACLAR_SQL, {"t": takim_id, "tarih": tarih})
+        return [{**r, "tarih": str(r["tarih"])} for r in satirlar]
+    return _onbellekli(("son-maclar", takim_id, tarih[:10]), LIG_OMRU_SN, getir)
+
+
 # Yurt içi lig kimlikleri (FotMob): "Bu sezon ligde 9." denir. Listede olmayan her yarışma (kupa, Avrupa turnuvaları) "turnuvada" der.
 # Gol analizi için lig listesi YOKTUR: maçın kendi lig kimliğiyle tablo istenir, takımlar tabloda varsa kutular çıkar.
 YURT_ICI_LIGLER = {71, 47, 87, 55, 54, 53, 57, 61, 48, 86, 146, 40, 165}
@@ -180,10 +200,24 @@ def mac_odasi(mac_id: int):
 
     form_kutulari = []
     if mac is not None:
+        ev_id, dep_id = mac["home_team_id"], mac["away_team_id"]
         try:
-            form_kutulari = mk.form_kutulari(form_bloklari_al(mac_id), mac["home_team_id"], mac["away_team_id"])
+            bloklar = form_bloklari_al(mac_id)
+        except Exception as e:                                             # Skorjin kapalıysa da son maçlar veritabanından gelir (sezon ve gidişat olmadan)
+            print(f"maclar/oda: Skorjin formu alınamadı ({mac_id}): {e}")
+            bloklar = {}
+        son_maclar = {}
+        if mac.get("kickoff"):
+            tarih = str(mac["kickoff"]).replace("Z", "").replace("T", " ")
+            for kimlik in (ev_id, dep_id):
+                try:
+                    son_maclar[kimlik] = son_maclar_al(kimlik, tarih)
+                except Exception as e:
+                    print(f"maclar/oda: son maçlar alınamadı ({mac_id}, takım {kimlik}): {e}")
+        try:
+            form_kutulari = mk.form_kutulari(bloklar, ev_id, dep_id, son_maclar, [mac.get("home_team") or "", mac.get("away_team") or ""])
         except Exception as e:
-            print(f"maclar/oda: form analizi alınamadı ({mac_id}): {e}")
+            print(f"maclar/oda: form analizi üretilemedi ({mac_id}): {e}")
 
     baslik = None
     if mac is not None:

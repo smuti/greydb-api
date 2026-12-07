@@ -452,25 +452,77 @@ def test_form_iki_takim_kutusu_ev_sonra_deplasman_id_ve_ad():
     assert [(x["tur"], x["id"], x["ad"]) for x in k] == [("takim_form", 1, "Ev Takım"), ("takim_form", 3, "Dep Takım")]
 
 
-def test_son_maclar_kapsamlari_tum_ve_takimin_kendi_sahasi_ev_sahibi_icin_ev_deplasman_icin_dep():
+def test_skorjin_yedegi_son_maclar_tum_ve_takimin_kendi_sahasi_ev_sahibi_icin_ev_deplasman_icin_dep():
+    """Veritabanı satırı yoksa Skorjin form şeridi kullanılır (takım kimlikleri olmadan): Tüm ve takımın kendi sahası."""
     ev, dep = form()
     assert [(x["kapsam"], x["etiket"], x["okunus"]) for x in ev["maclar"]["kapsamlar"]] == [("tum", "Tüm", "Tümü"), ("ic", "Ev", "Evinde")]
     assert [(x["kapsam"], x["etiket"], x["okunus"]) for x in dep["maclar"]["kapsamlar"]] == [("tum", "Tüm", "Tümü"), ("dis", "Dep", "Deplasmanda")]
-    ev = ev["maclar"]
-    tum = ev["kapsamlar"][0]
+    tum = ev["maclar"]["kapsamlar"][0]
     assert tum["baslik"] == "Son 5 maç"
-    assert [(m["sonuc"], m["skor"], m["rakip"], m["saha"]) for m in tum["maclar"]][:2] == [("G", "2-1", "A", "ev"), ("B", "0-0", "B", "dep")]
-    assert ev["kapsamlar"][1]["baslik"] == "Son 3 evinde maç" and dep["kapsamlar"][1]["baslik"] == "Son 3 deplasman maçı" if False else True
-    assert ev["kapsamlar"][1]["baslik"] == "Son 3 evinde maç"
-    assert form()[1]["maclar"]["kapsamlar"][1]["baslik"] == "Son 3 deplasman maçı"
+    assert tum["maclar"][0] == {"sonuc": "G", "taraf": "ev", "ev": {"id": None, "ad": "Ev Takım", "gol": 2}, "dep": {"id": None, "ad": "E", "gol": 0}}      # en yeni üstte (Skorjin eskiden yeniye verir)
+    assert tum["maclar"][1] == {"sonuc": "G", "taraf": "dep", "ev": {"id": None, "ad": "D", "gol": 0}, "dep": {"id": None, "ad": "Ev Takım", "gol": 3}}     # deplasman maçı: rakip solda, skor ev-dep sırasıyla
+    assert ev["maclar"]["kapsamlar"][1]["baslik"] == "Son 3 evinde maç"
+    assert dep["maclar"]["kapsamlar"][1]["baslik"] == "Son 3 deplasman maçı"
 
 
-def test_aldigi_ortalama_puan_her_kapsam_icin_galibiyet_3_beraberlik_1():
-    ev = form()[0]["maclar"]["kapsamlar"]
-    assert ev[0]["ortalama_puan"] == "2,0" and ev[0]["puan_metin"] == "Maç başı ortalama puan 2,0" and ev[0]["ozet"] == "3 G · 1 B · 1 M"      # G,B,M,G,G = 10 puan / 5
-    assert ev[1]["ortalama_puan"] == "2,0"                                                                                                     # G,M,G = 6 / 3
-    dep = form()[1]["maclar"]["kapsamlar"]
-    assert dep[0]["ortalama_puan"] == "1,0" and dep[1]["ortalama_puan"] == "0,7"                                                               # M,M,B,G,B = 5 / 5; M,B,B = 2 / 3
+def satir(tarih, ev_id, dep_id, ev_ad, dep_ad, ev_gol, dep_gol):
+    return {"tarih": tarih, "ev_id": ev_id, "dep_id": dep_id, "ev_ad": ev_ad, "dep_ad": dep_ad, "ev_gol": ev_gol, "dep_gol": dep_gol}
+
+
+# Takım 1'in bitmiş maçları, EN YENİDEN eskiye: deplasman G, ev B, deplasman M, ev G, deplasman G, deplasman M, ev M.
+SATIRLAR_1 = [
+    satir("2026-12-01", 7, 1, "Y7", "Ev Takım", 0, 1), satir("2026-11-24", 1, 8, "Ev Takım", "Y8", 2, 2), satir("2026-11-17", 9, 1, "Y9", "Ev Takım", 3, 0),
+    satir("2026-11-10", 1, 10, "Ev Takım", "Y10", 1, 0), satir("2026-11-03", 11, 1, "Y11", "Ev Takım", 1, 2), satir("2026-10-27", 12, 1, "Y12", "Ev Takım", 1, 0),
+    satir("2026-10-20", 1, 13, "Ev Takım", "Y13", 0, 3),
+]
+SATIRLAR_3 = [satir("2026-12-02", 3, 21, "Dep Takım", "Z21", 1, 1), satir("2026-11-25", 22, 3, "Z22", "Dep Takım", 2, 0), satir("2026-11-18", 3, 23, "Dep Takım", "Z23", 0, 0)]
+
+
+def form_db(bloklar=FORM_BLOKLAR):
+    return mk.form_kutulari(bloklar, 1, 3, {1: SATIRLAR_1, 3: SATIRLAR_3})
+
+
+def test_db_satirlarindan_her_iki_takim_icin_tum_ev_dep_uc_kapsam():
+    ev, dep = form_db()
+    for k in (ev, dep):
+        assert [(x["kapsam"], x["etiket"], x["okunus"]) for x in k["maclar"]["kapsamlar"]][:1] == [("tum", "Tüm", "Tümü")]
+    assert [x["kapsam"] for x in ev["maclar"]["kapsamlar"]] == ["tum", "ic", "dis"]                       # ev sahibi takımın da deplasman maçları var
+    assert [x["kapsam"] for x in dep["maclar"]["kapsamlar"]] == ["tum", "ic", "dis"]
+    assert [x["baslik"] for x in ev["maclar"]["kapsamlar"]] == ["Son 5 maç", "Son 3 evinde maç", "Son 4 deplasman maçı"]
+
+
+def test_db_satirlari_ev_dep_sirali_iki_takim_kimlikli_ve_en_yeni_ustte():
+    tum = form_db()[0]["maclar"]["kapsamlar"][0]
+    assert [m["sonuc"] for m in tum["maclar"]] == ["G", "B", "M", "G", "G"]
+    ilk, ikinci = tum["maclar"][0], tum["maclar"][1]
+    assert ilk == {"sonuc": "G", "taraf": "dep", "ev": {"id": 7, "ad": "Y7", "gol": 0}, "dep": {"id": 1, "ad": "Ev Takım", "gol": 1}}          # deplasman maçı: ev sahibi solda
+    assert ikinci == {"sonuc": "B", "taraf": "ev", "ev": {"id": 1, "ad": "Ev Takım", "gol": 2}, "dep": {"id": 8, "ad": "Y8", "gol": 2}}
+
+
+def test_db_ortalama_puan_ozet_ve_kapsam_sayilari():
+    ev = form_db()[0]["maclar"]["kapsamlar"]
+    assert (ev[0]["ortalama_puan"], ev[0]["ozet"], len(ev[0]["maclar"])) == ("2,0", "3 G · 1 B · 1 M", 5)                      # G,B,M,G,G = 10 / 5
+    assert (ev[1]["ortalama_puan"], ev[1]["ozet"], len(ev[1]["maclar"])) == ("1,3", "1 G · 1 B · 1 M", 3)                      # ev maçları B,G,M = 4 / 3
+    assert (ev[2]["ortalama_puan"], len(ev[2]["maclar"])) == ("1,5", 4)                                                         # deplasman G,M,G,M = 6 / 4
+
+
+def test_db_satiri_az_olan_takimda_olan_kapsamlar_gelir_maci_olmayan_kapsam_yok():
+    dep = form_db()[1]["maclar"]["kapsamlar"]
+    assert [x["kapsam"] for x in dep] == ["tum", "ic", "dis"] and len(dep[0]["maclar"]) == 3
+    yalniz_ev = [satir("2026-12-02", 3, 21, "Dep Takım", "Z21", 1, 1)]
+    k = mk.form_kutulari(FORM_BLOKLAR, 1, 3, {1: SATIRLAR_1, 3: yalniz_ev})[1]["maclar"]["kapsamlar"]
+    assert [x["kapsam"] for x in k] == ["tum", "ic"]
+
+
+def test_db_satiri_bossa_ya_da_takimda_yoksa_skorjin_yedegine_duser():
+    ev = mk.form_kutulari(FORM_BLOKLAR, 1, 3, {1: [], 3: SATIRLAR_3})[0]
+    assert [x["kapsam"] for x in ev["maclar"]["kapsamlar"]] == ["tum", "ic"] and ev["maclar"]["kapsamlar"][0]["maclar"][0]["ev"]["id"] is None
+    assert mk.form_kutulari(FORM_BLOKLAR, 1, 3, None)[0]["maclar"]["kapsamlar"][0]["maclar"][0]["ev"]["id"] is None
+
+
+def test_db_satirlari_varsa_skorjin_formu_olmasa_da_kutu_gelir_sezon_gidisat_bos():
+    k = mk.form_kutulari({}, 1, 3, {1: SATIRLAR_1, 3: SATIRLAR_3}, ["Ev Takım", "Dep Takım"])
+    assert [x["ad"] for x in k] == ["Ev Takım", "Dep Takım"] and k[0]["sezon"] is None and k[0]["gidisat"] is None
 
 
 def test_sezon_puani_genel_ve_saha_lig_ortalamasiyla():
@@ -546,3 +598,45 @@ def test_form_analizi_takimlar_lig_tablosunda_olmasa_da_gelir(monkeypatch):
     monkeypatch.setattr(mr, "skorjin_form", lambda mac_id: {"match_id": mac_id, "data_as_of": None, "bloklar": FORM_BLOKLAR})
     j = client.get("/api/maclar/42/oda").json()
     assert [(a["anahtar"], a["durum"]) for a in j["analizler"]] == [("form", "hazir"), ("korner", "yakinda")]      # gol analizi yok, form var
+
+
+def test_uc_form_son_maclari_veritabanindan_alir_kimlikli_ve_onbellekli(monkeypatch):
+    kur(monkeypatch, mac={**MAC, "kickoff": "2026-12-07T17:00:00.000Z"})
+    cagri = []
+
+    def sahte_sorgu(sql, params):
+        cagri.append((params["t"], params["tarih"]))
+        return SATIRLAR_1 if params["t"] == 1 else SATIRLAR_3
+
+    monkeypatch.setattr(mr, "execute_query", sahte_sorgu)
+    monkeypatch.setattr(mr, "skorjin_form", lambda mac_id: {"match_id": mac_id, "data_as_of": None, "bloklar": FORM_BLOKLAR})
+    j = client.get("/api/maclar/42/oda").json()
+    ev = analiz(j, "form")["kutular"][0]
+    assert [k["kapsam"] for k in ev["maclar"]["kapsamlar"]] == ["tum", "ic", "dis"] and ev["maclar"]["kapsamlar"][0]["maclar"][0]["ev"]["id"] == 7
+    assert sorted(c[0] for c in cagri) == [1, 3] and all(c[1].startswith("2026-12-07") for c in cagri)           # maç saatinden ÖNCEKİ maçlar
+    client.get("/api/maclar/42/oda")
+    assert len(cagri) == 2                                                                                         # önbellekli
+
+
+def test_veritabani_hatasinda_form_skorjin_yedegiyle_gelir(monkeypatch):
+    kur(monkeypatch, mac={**MAC, "kickoff": "2026-12-07T17:00:00.000Z"})
+
+    def patla(takim_id, tarih):
+        raise RuntimeError("db")
+
+    monkeypatch.setattr(mr, "son_maclar_al", patla)
+    monkeypatch.setattr(mr, "skorjin_form", lambda mac_id: {"match_id": mac_id, "data_as_of": None, "bloklar": FORM_BLOKLAR})
+    f = analiz(client.get("/api/maclar/42/oda").json(), "form")
+    assert f["durum"] == "hazir" and f["kutular"][0]["maclar"]["kapsamlar"][0]["maclar"][0]["ev"]["id"] is None
+
+
+def test_veritabani_satirlari_form_bloklari_olmasa_da_form_kutusu_uretir(monkeypatch):
+    kur(monkeypatch, mac={**MAC, "kickoff": "2026-12-07T17:00:00.000Z", "home_team": "Ev Takım", "away_team": "Dep Takım"})
+    monkeypatch.setattr(mr, "son_maclar_al", lambda takim_id, tarih: SATIRLAR_1 if takim_id == 1 else SATIRLAR_3)
+
+    def skorjin_yok(mac_id):
+        raise RuntimeError("skorjin kapalı")
+
+    monkeypatch.setattr(mr, "skorjin_form", skorjin_yok)
+    f = analiz(client.get("/api/maclar/42/oda").json(), "form")
+    assert f["durum"] == "hazir" and [k["ad"] for k in f["kutular"]] == ["Ev Takım", "Dep Takım"] and f["kutular"][0]["gidisat"] is None
