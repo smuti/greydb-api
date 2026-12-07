@@ -212,29 +212,72 @@ def _sayi2(x: float) -> str:
     return f"{x:.2f}".replace(".", ",")
 
 
-def _kapsam(kod: str, etiket: str, okunus: str, baslik: str, t: dict) -> dict | None:
-    sonuclar, maclar = t.get("results") or [], t.get("matches") or []
-    if not sonuclar or len(sonuclar) != len(maclar):
+def _sonuc(gf: int, ga: int) -> str:
+    return "G" if gf > ga else "B" if gf == ga else "M"
+
+
+def _mac_satiri(sonuc: str, taraf: str, ev: dict, dep: dict) -> dict:
+    """Bir form maçı ev-deplasman sırasıyla: iki takım (kimlik, ad, gol), takımın hangi tarafta oynadığı (`taraf`) ve sonucu (G/B/M)."""
+    return {"sonuc": sonuc, "taraf": taraf, "ev": ev, "dep": dep}
+
+
+def _kapsam_sozlugu(kod: str, etiket: str, okunus: str, baslik: str, maclar: list[dict]) -> dict | None:
+    if not maclar:
         return None
-    puan = sum(_PUAN.get(r, 0) for r in sonuclar)
-    ort = puan / len(sonuclar)
+    sonuclar = [m["sonuc"] for m in maclar]
+    ort = sum(_PUAN[r] for r in sonuclar) / len(sonuclar)
     g, b, m = (sonuclar.count(x) for x in "GBM")
     return {
-        "kapsam": kod, "etiket": etiket, "okunus": okunus, "baslik": baslik.format(n=len(sonuclar)),
-        "maclar": [{"sonuc": r, "skor": x.get("score"), "rakip": x.get("opponent"), "saha": _SAHA_AD.get(x.get("venue"), "tarafsiz")} for r, x in zip(sonuclar, maclar)],
+        "kapsam": kod, "etiket": etiket, "okunus": okunus, "baslik": baslik.format(n=len(maclar)), "maclar": maclar,
         "ortalama_puan": _sayi1(ort), "puan_metin": f"Maç başı ortalama puan {_sayi1(ort)}", "ozet": f"{g} G · {b} B · {m} M",
     }
 
 
-def _form_takim(ad: str, kimlik: int, bloklar: dict, ev_mi: bool) -> dict | None:
-    satirlar = [t for t in (bloklar.get("form_strip") or {}).get("teams", []) if t.get("name") == ad]
-    tum = next((t for t in satirlar if t.get("venue") == "all"), None)
-    saha_kod = "home" if ev_mi else "away"
-    saha = next((t for t in satirlar if t.get("venue") == saha_kod), None)
-    kapsamlar = [k for k in (
-        _kapsam("tum", "Tüm", "Tümü", "Son {n} maç", tum) if tum else None,
-        _kapsam("ic" if ev_mi else "dis", "Ev" if ev_mi else "Dep", "Evinde" if ev_mi else "Deplasmanda", "Son {n} evinde maç" if ev_mi else "Son {n} deplasman maçı", saha) if saha else None,
-    ) if k]
+_KAPSAM_TANIMI = {
+    "tum": ("Tüm", "Tümü", "Son {n} maç"), "ic": ("Ev", "Evinde", "Son {n} evinde maç"), "dis": ("Dep", "Deplasmanda", "Son {n} deplasman maçı"),
+}
+
+
+def _db_kapsamlari(satirlar: list[dict], takim_id: int) -> list[dict]:
+    """Veritabanı satırlarından (EN YENİDEN eskiye, bitmiş maçlar) Tüm / Ev / Dep kapsamları: her biri son 5 maç, en yeni üstte."""
+    maclar = []
+    for r in satirlar:
+        if r.get("ev_gol") is None or r.get("dep_gol") is None:
+            continue
+        ev_mi = r["ev_id"] == takim_id
+        if not ev_mi and r["dep_id"] != takim_id:
+            continue
+        gf, ga = (r["ev_gol"], r["dep_gol"]) if ev_mi else (r["dep_gol"], r["ev_gol"])
+        maclar.append(_mac_satiri(_sonuc(gf, ga), "ev" if ev_mi else "dep",
+                                  {"id": r["ev_id"], "ad": r["ev_ad"], "gol": r["ev_gol"]}, {"id": r["dep_id"], "ad": r["dep_ad"], "gol": r["dep_gol"]}))
+    secimler = {"tum": maclar[:5], "ic": [m for m in maclar if m["taraf"] == "ev"][:5], "dis": [m for m in maclar if m["taraf"] == "dep"][:5]}
+    return [k for k in (_kapsam_sozlugu(kod, *_KAPSAM_TANIMI[kod], secimler[kod]) for kod in ("tum", "ic", "dis")) if k]
+
+
+def _skorjin_kapsami(kod: str, ad: str, t: dict) -> dict | None:
+    """Skorjin form şeridi satırından (kimliksiz yedek): maçlar ev-deplasman sırasıyla; rakip yalnız adıyla."""
+    sonuclar, maclar = t.get("results") or [], t.get("matches") or []
+    if not sonuclar or len(sonuclar) != len(maclar):
+        return None
+    satirlar = []
+    for r, x in zip(reversed(sonuclar), reversed(maclar)):                # Skorjin eskiden yeniye verir; en yeni üstte olsun
+        try:
+            gf, ga = (int(v) for v in str(x.get("score")).split("-"))
+        except (TypeError, ValueError):
+            return None
+        ev_mi = x.get("venue") != "A"
+        takim, rakip = {"id": None, "ad": ad, "gol": gf}, {"id": None, "ad": x.get("opponent") or "", "gol": ga}
+        satirlar.append(_mac_satiri(r, "ev" if ev_mi else "dep", *((takim, rakip) if ev_mi else ({**rakip, "gol": ga}, {**takim, "gol": gf}))))
+    return _kapsam_sozlugu(kod, *_KAPSAM_TANIMI[kod], satirlar)
+
+
+def _form_takim(ad: str, kimlik: int, bloklar: dict, ev_mi: bool, satirlar: list[dict] | None = None) -> dict | None:
+    kapsamlar = _db_kapsamlari(satirlar, kimlik) if satirlar else []
+    if not kapsamlar:                                                      # veritabanı satırı yok: Skorjin yedeği (Tüm + takımın kendi sahası)
+        sirket = [t for t in (bloklar.get("form_strip") or {}).get("teams", []) if t.get("name") == ad]
+        tum = next((t for t in sirket if t.get("venue") == "all"), None)
+        saha = next((t for t in sirket if t.get("venue") == ("home" if ev_mi else "away")), None)
+        kapsamlar = [k for k in (_skorjin_kapsami("tum", ad, tum) if tum else None, _skorjin_kapsami("ic" if ev_mi else "dis", ad, saha) if saha else None) if k]
     if not kapsamlar:
         return None
 
@@ -270,14 +313,17 @@ def _form_takim(ad: str, kimlik: int, bloklar: dict, ev_mi: bool) -> dict | None
     return {"tur": "takim_form", "id": kimlik, "ad": ad, "maclar": {"baslik": "Son maçlar", "kapsamlar": kapsamlar}, "sezon": sezon, "gidisat": gidisat}
 
 
-def form_kutulari(bloklar: dict, ev_id: int, dep_id: int) -> list[dict]:
-    """Form analizi kutuları (Skorjin okuma/form blokları): ev sahibi ve deplasman için birer `takim_form` kutusu: son maçlar (skorlu, Tüm ve takımın kendi sahası),
-    aldığı ortalama puan (G=3, B=1), sezon maç başı puan ve gidişat (iyileşme/kötüleşme). Form şeridi yoksa boş liste. Takım adları şeritteki ilk iki takımdır (ev sahibi önce)."""
+def form_kutulari(bloklar: dict, ev_id: int, dep_id: int, son_maclar: dict | None = None, adlar: list[str] | None = None) -> list[dict]:
+    """Form analizi kutuları: ev sahibi ve deplasman için birer `takim_form` kutusu: son maçlar (Tüm / Ev / Dep, ev-deplasman sıralı iki takım kimlikli satır),
+    aldığı ortalama puan (G=3, B=1), sezon maç başı puan ve gidişat (Skorjin blokları). `son_maclar`: {takım kimliği: veritabanı satırları, en yeniden eskiye}; yoksa ya da boşsa
+    Skorjin form şeridine düşülür. Takım adları Skorjin şeridindeki ilk iki takımdır (ev sahibi önce); şerit yoksa `adlar` verilir."""
     takimlar = []
     for t in (bloklar.get("form_strip") or {}).get("teams", []):
         if t.get("name") and t["name"] not in takimlar:
             takimlar.append(t["name"])
+    takimlar = takimlar if len(takimlar) >= 2 else list(adlar or [])
     if len(takimlar) < 2:
         return []
-    kutular = [_form_takim(takimlar[0], ev_id, bloklar, True), _form_takim(takimlar[1], dep_id, bloklar, False)]
+    son_maclar = son_maclar or {}
+    kutular = [_form_takim(takimlar[0], ev_id, bloklar, True, son_maclar.get(ev_id)), _form_takim(takimlar[1], dep_id, bloklar, False, son_maclar.get(dep_id))]
     return [k for k in kutular if k]
