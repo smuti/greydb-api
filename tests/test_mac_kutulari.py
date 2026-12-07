@@ -84,8 +84,8 @@ def test_dagilim_basligi_toplam_mac_ve_0_1_2_3_ve_3ten_fazla_varsayilan_tumu():
     a = by_ad(kutular(), "A")
     assert a["dagilim_baslik"] == "Bu sezon toplam 10 maçta"
     assert a["dagilim"] == [
-        {"etiket": "0 gol", "adet": 1}, {"etiket": "1 gol", "adet": 2}, {"etiket": "2 gol", "adet": 3},
-        {"etiket": "3 gol", "adet": 2}, {"etiket": "3'ten fazla", "adet": 2},
+        {"etiket": "0 gol", "adet": 1, "yuzde": 10}, {"etiket": "1 gol", "adet": 2, "yuzde": 20}, {"etiket": "2 gol", "adet": 3, "yuzde": 30},
+        {"etiket": "3 gol", "adet": 2, "yuzde": 20}, {"etiket": "3'ten fazla", "adet": 2, "yuzde": 20},
     ]
 
 
@@ -488,7 +488,7 @@ def test_db_satirlarindan_her_iki_takim_icin_tum_ev_dep_uc_kapsam():
         assert [(x["kapsam"], x["etiket"], x["okunus"]) for x in k["maclar"]["kapsamlar"]][:1] == [("tum", "Tüm", "Tümü")]
     assert [x["kapsam"] for x in ev["maclar"]["kapsamlar"]] == ["tum", "ic", "dis"]                       # ev sahibi takımın da deplasman maçları var
     assert [x["kapsam"] for x in dep["maclar"]["kapsamlar"]] == ["tum", "ic", "dis"]
-    assert [x["baslik"] for x in ev["maclar"]["kapsamlar"]] == ["Son 5 maç", "Son 3 evinde maç", "Son 4 deplasman maçı"]
+    assert [x["baslik"] for x in ev["maclar"]["kapsamlar"]] == ["Son 5 maç", "Son 3 evinde maç", "Son 4 deplasman maçı"]            # lig adı verilmediyse genel başlık
 
 
 def test_db_satirlari_ev_dep_sirali_iki_takim_kimlikli_ve_en_yeni_ustte():
@@ -621,7 +621,7 @@ def test_uc_form_son_maclari_veritabanindan_alir_kimlikli_ve_onbellekli(monkeypa
 def test_veritabani_hatasinda_form_skorjin_yedegiyle_gelir(monkeypatch):
     kur(monkeypatch, mac={**MAC, "kickoff": "2026-12-07T17:00:00.000Z"})
 
-    def patla(takim_id, tarih):
+    def patla(takim_id, tarih, ligler):
         raise RuntimeError("db")
 
     monkeypatch.setattr(mr, "son_maclar_al", patla)
@@ -632,7 +632,7 @@ def test_veritabani_hatasinda_form_skorjin_yedegiyle_gelir(monkeypatch):
 
 def test_veritabani_satirlari_form_bloklari_olmasa_da_form_kutusu_uretir(monkeypatch):
     kur(monkeypatch, mac={**MAC, "kickoff": "2026-12-07T17:00:00.000Z", "home_team": "Ev Takım", "away_team": "Dep Takım"})
-    monkeypatch.setattr(mr, "son_maclar_al", lambda takim_id, tarih: SATIRLAR_1 if takim_id == 1 else SATIRLAR_3)
+    monkeypatch.setattr(mr, "son_maclar_al", lambda takim_id, tarih, ligler: SATIRLAR_1 if takim_id == 1 else SATIRLAR_3)
 
     def skorjin_yok(mac_id):
         raise RuntimeError("skorjin kapalı")
@@ -640,3 +640,71 @@ def test_veritabani_satirlari_form_bloklari_olmasa_da_form_kutusu_uretir(monkeyp
     monkeypatch.setattr(mr, "skorjin_form", skorjin_yok)
     f = analiz(client.get("/api/maclar/42/oda").json(), "form")
     assert f["durum"] == "hazir" and [k["ad"] for k in f["kutular"]] == ["Ev Takım", "Dep Takım"] and f["kutular"][0]["gidisat"] is None
+
+
+def test_basliklarda_macin_lig_ya_da_turnuva_adi_gecer():
+    k = mk.form_kutulari(FORM_BLOKLAR, 1, 3, {1: SATIRLAR_1, 3: SATIRLAR_3}, None, "Süper Lig")
+    assert [x["baslik"] for x in k[0]["maclar"]["kapsamlar"]] == ["Son 5 Süper Lig maçı", "Son 3 Süper Lig ev maçı", "Son 4 Süper Lig deplasman maçı"]
+    sk = mk.form_kutulari(FORM_BLOKLAR, 1, 3, None, None, "Şampiyonlar Ligi")
+    assert [x["baslik"] for x in sk[0]["maclar"]["kapsamlar"]] == ["Son 5 Şampiyonlar Ligi maçı", "Son 3 Şampiyonlar Ligi ev maçı"]       # Skorjin yedeğinde de aynı
+
+
+def test_uc_form_son_maclari_yalniz_macin_ligi_icin_sorgular(monkeypatch):
+    kur(monkeypatch, mac={**MAC, "kickoff": "2026-12-07T17:00:00.000Z", "league": "Süper Lig", "league_id": 71, "parent_league_id": 71})
+    sorgu = []
+
+    def sahte_sorgu(sql, params):
+        sorgu.append((sql, params))
+        return SATIRLAR_1 if params["t"] == 1 else SATIRLAR_3
+
+    monkeypatch.setattr(mr, "execute_query", sahte_sorgu)
+    monkeypatch.setattr(mr, "skorjin_form", lambda mac_id: {"match_id": mac_id, "data_as_of": None, "bloklar": FORM_BLOKLAR})
+    f = analiz(client.get("/api/maclar/42/oda").json(), "form")
+    assert all("fotmob_league_id" in q[0] and q[1]["l1"] == 71 for q in sorgu)                               # yalnız bu ligin maçları
+    assert f["kutular"][0]["maclar"]["kapsamlar"][0]["baslik"] == "Son 5 Süper Lig maçı"
+
+
+def test_ana_ve_ust_lig_kimlikleri_ikisi_de_sorguya_girer(monkeypatch):
+    kur(monkeypatch, mac={**MAC, "kickoff": "2026-12-07T17:00:00.000Z", "league_id": 111, "parent_league_id": 42})
+    sorgu = []
+
+    def sahte_sorgu(sql, params):
+        sorgu.append(params)
+        return SATIRLAR_1
+
+    monkeypatch.setattr(mr, "execute_query", sahte_sorgu)
+    monkeypatch.setattr(mr, "skorjin_form", lambda mac_id: {"match_id": mac_id, "data_as_of": None, "bloklar": FORM_BLOKLAR})
+    client.get("/api/maclar/42/oda")
+    assert all({q["l1"], q["l2"]} == {111, 42} for q in sorgu)
+
+
+def test_lig_kimligi_yoksa_veritabani_sorgulanmaz_skorjin_yedegi_kullanilir(monkeypatch):
+    kur(monkeypatch, mac={**MAC, "kickoff": "2026-12-07T17:00:00.000Z", "league_id": None, "parent_league_id": None})
+
+    def sorgulanmamali(sql, params):
+        raise AssertionError("lig kimliği yokken tüm yarışmaların maçı çekilmemeli")
+
+    monkeypatch.setattr(mr, "execute_query", sorgulanmamali)
+    monkeypatch.setattr(mr, "skorjin_form", lambda mac_id: {"match_id": mac_id, "data_as_of": None, "bloklar": FORM_BLOKLAR})
+    f = analiz(client.get("/api/maclar/42/oda").json(), "form")
+    assert f["durum"] == "hazir" and f["kutular"][0]["maclar"]["kapsamlar"][0]["maclar"][0]["ev"]["id"] is None
+
+
+def test_form_ozeti_yapilandirilmis_uc_kutucuk_g_b_m_sifir_dahil():
+    k = form_db()[0]["maclar"]["kapsamlar"]
+    assert k[0]["sonuclar"] == [{"sonuc": "G", "ad": "galibiyet", "adet": 3}, {"sonuc": "B", "ad": "beraberlik", "adet": 1}, {"sonuc": "M", "ad": "mağlubiyet", "adet": 1}]
+    sifir = mk.form_kutulari(FORM_BLOKLAR, 1, 3, {1: [satir("2026-12-01", 1, 7, "Ev Takım", "Y7", 2, 0), satir("2026-11-24", 8, 1, "Y8", "Ev Takım", 0, 1)], 3: SATIRLAR_3})[0]
+    assert [(x["sonuc"], x["adet"]) for x in sifir["maclar"]["kapsamlar"][0]["sonuclar"]] == [("G", 2), ("B", 0), ("M", 0)]          # 0 olanlar da gelir
+    assert k[0]["ozet"] == "3 G · 1 B · 1 M"                                                                                     # düz metin de durur (erişilebilirlik)
+
+
+def test_form_skorjin_yedeginde_de_sonuclar_yapilandirilmis():
+    k = form()[0]["maclar"]["kapsamlar"][0]
+    assert [(x["sonuc"], x["adet"]) for x in k["sonuclar"]] == [("G", 3), ("B", 1), ("M", 1)]
+
+
+def test_gol_dagilimi_satirlarinda_yuzde_hazir_gelir_istemci_hesaplamaz():
+    d = by_ad(kutular(), "A")["dagilim_tablolari"][0]["kapsamlar"][0]
+    assert d["mac"] == 10 and [(x["adet"], x["yuzde"]) for x in d["dagilim"]] == [(2, 20), (3, 30), (3, 30), (1, 10), (1, 10)]
+    ic = by_ad(kutular(), "A")["dagilimlar"][1]
+    assert all("yuzde" in x for x in ic["dagilim"]) and all("yuzde" in x for x in by_ad(kutular(), "A")["dagilimlar"][0]["dagilim"])
