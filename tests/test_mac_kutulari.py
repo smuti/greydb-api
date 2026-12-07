@@ -275,15 +275,48 @@ def test_gorus_yoksa_gorus_none_gol_analizi_beklenen_bos(monkeypatch):
     assert [k["tur"] for k in g["kutular"]] == ["takim_gol", "takim_gol", "kg"] and g["kutular"][2]["beklenen"] is None
 
 
-def test_lig_tablosu_yoksa_ya_da_lig_tabloli_degilse_analiz_listesi_bos_gorus_var(monkeypatch):
+def test_lig_tablosu_alinamazsa_analiz_listesi_bos_gorus_var(monkeypatch):
     kur(monkeypatch, tablo_hata=True)
     j = client.get("/api/maclar/42/oda").json()
     assert j["gorus"]["tur"] == "gorus" and j["analizler"] == []
-    mr._onbellek.clear()
+
+
+def test_lig_listesi_yok_her_ligde_macin_kendi_lig_kimligiyle_tablo_istenir(monkeypatch):
     c = kur(monkeypatch, mac={**MAC, "league_id": 9999, "parent_league_id": 9999})
     j = client.get("/api/maclar/42/oda").json()
-    assert j["gorus"]["tur"] == "gorus" and j["analizler"] == []
-    assert c["tablo"] == []
+    assert c["tablo"] == [9999] and analiz(j, "gol")["durum"] == "hazir"
+
+
+def test_takimlar_tabloda_yoksa_gol_analizi_yok_gorus_var(monkeypatch):
+    kur(monkeypatch, tablo=[takim(7, "X", 4, 1, 1, 1, 1, 1, 1, 0)])
+    j = client.get("/api/maclar/42/oda").json()
+    assert j["analizler"] == [] and j["gorus"]["tur"] == "gorus"
+
+
+def test_ana_lig_kimliginde_takim_yoksa_ust_lig_kimligi_denenir(monkeypatch):
+    kur(monkeypatch)
+    cagri = []
+
+    def tablo_al(lig_id):
+        cagri.append(lig_id)
+        return TABLO if lig_id == 71 else []
+
+    monkeypatch.setattr(mr, "lig_takimlari_al", tablo_al)
+    monkeypatch.setattr(mr, "mac_bilgisi_al", lambda mac_id: {**MAC, "league_id": 111, "parent_league_id": 71})
+    j = client.get("/api/maclar/42/oda").json()
+    assert cagri == [111, 71] and analiz(j, "gol")["durum"] == "hazir"
+
+
+def test_ligde_ve_turnuvada_cumlesi_lig_kimligine_gore(monkeypatch):
+    kur(monkeypatch)
+
+    def gol(j):
+        return analiz(j, "gol")["kutular"][1]["gol_atma"]["metin"]
+
+    assert gol(client.get("/api/maclar/42/oda").json()).startswith("Bu sezon ligde ")                                  # 71 Süper Lig
+    mr._onbellek.clear()
+    monkeypatch.setattr(mr, "mac_bilgisi_al", lambda mac_id: {**MAC, "league_id": 42, "parent_league_id": 42})           # Şampiyonlar Ligi
+    assert gol(client.get("/api/maclar/42/oda").json()).startswith("Bu sezon turnuvada ")
 
 
 def test_mac_bilgisi_yoksa_yalniz_gorus(monkeypatch):
@@ -508,8 +541,8 @@ def test_skorjin_formu_alinamazsa_form_yakinda_gol_analizi_yine_gelir(monkeypatc
     assert analiz(j, "gol")["durum"] == "hazir"
 
 
-def test_form_analizi_lig_tablosu_olmayan_ligde_de_gelir(monkeypatch):
-    kur(monkeypatch, mac={**MAC, "league_id": 9999, "parent_league_id": 9999})
+def test_form_analizi_takimlar_lig_tablosunda_olmasa_da_gelir(monkeypatch):
+    kur(monkeypatch, mac={**MAC, "league_id": 9999, "parent_league_id": 9999}, tablo=[])          # tabloda takım yok: gol analizi yok, form var
     monkeypatch.setattr(mr, "skorjin_form", lambda mac_id: {"match_id": mac_id, "data_as_of": None, "bloklar": FORM_BLOKLAR})
     j = client.get("/api/maclar/42/oda").json()
     assert [(a["anahtar"], a["durum"]) for a in j["analizler"]] == [("form", "hazir"), ("korner", "yakinda")]      # gol analizi yok, form var
