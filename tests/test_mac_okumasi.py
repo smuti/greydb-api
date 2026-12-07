@@ -31,13 +31,14 @@ def test_gecerli_yanit_ekran_modeline_cevrilir_isaretler_dikkat_sayilar_kisaca()
     assert m["kisaca"] == [{"baslik": "Gol", "metin": "Beklenen toplam gol 1,96."}]
 
 
-def test_veri_saati_istanbul_saatiyle_ve_dipnot_hazir_gelir():
+def test_veri_saati_istanbul_saatiyle_gelir_dipnotta_veriler_itibariyla_cumlesi_yok():
     m = mo.genel_okuma_modeli(YANIT)
     assert m["veri_saati"] == "09:00"
-    assert m["dipnot"] == "Skorjin'in veriye dayalı maç öncesi görüşü; veriler 09:00 itibarıyla. Kesin sonuç değildir."
+    assert m["dipnot"] == "Skorjin'in veriye dayalı maç öncesi görüşü. Kesin sonuç değildir."
+    assert "itibarıyla" not in m["dipnot"]
 
 
-def test_veri_zamani_yoksa_dipnot_saatsiz():
+def test_veri_zamani_yoksa_dipnot_ayni():
     y = {**YANIT, "data_as_of": None}
     m = mo.genel_okuma_modeli(y)
     assert m["veri_saati"] is None

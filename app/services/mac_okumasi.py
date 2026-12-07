@@ -109,5 +109,5 @@ def genel_okuma_modeli(x) -> dict | None:
     if not o.get("baslik") and not (isaretler or dikkat or sayilar or kisaca or sonuc_dagilimi):
         return None
     saat = veri_saati(x.get("data_as_of"))
-    dipnot = "Skorjin'in veriye dayalı maç öncesi görüşü" + (f"; veriler {saat} itibarıyla" if saat else "") + ". Kesin sonuç değildir."
+    dipnot = "Skorjin'in veriye dayalı maç öncesi görüşü. Kesin sonuç değildir."
     return {"baslik": o.get("baslik"), "isaretler": isaretler, "dikkat": dikkat, "sonuc_dagilimi": sonuc_dagilimi, "en_olasi_skorlar": _en_olasi_skorlar(o), "sayilar": sayilar, "kisaca": kisaca, "veri_saati": saat, "dipnot": dipnot}
