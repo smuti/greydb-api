@@ -203,3 +203,20 @@ def test_grup_bilgileri_ulke_adi_turkce_kod_ve_logo():
     d = y["diger"][0]
     assert (d["ad"], d["ulke_kodu"], d["ulke_ad"], d["takipli"]) == ("Liga X", "ENG-2", "İngiltere", False)
     assert y["diger_mac_sayisi"] == 1
+
+
+def test_grup_gorselleri_site_yolu_olarak_gelir_bayrak_ulke_kodundan_logo_lig_kimliginden():
+    y = mg.gun_yaniti("2026-12-07", "2026-12-07", [mac(71, "Super Lig", "TUR"), mac(47, "Premier League", "ENG")], K, set(), "tumu", False)
+    by = {g["anahtar"]: g for g in y["takip"]}
+    assert (by["super-lig"]["bayrak"], by["super-lig"]["logo"]) == ("/flags/tr.png", "/league-logos/71.png")
+    assert by["premier-lig"]["bayrak"] == "/flags/gb-eng.png"
+
+
+def test_uluslararasi_ve_bilinmeyen_ulkede_bayrak_yok_logo_yoksa_bos():
+    ml = [mac(5, "Champions League", "INT"), mac(999, "Liga X", "ZZZ"), mac(998, "Liga Y", "ENG-2")]
+    y = mg.gun_yaniti("2026-12-07", "2026-12-07", ml, K, set(), "tumu", False)
+    sl = [g for g in y["takip"] if g["anahtar"] == "sampiyonlar-ligi"][0]
+    assert (sl["bayrak"], sl["logo"]) == (None, "/league-logos/42.png")
+    diger = {g["ad"]: g for g in y["diger"]}
+    assert (diger["Liga X"]["bayrak"], diger["Liga X"]["logo"]) == (None, None)
+    assert diger["Liga Y"]["bayrak"] == "/flags/gb-eng.png"        # "ENG-2" son eki atılır
