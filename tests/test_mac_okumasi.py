@@ -76,3 +76,15 @@ def test_bozuk_ya_da_bos_yanit_none():
     assert mo.genel_okuma_modeli({**YANIT, "okuma": {**YANIT["okuma"], "havasi": "x"}}) is None
     assert mo.genel_okuma_modeli({**YANIT, "okuma": {"baslik": None, "havasi": [], "kisaca": [], "oyuncu": None}}) is None
     assert mo.genel_okuma_modeli({**YANIT, "match_id": "42"}) is None
+
+
+def test_en_olasi_skorlar_yuzdeye_cevrilir_en_cok_iki_ve_sirali():
+    y = {**YANIT, "okuma": {**YANIT["okuma"], "en_olasi_skorlar": [{"skor": "1-0", "olasilik": 0.19}, {"skor": "1-1", "olasilik": 0.14}, {"skor": "0-0", "olasilik": 0.12}]}}
+    m = mo.genel_okuma_modeli(y)
+    assert m["en_olasi_skorlar"] == [{"skor": "1-0", "yuzde": 19}, {"skor": "1-1", "yuzde": 14}]
+
+
+def test_en_olasi_skorlar_yoksa_ya_da_bozuksa_bos_liste_model_yine_gelir():
+    assert mo.genel_okuma_modeli(YANIT)["en_olasi_skorlar"] == []                                      # eski Skorjin yanıtı
+    bozuk = {**YANIT, "okuma": {**YANIT["okuma"], "en_olasi_skorlar": [{"skor": 5, "olasilik": "x"}, {"skor": "2-0"}, "metin"]}}
+    assert mo.genel_okuma_modeli(bozuk)["en_olasi_skorlar"] == []

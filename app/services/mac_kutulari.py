@@ -2,7 +2,7 @@
 Yeni kutu = buraya yeni bir üretici + uçta listeye ekleme; yeni uç AÇILMAZ. Veri yoksa üretici None döner ve kutu listeye girmez.
 
 Kutu türleri:
-  gorus: Skorjin görüşü + sonuç dağılımı (okuma modeli, "Beklenen gol" sayısı hariç; o gol kutusunda)
+  gorus: Skorjin görüşü: başlık cümlesi, sonuç dağılımı, en olası iki skor, dipnot (başka içerik yok; beklenen gol ve KG yüzdesi kendi kutularında)
   beklenen_gol: yalnızca beklenen gol sayısı
   kg:           Karşılıklı gol: beklenen KG % (Skorjin), her takımın bu sezon KG olan maç sayısı (x/y), evinde/deplasmanda
   takim_gol:    bir takımın kutusu (ev sahibi, deplasman): ligde ve evinde/deplasmanda gol atma/yeme sırası, maç başı ortalama ve toplam gol dağılımı
@@ -16,11 +16,15 @@ TASINAN = ("Beklenen gol", "Karşılıklı gol")      # görüşte değil, kendi
 
 
 def gorus_kutusu(okuma: dict | None) -> tuple[dict | None, dict]:
-    """(görüş kutusu, kendi kutusuna taşınan sayılar {etiket: değer}). Okuma yoksa (None, {})."""
+    """(görüş kutusu, kendi kutusuna taşınan sayılar {etiket: değer}). Okuma yoksa (None, {}).
+    Görüş kutusu sadedir: başlık cümlesi, sonuç dağılımı, en olası iki skor ve dipnot. Öne çıkanlar, dikkat, kısaca ve diğer sayılar gösterilmez."""
     if not okuma:
         return None, {}
     tasinan = {s["etiket"]: s["deger"] for s in okuma.get("sayilar", []) if s.get("etiket") in TASINAN}
-    kutu = {**okuma, "tur": "gorus", "sayilar": [s for s in okuma.get("sayilar", []) if s.get("etiket") not in TASINAN]}
+    kutu = {
+        "tur": "gorus", "baslik": okuma.get("baslik"), "sonuc_dagilimi": okuma.get("sonuc_dagilimi", []),
+        "en_olasi_skorlar": okuma.get("en_olasi_skorlar", []), "veri_saati": okuma.get("veri_saati"), "dipnot": okuma.get("dipnot", ""),
+    }
     return kutu, tasinan
 
 
