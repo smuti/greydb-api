@@ -68,7 +68,7 @@ def analizli_idler(tarih: str) -> set[int]:
 def maclar_gun(
     tarih: str | None = Query(None, description="YYYY-MM-DD; verilmezse bugün (Türkiye). En ileri günden sonrası en ileri güne çekilir."),
     durum: str = Query("tumu", pattern=r"^(tumu|canli|biten|yaklasan)$"),
-    sadece_skorjin: bool = Query(False, description="Yalnızca Skorjin analizi olan maçlar (sayılar da buna göre)"),
+    sadece_skorjin: bool = Query(False, description="Yalnızca Skorjin ile konuşulabilen maçlar: takip ligi, iptal/ertelenmemiş (sayılar da buna göre)"),
     gecmis: int = Query(1, ge=0, le=7, description="Gün şeridinde bugünden önceki gün sayısı"),
     ileri: int = Query(6, ge=0, le=6, description="Gün şeridinde bugünden sonraki gün sayısı (en çok 6)"),
 ):

@@ -50,7 +50,7 @@ def test_gunun_maclari_hazir_yanitla_doner(monkeypatch):
     j = r.json()
     assert j["tarih"] == "2026-12-07" and j["bugun"] == "2026-12-07"
     assert j["sayilar"] == {"tumu": 2, "canli": 0, "biten": 0, "yaklasan": 2}
-    assert j["takip"][0]["ad"] == "Süper Lig" and j["takip"][0]["maclar"][0]["skorjin"] is True and j["takip"][0]["maclar"][0]["etiket"] == "20:00"
+    assert j["takip"][0]["ad"] == "Süper Lig" and j["takip"][0]["maclar"][0]["skorjin"] is True and j["takip"][0]["maclar"][0]["analiz"] is True and j["takip"][0]["maclar"][0]["etiket"] == "20:00"
     assert j["diger"][0]["ad"] == "Liga X" and j["diger_mac_sayisi"] == 1
     assert c["mac"] == ["20261207"], "matchforge'a YYYYMMDD ile sorulur"
     assert c["analiz"] == ["2026-12-07"]
@@ -81,10 +81,11 @@ def test_durum_filtresi_yalnizca_listeyi_daraltir_sayilar_ayni_kalir(monkeypatch
     assert j["sayilar"] == {"tumu": 2, "canli": 1, "biten": 0, "yaklasan": 1}
 
 
-def test_sadece_skorjin_parametresi(monkeypatch):
-    kur(monkeypatch, analiz={11})
+def test_sadece_skorjin_parametresi_takip_ligi_maclarini_verir_analiz_listesinden_bagimsiz(monkeypatch):
+    kur(monkeypatch, analiz=())        # analiz listesi boş olsa da takip ligi maçlarında Skorjin düğmesi vardır
     j = client.get("/api/maclar/gun?sadece_skorjin=true").json()
-    assert j["sayilar"]["tumu"] == 1 and [m["id"] for g in j["diger"] for m in g["maclar"]] == [11]
+    assert j["sayilar"]["tumu"] == 1 and [m["id"] for g in j["takip"] for m in g["maclar"]] == [10]
+    assert j["takip"][0]["maclar"][0]["skorjin"] is True and j["diger"] == []
 
 
 def test_gecersiz_parametreler_422(monkeypatch):
@@ -110,7 +111,7 @@ def test_analiz_okunamazsa_liste_yine_gelir_rozetsiz(monkeypatch):
 
     monkeypatch.setattr(mr, "analizli_idler", patlar)
     j = client.get("/api/maclar/gun").json()
-    assert j["sayilar"]["tumu"] == 2 and not any(m["skorjin"] for g in j["takip"] for m in g["maclar"])
+    assert j["sayilar"]["tumu"] == 2 and not any(m["analiz"] for g in j["takip"] + j["diger"] for m in g["maclar"])
 
 
 def test_ayni_gun_ikinci_istekte_matchforge_yeniden_sorulmaz_onbellek(monkeypatch):

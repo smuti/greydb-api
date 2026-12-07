@@ -224,13 +224,19 @@ def _takim(t: dict, skor_var: bool, ad_cevir: bool) -> dict:
     return {"id": t.get("id"), "ad": ULKE_TAKIM_ADLARI.get(ad, ad) if ad_cevir else ad, "skor": t.get("score") if skor_var else None}
 
 
-def _mac_cikti(m: dict, analiz: set, ad_cevir: bool) -> dict:
+def skorjin_var(m: dict, kurallar: list[dict]) -> bool:
+    """Skorjin ile konuşulabilen maç: takip ettiğimiz ligin iptal/ertelenmemiş maçı (sitedeki Skorjin düğmesinin kuralı)."""
+    return takip_ligi(m, kurallar) is not None and durumu(m) not in ("iptal", "ertelendi")
+
+
+def _mac_cikti(m: dict, analiz: set, ad_cevir: bool, takipli: bool) -> dict:
     d = durumu(m)
     skor_var = d in ("canli", "biten")
     return {
         "id": m["id"], "kickoff": m.get("kickoff"), "durum": d, "etiket": _etiket(m, d),
         "ev": _takim(m.get("home") or {}, skor_var, ad_cevir), "dep": _takim(m.get("away") or {}, skor_var, ad_cevir),
-        "skorjin": m["id"] in analiz,
+        "skorjin": takipli and d not in ("iptal", "ertelendi"),
+        "analiz": m["id"] in analiz,       # yayında analizimiz var ("Analiz" rozeti); Skorjin düğmesinden ayrıdır
     }
 
 
@@ -239,14 +245,14 @@ def _grup_cikti(g: dict, analiz: set) -> dict:
     return {
         "anahtar": g["anahtar"], "ad": g["ad"] if g["takipli"] else lig_adi_tr(g["ad"]), "ulke_kodu": g["ulke"], "ulke_ad": ulke_adi(g["ulke"]),
         "oncelik": g["oncelik"], "logo_id": g["logo_id"], "takipli": g["takipli"],
-        "maclar": [_mac_cikti(m, analiz, ad_cevir) for m in g["maclar"]],
+        "maclar": [_mac_cikti(m, analiz, ad_cevir, g["takipli"]) for m in g["maclar"]],
     }
 
 
 def gun_yaniti(tarih: str, bugun: str, maclar: list[dict], kurallar: list[dict], analiz_idleri: set, durum: str, sadece_skorjin: bool, gecmis: int = 1, ileri: int = 6) -> dict:
-    """İstemcinin çizeceği hazır yanıt. `sadece_skorjin`: yalnızca Skorjin analizi olan maçlar (sayılar da buna göre)."""
+    """İstemcinin çizeceği hazır yanıt. `sadece_skorjin`: yalnızca Skorjin ile konuşulabilen maçlar (takip ligi, iptal/ertelenmemiş); sayılar da buna göre."""
     if sadece_skorjin:
-        maclar = [m for m in maclar if m.get("id") in analiz_idleri]
+        maclar = [m for m in maclar if skorjin_var(m, kurallar)]
     g = grupla(maclar, durum, kurallar)
     diger = [_grup_cikti(x, analiz_idleri) for x in g["diger"]]
     return {
