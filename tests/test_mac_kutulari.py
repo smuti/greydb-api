@@ -459,8 +459,8 @@ def test_skorjin_yedegi_son_maclar_tum_ve_takimin_kendi_sahasi_ev_sahibi_icin_ev
     assert [(x["kapsam"], x["etiket"], x["okunus"]) for x in dep["maclar"]["kapsamlar"]] == [("tum", "Tüm", "Tümü"), ("dis", "Dep", "Deplasmanda")]
     tum = ev["maclar"]["kapsamlar"][0]
     assert tum["baslik"] == "Son 5 maç"
-    assert tum["maclar"][0] == {"sonuc": "G", "taraf": "ev", "ev": {"id": None, "ad": "Ev Takım", "gol": 2}, "dep": {"id": None, "ad": "E", "gol": 0}}      # en yeni üstte (Skorjin eskiden yeniye verir)
-    assert tum["maclar"][1] == {"sonuc": "G", "taraf": "dep", "ev": {"id": None, "ad": "D", "gol": 0}, "dep": {"id": None, "ad": "Ev Takım", "gol": 3}}     # deplasman maçı: rakip solda, skor ev-dep sırasıyla
+    assert tum["maclar"][0] == {"sonuc": "G", "taraf": "ev", "ev": {"id": None, "ad": "Ev Takım", "gol": 2}, "dep": {"id": None, "ad": "E", "gol": 0}, "tarih": "29 Kas"}      # en yeni üstte (Skorjin eskiden yeniye verir)
+    assert tum["maclar"][1] == {"sonuc": "G", "taraf": "dep", "ev": {"id": None, "ad": "D", "gol": 0}, "dep": {"id": None, "ad": "Ev Takım", "gol": 3}, "tarih": "22 Kas"}     # deplasman maçı: rakip solda, skor ev-dep sırasıyla
     assert ev["maclar"]["kapsamlar"][1]["baslik"] == "Son 3 evinde maç"
     assert dep["maclar"]["kapsamlar"][1]["baslik"] == "Son 3 deplasman maçı"
 
@@ -495,8 +495,8 @@ def test_db_satirlari_ev_dep_sirali_iki_takim_kimlikli_ve_en_yeni_ustte():
     tum = form_db()[0]["maclar"]["kapsamlar"][0]
     assert [m["sonuc"] for m in tum["maclar"]] == ["G", "B", "M", "G", "G"]
     ilk, ikinci = tum["maclar"][0], tum["maclar"][1]
-    assert ilk == {"sonuc": "G", "taraf": "dep", "ev": {"id": 7, "ad": "Y7", "gol": 0}, "dep": {"id": 1, "ad": "Ev Takım", "gol": 1}}          # deplasman maçı: ev sahibi solda
-    assert ikinci == {"sonuc": "B", "taraf": "ev", "ev": {"id": 1, "ad": "Ev Takım", "gol": 2}, "dep": {"id": 8, "ad": "Y8", "gol": 2}}
+    assert ilk == {"sonuc": "G", "taraf": "dep", "ev": {"id": 7, "ad": "Y7", "gol": 0}, "dep": {"id": 1, "ad": "Ev Takım", "gol": 1}, "tarih": "1 Ara"}          # deplasman maçı: ev sahibi solda
+    assert ikinci == {"sonuc": "B", "taraf": "ev", "ev": {"id": 1, "ad": "Ev Takım", "gol": 2}, "dep": {"id": 8, "ad": "Y8", "gol": 2}, "tarih": "24 Kas"}
 
 
 def test_db_ortalama_puan_ozet_ve_kapsam_sayilari():
@@ -719,3 +719,20 @@ def test_gol_dagilimi_satirlarinda_yuzde_hazir_gelir_istemci_hesaplamaz():
     assert d["mac"] == 10 and [(x["adet"], x["yuzde"]) for x in d["dagilim"]] == [(2, 20), (3, 30), (3, 30), (1, 10), (1, 10)]
     ic = by_ad(kutular(), "A")["dagilimlar"][1]
     assert all("yuzde" in x for x in ic["dagilim"]) and all("yuzde" in x for x in by_ad(kutular(), "A")["dagilimlar"][0]["dagilim"])
+
+
+def test_form_maci_tarihi_turkce_kisa_metin_istanbul_saatiyle():
+    tum = form_db()[0]["maclar"]["kapsamlar"][0]["maclar"]
+    assert [m["tarih"] for m in tum] == ["1 Ara", "24 Kas", "17 Kas", "10 Kas", "3 Kas"]
+
+
+def test_form_maci_tarihi_gece_yarisi_sinirinda_istanbul_gunune_gore():
+    k = mk.form_kutulari(FORM_BLOKLAR, 1, 3, {1: [satir("2026-12-01 21:30:00", 1, 7, "Ev Takım", "Y7", 2, 0)], 3: SATIRLAR_3})[0]
+    assert k["maclar"]["kapsamlar"][0]["maclar"][0]["tarih"] == "2 Ara"                       # UTC 21:30 = İstanbul 00:30, ertesi gün
+
+
+def test_form_maci_tarihi_skorjin_yedeginde_de_var_ve_bilinmiyorsa_bos():
+    tum = form()[0]["maclar"]["kapsamlar"][0]["maclar"]
+    assert [m["tarih"] for m in tum] == ["29 Kas", "22 Kas", "15 Kas", "8 Kas", "1 Kas"]       # en yeni üstte
+    bozuk = {**FORM_BLOKLAR, "form_strip": {**FORM_BLOKLAR["form_strip"], "teams": [{**t, "matches": [{**m, "date": None} for m in (t.get("matches") or [])]} for t in FORM_BLOKLAR["form_strip"]["teams"]]}}
+    assert form(bozuk)[0]["maclar"]["kapsamlar"][0]["maclar"][0]["tarih"] is None
