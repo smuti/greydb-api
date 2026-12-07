@@ -182,13 +182,101 @@ def mac_basligi(puan_durumu: list[dict], ev_id: int, dep_id: int) -> dict | None
     return {"ev": ev, "dep": dep} if ev and dep else None
 
 
-def analiz_listesi(gol_kutulari_listesi: list[dict]) -> list[dict]:
+def analiz_listesi(gol_kutulari_listesi: list[dict], form_kutulari_listesi: list[dict]) -> list[dict]:
     """Maç Odası'ndaki analizler (form, gol, korner sırasıyla); her biri sekme çubuğunda bir sekmedir (`kisa`: sekmedeki kısa ad) ve kendi kutularını taşır.
-    Gol analizi verisi yoksa (lig tablosu olmayan lig) liste boştur. Form ve korner henüz hazır değil: `durum: "yakinda"`, kutular boş (içerikleri tanımlanınca üretici eklenir, uç değişmez)."""
-    if not gol_kutulari_listesi:
+    Hiçbirinin verisi yoksa liste boştur. Form verisi yoksa `durum: "yakinda"`, korner içeriği henüz tanımlı değil (her zaman yakında); gol verisi yoksa gol sekmesi hiç çıkmaz."""
+    if not gol_kutulari_listesi and not form_kutulari_listesi:
         return []
-    return [
-        {"anahtar": "form", "baslik": "Form analizi", "kisa": "Form", "durum": "yakinda", "kutular": []},
-        {"anahtar": "gol", "baslik": "Gol analizi", "kisa": "Gol", "durum": "hazir", "kutular": gol_kutulari_listesi},
-        {"anahtar": "korner", "baslik": "Korner analizi", "kisa": "Korner", "durum": "yakinda", "kutular": []},
-    ]
+    analizler = [{"anahtar": "form", "baslik": "Form analizi", "kisa": "Form", "durum": "hazir" if form_kutulari_listesi else "yakinda", "kutular": form_kutulari_listesi}]
+    if gol_kutulari_listesi:            # gol analizi verisi hiç gelmeyecek ligde (lig tablosu yok) sekme çıkmaz; "Yakında" yanıltıcı olurdu
+        analizler.append({"anahtar": "gol", "baslik": "Gol analizi", "kisa": "Gol", "durum": "hazir", "kutular": gol_kutulari_listesi})
+    analizler.append({"anahtar": "korner", "baslik": "Korner analizi", "kisa": "Korner", "durum": "yakinda", "kutular": []})
+    return analizler
+
+
+# ---- Form analizi ----
+_PUAN = {"G": 3, "B": 1, "M": 0}
+_SAHA_AD = {"H": "ev", "A": "dep"}
+_BANT = {
+    "belirgin_iyilesme": ("Belirgin iyileşme", "▲▲", "iyi"), "iyilesme": ("İyileşme", "▲", "iyi"), "degismedi": ("Değişmedi", "＝", "notr"),
+    "kotulesme": ("Kötüleşme", "▼", "kotu"), "belirgin_kotulesme": ("Belirgin kötüleşme", "▼▼", "kotu"),
+}
+
+
+def _sayi1(x: float) -> str:
+    return f"{x:.1f}".replace(".", ",")
+
+
+def _sayi2(x: float) -> str:
+    return f"{x:.2f}".replace(".", ",")
+
+
+def _kapsam(kod: str, etiket: str, okunus: str, baslik: str, t: dict) -> dict | None:
+    sonuclar, maclar = t.get("results") or [], t.get("matches") or []
+    if not sonuclar or len(sonuclar) != len(maclar):
+        return None
+    puan = sum(_PUAN.get(r, 0) for r in sonuclar)
+    ort = puan / len(sonuclar)
+    g, b, m = (sonuclar.count(x) for x in "GBM")
+    return {
+        "kapsam": kod, "etiket": etiket, "okunus": okunus, "baslik": baslik.format(n=len(sonuclar)),
+        "maclar": [{"sonuc": r, "skor": x.get("score"), "rakip": x.get("opponent"), "saha": _SAHA_AD.get(x.get("venue"), "tarafsiz")} for r, x in zip(sonuclar, maclar)],
+        "ortalama_puan": _sayi1(ort), "puan_metin": f"Maç başı ortalama puan {_sayi1(ort)}", "ozet": f"{g} G · {b} B · {m} M",
+    }
+
+
+def _form_takim(ad: str, kimlik: int, bloklar: dict, ev_mi: bool) -> dict | None:
+    satirlar = [t for t in (bloklar.get("form_strip") or {}).get("teams", []) if t.get("name") == ad]
+    tum = next((t for t in satirlar if t.get("venue") == "all"), None)
+    saha_kod = "home" if ev_mi else "away"
+    saha = next((t for t in satirlar if t.get("venue") == saha_kod), None)
+    kapsamlar = [k for k in (
+        _kapsam("tum", "Tüm", "Tümü", "Son {n} maç", tum) if tum else None,
+        _kapsam("ic" if ev_mi else "dis", "Ev" if ev_mi else "Dep", "Evinde" if ev_mi else "Deplasmanda", "Son {n} evinde maç" if ev_mi else "Son {n} deplasman maçı", saha) if saha else None,
+    ) if k]
+    if not kapsamlar:
+        return None
+
+    sezon = None
+    olcek = bloklar.get("scale") or {}
+    genel = saha_satiri = lig = None
+    for sec in olcek.get("sections", []):
+        for r in sec.get("rows", []):
+            if r.get("name") == ad:
+                if sec.get("scope") == "all":
+                    genel, lig = r, sec.get("league_avg")
+                elif sec.get("scope") == "venue":
+                    saha_satiri, lig = r, lig if lig is not None else sec.get("league_avg")
+    if genel or saha_satiri:
+        sezon = {
+            "genel": f"Sezon maç başı {_sayi2(genel['value'])} puan" if genel else None,
+            "saha": f"{'Evinde' if ev_mi else 'Deplasmanda'} {_sayi2(saha_satiri['value'])} puan ({saha_satiri['played']} maç)" if saha_satiri else None,
+            "lig": f"Lig ortalaması {_sayi2(lig)}" if lig is not None else None,
+        }
+
+    gidisat = None
+    tr = bloklar.get("trend") or {}
+    satir = next((r for r in tr.get("rows", []) if r.get("name") == ad and r.get("band") in _BANT), None)
+    if satir:
+        etiket, ok, ton = _BANT[satir["band"]]
+        w = tr.get("window", 5)
+        degisim = satir.get("change_pct")
+        gidisat = {
+            "baslik": "Gidişat", "etiket": etiket, "ok": ok, "ton": ton,
+            "metin": f"Son {w} maçta maç başı {_sayi1(satir['recent'])} puan, önceki {w} maçta {_sayi1(satir['previous'])}",
+            "degisim": f"%{round(abs(degisim))}" if isinstance(degisim, (int, float)) else None,
+        }
+    return {"tur": "takim_form", "id": kimlik, "ad": ad, "maclar": {"baslik": "Son maçlar", "kapsamlar": kapsamlar}, "sezon": sezon, "gidisat": gidisat}
+
+
+def form_kutulari(bloklar: dict, ev_id: int, dep_id: int) -> list[dict]:
+    """Form analizi kutuları (Skorjin okuma/form blokları): ev sahibi ve deplasman için birer `takim_form` kutusu: son maçlar (skorlu, Tüm ve takımın kendi sahası),
+    aldığı ortalama puan (G=3, B=1), sezon maç başı puan ve gidişat (iyileşme/kötüleşme). Form şeridi yoksa boş liste. Takım adları şeritteki ilk iki takımdır (ev sahibi önce)."""
+    takimlar = []
+    for t in (bloklar.get("form_strip") or {}).get("teams", []):
+        if t.get("name") and t["name"] not in takimlar:
+            takimlar.append(t["name"])
+    if len(takimlar) < 2:
+        return []
+    kutular = [_form_takim(takimlar[0], ev_id, bloklar, True), _form_takim(takimlar[1], dep_id, bloklar, False)]
+    return [k for k in kutular if k]
