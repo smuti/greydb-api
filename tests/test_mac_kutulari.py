@@ -170,3 +170,17 @@ def test_kaynaklar_onbellekli_ayni_mac_icin_ikinci_istekte_yeniden_sorulmaz(monk
 def test_gecersiz_mac_kimligi_422(monkeypatch):
     kur(monkeypatch)
     assert client.get("/api/maclar/0/oda").status_code == 422
+
+
+def test_lig_tablosu_dogrudan_cagrida_sezon_parametresi_none_gecilir_fastapi_query_nesnesi_sizmaz(monkeypatch):
+    """lig_tablolari bir uç fonksiyonudur; doğrudan çağrılınca `season` varsayılanı Query nesnesi olur. Açıkça None geçilmeli (gerçek hata: gol kutusu hiç çıkmadı)."""
+    gelen = {}
+
+    def sahte(lig_id, season="VARSAYILAN"):
+        gelen["season"] = season
+        return {"takimlar": TABLO}
+
+    import app.routers.standings as st
+    monkeypatch.setattr(st, "lig_tablolari", sahte)
+    assert mr.lig_takimlari_al(71) == TABLO
+    assert gelen["season"] is None
