@@ -149,7 +149,7 @@ def lig_puan_durumu_al(lig_id: int) -> list[dict]:
 
 @router.get("/maclar/{mac_id}/oda")
 def mac_odasi(mac_id: int):
-    """Maç Odası: maç başlığı (takımların ligdeki sırası ve puanı) ve ekranda sırayla çizilecek kutular listesi (tek uç; yeni kutu = mac_kutulari.py'ye yeni üretici). Veri olmayan kutu listeye girmez, hata dönmez."""
+    """Maç Odası: maç başlığı (takımların ligdeki sırası ve puanı), Skorjin görüşü ve analizler (form, gol, korner; her biri kendi kutularıyla, ayrı sayfada açılır). Tek uç; yeni kutu = mac_kutulari.py'ye yeni üretici. Veri olmayan kutu listeye girmez, hata dönmez."""
     if mac_id < 1:
         raise HTTPException(status_code=422, detail="Geçersiz maç")
     try:
@@ -157,7 +157,7 @@ def mac_odasi(mac_id: int):
     except Exception as e:
         print(f"maclar/oda: görüş alınamadı ({mac_id}): {e}")
         gorus, tasinan = None, {}
-    kutular = [gorus] if gorus else []
+    gol_kutulari = []
 
     mac, lig_id = None, None
     try:
@@ -175,10 +175,10 @@ def mac_odasi(mac_id: int):
         try:
             tablo = lig_takimlari_al(lig_id)
             ev_id, dep_id, lig_ad = mac["home_team_id"], mac["away_team_id"], mac.get("league")
-            kutular.extend(mk.gol_kutulari(tablo, ev_id, dep_id, tasinan.get("Beklenen gol"), lig_ad))
+            gol_kutulari.extend(mk.gol_kutulari(tablo, ev_id, dep_id, tasinan.get("Beklenen gol"), lig_ad))
             kg = mk.kg_kutusu(tablo, ev_id, dep_id, tasinan.get("Karşılıklı gol"), lig_ad)
             if kg:
-                kutular.append(kg)
+                gol_kutulari.append(kg)
         except Exception as e:
             print(f"maclar/oda: gol kutusu alınamadı ({mac_id}): {e}")
-    return {"mac_id": mac_id, "baslik": baslik, "kutular": kutular}
+    return {"mac_id": mac_id, "baslik": baslik, "gorus": gorus, "analizler": mk.analiz_listesi(gol_kutulari)}

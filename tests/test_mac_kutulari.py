@@ -236,38 +236,70 @@ def kur(monkeypatch, okuma=OKUMA, mac=MAC, tablo=TABLO, okuma_hata=False, mac_ha
     return cagri
 
 
-def test_uc_kutulari_sirayla_doner_gorus_sonra_gol(monkeypatch):
+def analiz(j, anahtar):
+    return next(a for a in j["analizler"] if a["anahtar"] == anahtar)
+
+
+def test_gorus_ayri_alan_analizler_form_gol_korner_sirasiyla(monkeypatch):
     c = kur(monkeypatch)
     j = client.get("/api/maclar/42/oda").json()
-    assert j["mac_id"] == 42 and [k["tur"] for k in j["kutular"]] == ["gorus", "beklenen_gol", "takim_gol", "takim_gol", "kg"]
-    assert j["kutular"][1]["beklenen"] == "2,73" and [k["ad"] for k in j["kutular"][2:4]] == ["A", "C"]
-    assert j["kutular"][4]["beklenen"] == "%56" and [t["sezon"]["metin"] for t in j["kutular"][4]["takimlar"]] == ["5/10", "4/10"]
+    assert j["mac_id"] == 42 and j["gorus"]["tur"] == "gorus"
+    assert "kutular" not in j                                                         # düz kutu listesi yok: görüş ve analizler ayrı
+    assert [(a["anahtar"], a["baslik"], a["durum"]) for a in j["analizler"]] == [
+        ("form", "Form analizi", "yakinda"), ("gol", "Gol analizi", "hazir"), ("korner", "Korner analizi", "yakinda"),
+    ]
     assert c["tablo"] == [71]
 
 
-def test_gorus_yoksa_yalniz_gol_kutusu_beklenen_bos(monkeypatch):
+def test_gol_analizi_kutulari_beklenen_gol_iki_takim_ve_kg_sirasiyla(monkeypatch):
+    kur(monkeypatch)
+    g = analiz(client.get("/api/maclar/42/oda").json(), "gol")
+    assert [k["tur"] for k in g["kutular"]] == ["beklenen_gol", "takim_gol", "takim_gol", "kg"]
+    assert g["kutular"][0]["beklenen"] == "2,73" and [k["ad"] for k in g["kutular"][1:3]] == ["A", "C"]
+    assert g["kutular"][3]["beklenen"] == "%56" and [t["sezon"]["metin"] for t in g["kutular"][3]["takimlar"]] == ["5/10", "4/10"]
+
+
+def test_yakinda_analizlerin_kutulari_bos(monkeypatch):
+    kur(monkeypatch)
+    j = client.get("/api/maclar/42/oda").json()
+    assert analiz(j, "form")["kutular"] == [] and analiz(j, "korner")["kutular"] == []
+
+
+def test_gorus_yoksa_gorus_none_gol_analizi_beklenen_bos(monkeypatch):
     kur(monkeypatch, okuma_hata=True)
     j = client.get("/api/maclar/42/oda").json()
-    assert [k["tur"] for k in j["kutular"]] == ["takim_gol", "takim_gol", "kg"] and j["kutular"][2]["beklenen"] is None
+    assert j["gorus"] is None
+    g = analiz(j, "gol")
+    assert [k["tur"] for k in g["kutular"]] == ["takim_gol", "takim_gol", "kg"] and g["kutular"][2]["beklenen"] is None
 
 
-def test_lig_tablosu_yoksa_ya_da_lig_tabloli_degilse_gol_kutulari_yok_gorus_var(monkeypatch):
+def test_lig_tablosu_yoksa_ya_da_lig_tabloli_degilse_analiz_listesi_bos_gorus_var(monkeypatch):
     kur(monkeypatch, tablo_hata=True)
-    assert [k["tur"] for k in client.get("/api/maclar/42/oda").json()["kutular"]] == ["gorus"]
+    j = client.get("/api/maclar/42/oda").json()
+    assert j["gorus"]["tur"] == "gorus" and j["analizler"] == []
     mr._onbellek.clear()
     c = kur(monkeypatch, mac={**MAC, "league_id": 9999, "parent_league_id": 9999})
-    assert [k["tur"] for k in client.get("/api/maclar/42/oda").json()["kutular"]] == ["gorus"]
+    j = client.get("/api/maclar/42/oda").json()
+    assert j["gorus"]["tur"] == "gorus" and j["analizler"] == []
     assert c["tablo"] == []
 
 
-def test_mac_bilgisi_yoksa_yalniz_gorus_kutusu(monkeypatch):
+def test_mac_bilgisi_yoksa_yalniz_gorus(monkeypatch):
     kur(monkeypatch, mac_hata=True)
-    assert [k["tur"] for k in client.get("/api/maclar/42/oda").json()["kutular"]] == ["gorus"]
+    j = client.get("/api/maclar/42/oda").json()
+    assert j["gorus"]["tur"] == "gorus" and j["analizler"] == []
 
 
-def test_hicbir_kutu_yoksa_bos_liste_hata_degil(monkeypatch):
+def test_hicbir_sey_yoksa_bos_hata_degil(monkeypatch):
     kur(monkeypatch, okuma_hata=True, mac_hata=True)
-    assert client.get("/api/maclar/42/oda").json() == {"mac_id": 42, "baslik": None, "kutular": []}
+    assert client.get("/api/maclar/42/oda").json() == {"mac_id": 42, "baslik": None, "gorus": None, "analizler": []}
+
+
+def test_analiz_listesi_saf_gol_yoksa_bos_varsa_uc_giris():
+    assert mk.analiz_listesi([]) == []
+    a = mk.analiz_listesi([{"tur": "kg"}])
+    assert [(x["anahtar"], x["durum"]) for x in a] == [("form", "yakinda"), ("gol", "hazir"), ("korner", "yakinda")]
+    assert a[1]["kutular"] == [{"tur": "kg"}]
 
 
 def test_kaynaklar_onbellekli_ayni_mac_icin_ikinci_istekte_yeniden_sorulmaz(monkeypatch):
@@ -326,7 +358,7 @@ def test_uc_baslik_alani_doner_sira_puan(monkeypatch):
     monkeypatch.setattr(mr, "lig_puan_durumu_al", lambda lig_id: PUAN)
     j = client.get("/api/maclar/42/oda").json()
     assert j["baslik"]["ev"]["metin"] == "1. sıra · 35 puan" and j["baslik"]["dep"]["metin"] == "9. sıra · 20 puan"
-    assert [k["tur"] for k in j["kutular"]][:2] == ["gorus", "beklenen_gol"]
+    assert j["gorus"]["tur"] == "gorus" and [k["tur"] for k in analiz(j, "gol")["kutular"]][0] == "beklenen_gol"
 
 
 def test_puan_durumu_hata_verirse_baslik_none_kutular_yine_gelir(monkeypatch):
@@ -337,7 +369,7 @@ def test_puan_durumu_hata_verirse_baslik_none_kutular_yine_gelir(monkeypatch):
 
     monkeypatch.setattr(mr, "lig_puan_durumu_al", patla)
     j = client.get("/api/maclar/42/oda").json()
-    assert j["baslik"] is None and [k["tur"] for k in j["kutular"]][0] == "gorus"
+    assert j["baslik"] is None and j["gorus"]["tur"] == "gorus" and analiz(j, "gol")["kutular"]
 
 
 def test_lig_tabloli_degilse_baslik_none(monkeypatch):

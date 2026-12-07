@@ -180,3 +180,15 @@ def mac_basligi(puan_durumu: list[dict], ev_id: int, dep_id: int) -> dict | None
 
     ev, dep = satir(ev_id), satir(dep_id)
     return {"ev": ev, "dep": dep} if ev and dep else None
+
+
+def analiz_listesi(gol_kutulari_listesi: list[dict]) -> list[dict]:
+    """Maç Odası'ndaki analiz girişleri (form, gol, korner sırasıyla); her biri kendi kutularını taşır ve ayrı sayfada açılır.
+    Gol analizi verisi yoksa (lig tablosu olmayan lig) liste boştur. Form ve korner henüz hazır değil: `durum: "yakinda"`, kutular boş (içerikleri tanımlanınca üretici eklenir, uç değişmez)."""
+    if not gol_kutulari_listesi:
+        return []
+    return [
+        {"anahtar": "form", "baslik": "Form analizi", "durum": "yakinda", "kutular": []},
+        {"anahtar": "gol", "baslik": "Gol analizi", "durum": "hazir", "kutular": gol_kutulari_listesi},
+        {"anahtar": "korner", "baslik": "Korner analizi", "durum": "yakinda", "kutular": []},
+    ]
