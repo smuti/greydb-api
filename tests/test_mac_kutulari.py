@@ -248,6 +248,7 @@ def test_gorus_ayri_alan_analizler_form_gol_korner_sirasiyla(monkeypatch):
     assert [(a["anahtar"], a["baslik"], a["durum"]) for a in j["analizler"]] == [
         ("form", "Form analizi", "yakinda"), ("gol", "Gol analizi", "hazir"), ("korner", "Korner analizi", "yakinda"),
     ]
+    assert [a["kisa"] for a in j["analizler"]] == ["Form", "Gol", "Korner"]                    # sekme çubuğunda kısa ad
     assert c["tablo"] == [71]
 
 
