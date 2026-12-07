@@ -9,20 +9,21 @@ from app.services import mac_kutulari as mk
 client = TestClient(app)
 
 
-def takim(kimlik, ad, oynanan, atilan, yenilen, g0, g1, g2, g3, g4p, ic=(0, 0, 0), dis=(0, 0, 0)):
+def takim(kimlik, ad, oynanan, atilan, yenilen, g0, g1, g2, g3, g4p, ic=(0, 0, 0), dis=(0, 0, 0), kg=(0, 0, 0)):
     """g0..g4p: takımın maçlarında toplam 0/1/2/3/4+ gol olan maç sayısı."""
     assert g0 + g1 + g2 + g3 + g4p == oynanan
     return {
         "takim_id": kimlik, "takim": ad, "oynanan": oynanan, "atilan": atilan, "yenilen": yenilen,
         "ust05": oynanan - g0, "ust15": g2 + g3 + g4p, "ust25": g3 + g4p, "ust35": g4p,
         "ic_oynanan": ic[0], "ic_atilan": ic[1], "ic_yenilen": ic[2], "dis_oynanan": dis[0], "dis_atilan": dis[1], "dis_yenilen": dis[2],
+        "kg_var": kg[0], "ic_kg_var": kg[1], "dis_kg_var": kg[2],
     }
 
 
 TABLO = [
-    takim(1, "A", 10, 25, 8, 1, 2, 3, 2, 2, ic=(5, 14, 3), dis=(5, 11, 5)),     # atma 2.5/maç, yeme 0.8/maç
+    takim(1, "A", 10, 25, 8, 1, 2, 3, 2, 2, ic=(5, 14, 3), dis=(5, 11, 5), kg=(5, 3, 2)),     # atma 2.5/maç, yeme 0.8/maç
     takim(2, "B", 10, 30, 12, 0, 1, 3, 3, 3, ic=(5, 16, 5), dis=(5, 14, 7)),    # atma 3.0, yeme 1.2
-    takim(3, "C", 10, 15, 20, 2, 3, 2, 2, 1, ic=(5, 9, 10), dis=(5, 6, 10)),    # atma 1.5, yeme 2.0
+    takim(3, "C", 10, 15, 20, 2, 3, 2, 2, 1, ic=(5, 9, 10), dis=(5, 6, 10), kg=(4, 1, 3)),    # atma 1.5, yeme 2.0
     takim(4, "D", 10, 20, 8, 1, 3, 3, 2, 1, ic=(5, 12, 4), dis=(5, 8, 4)),      # atma 2.0, yeme 0.8 (A ile eşit)
 ]
 
@@ -90,11 +91,46 @@ def test_veri_yetersizse_bos_liste_takim_tabloda_yok_ust05_yok_oynamayan():
     assert mk.gol_kutulari([{**t, "oynanan": 0} for t in TABLO], 1, 3, "2,73", "L") == []
 
 
-def test_gorus_kutusu_beklenen_gol_sayisi_gol_kutusuna_tasinir_diger_sayilar_kalir():
-    okuma = {"baslik": "B", "isaretler": [], "dikkat": [], "sonuc_dagilimi": [], "sayilar": [{"etiket": "Beklenen gol", "deger": "2,73"}, {"etiket": "Karşılıklı gol", "deger": "%56"}], "kisaca": [], "veri_saati": None, "dipnot": "D"}
-    k, beklenen = mk.gorus_kutusu(okuma)
-    assert k["tur"] == "gorus" and k["sayilar"] == [{"etiket": "Karşılıklı gol", "deger": "%56"}] and beklenen == "2,73"
-    assert mk.gorus_kutusu(None) == (None, None)
+def test_gorus_kutusu_beklenen_gol_ve_karsilikli_gol_sayilari_kendi_kutularina_tasinir_diger_sayilar_kalir():
+    okuma = {"baslik": "B", "isaretler": [], "dikkat": [], "sonuc_dagilimi": [], "veri_saati": None, "dipnot": "D", "kisaca": [],
+             "sayilar": [{"etiket": "Beklenen gol", "deger": "2,73"}, {"etiket": "Karşılıklı gol", "deger": "%56"}, {"etiket": "2,5 üst", "deger": "%51"}]}
+    k, tasinan = mk.gorus_kutusu(okuma)
+    assert k["tur"] == "gorus" and k["sayilar"] == [{"etiket": "2,5 üst", "deger": "%51"}]
+    assert tasinan == {"Beklenen gol": "2,73", "Karşılıklı gol": "%56"}
+    assert mk.gorus_kutusu(None) == (None, {})
+
+
+def kg(beklenen="%56", ev=1, dep=3, tablo=TABLO):
+    return mk.kg_kutusu(tablo, ev, dep, beklenen, "Süper Lig")
+
+
+def test_kg_kutusu_baslik_beklenen_yuzde_ve_lig():
+    k = kg()
+    assert (k["tur"], k["baslik"], k["beklenen"], k["lig_ad"]) == ("kg", "Karşılıklı gol", "%56", "Süper Lig")
+
+
+def test_kg_takim_satirlari_bu_sezon_adet_ve_mac_ev_icin_evinde_deplasman_icin_deplasmanda():
+    ev, dep = kg()["takimlar"]
+    assert (ev["id"], ev["ad"]) == (1, "A")
+    assert ev["sezon"] == {"baslik": "Bu sezon KG var", "adet": 5, "mac": 10, "metin": "5/10", "yuzde": 50}
+    assert ev["saha"] == {"baslik": "Evinde", "adet": 3, "mac": 5, "metin": "3/5", "yuzde": 60}
+    assert (dep["ad"], dep["sezon"]["metin"], dep["saha"]["baslik"], dep["saha"]["metin"]) == ("C", "4/10", "Deplasmanda", "3/5")
+
+
+def test_kg_beklenen_yoksa_beklenen_bos_kutu_yine_gelir():
+    assert kg(beklenen=None)["beklenen"] is None
+
+
+def test_kg_saha_maci_yoksa_saha_satiri_none():
+    t = [{**x, "ic_oynanan": 0} for x in TABLO]
+    assert kg(tablo=t)["takimlar"][0]["saha"] is None
+
+
+def test_kg_veri_yetersizse_none():
+    assert mk.kg_kutusu(TABLO, 1, 99, "%56", "L") is None
+    assert mk.kg_kutusu([], 1, 3, "%56", "L") is None
+    eski = [{k: v for k, v in t.items() if k != "kg_var"} for t in TABLO]
+    assert mk.kg_kutusu(eski, 1, 3, "%56", "L") is None
 
 
 # ---- uç ----
@@ -105,7 +141,7 @@ def onbellegi_temizle():
     mr._onbellek.clear()
 
 
-OKUMA = {"baslik": "B", "isaretler": ["i"], "dikkat": [], "sonuc_dagilimi": [{"etiket": "A", "yuzde": 40}], "sayilar": [{"etiket": "Beklenen gol", "deger": "2,73"}], "kisaca": [], "veri_saati": None, "dipnot": "D"}
+OKUMA = {"baslik": "B", "isaretler": ["i"], "dikkat": [], "sonuc_dagilimi": [{"etiket": "A", "yuzde": 40}], "sayilar": [{"etiket": "Beklenen gol", "deger": "2,73"}, {"etiket": "Karşılıklı gol", "deger": "%56"}], "kisaca": [], "veri_saati": None, "dipnot": "D"}
 MAC = {"home_team_id": 1, "away_team_id": 3, "league_id": 71, "league": "Süper Lig", "parent_league_id": 71}
 
 
@@ -139,15 +175,16 @@ def kur(monkeypatch, okuma=OKUMA, mac=MAC, tablo=TABLO, okuma_hata=False, mac_ha
 def test_uc_kutulari_sirayla_doner_gorus_sonra_gol(monkeypatch):
     c = kur(monkeypatch)
     j = client.get("/api/maclar/42/oda").json()
-    assert j["mac_id"] == 42 and [k["tur"] for k in j["kutular"]] == ["gorus", "beklenen_gol", "takim_gol", "takim_gol"]
-    assert j["kutular"][1]["beklenen"] == "2,73" and [k["ad"] for k in j["kutular"][2:]] == ["A", "C"]
+    assert j["mac_id"] == 42 and [k["tur"] for k in j["kutular"]] == ["gorus", "beklenen_gol", "takim_gol", "takim_gol", "kg"]
+    assert j["kutular"][1]["beklenen"] == "2,73" and [k["ad"] for k in j["kutular"][2:4]] == ["A", "C"]
+    assert j["kutular"][4]["beklenen"] == "%56" and [t["sezon"]["metin"] for t in j["kutular"][4]["takimlar"]] == ["5/10", "4/10"]
     assert c["tablo"] == [71]
 
 
 def test_gorus_yoksa_yalniz_gol_kutusu_beklenen_bos(monkeypatch):
     kur(monkeypatch, okuma_hata=True)
     j = client.get("/api/maclar/42/oda").json()
-    assert [k["tur"] for k in j["kutular"]] == ["takim_gol", "takim_gol"]       # beklenen gol sayısı yok: o kutu çıkmaz
+    assert [k["tur"] for k in j["kutular"]] == ["takim_gol", "takim_gol", "kg"] and j["kutular"][2]["beklenen"] is None
 
 
 def test_lig_tablosu_yoksa_ya_da_lig_tabloli_degilse_gol_kutulari_yok_gorus_var(monkeypatch):

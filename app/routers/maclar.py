@@ -147,17 +147,22 @@ def mac_odasi(mac_id: int):
     if mac_id < 1:
         raise HTTPException(status_code=422, detail="Geçersiz maç")
     try:
-        gorus, beklenen = mk.gorus_kutusu(okuma_modeli_al(mac_id))
+        gorus, tasinan = mk.gorus_kutusu(okuma_modeli_al(mac_id))
     except Exception as e:
         print(f"maclar/oda: görüş alınamadı ({mac_id}): {e}")
-        gorus, beklenen = None, None
+        gorus, tasinan = None, {}
     kutular = [gorus] if gorus else []
 
     try:
         mac = mac_bilgisi_al(mac_id)
         lig_id = next((i for i in (mac.get("league_id"), mac.get("parent_league_id")) if i in TABLOLU_LIGLER), None)
         if lig_id is not None:
-            kutular.extend(mk.gol_kutulari(lig_takimlari_al(lig_id), mac["home_team_id"], mac["away_team_id"], beklenen, mac.get("league")))
+            tablo = lig_takimlari_al(lig_id)
+            ev_id, dep_id, lig_ad = mac["home_team_id"], mac["away_team_id"], mac.get("league")
+            kutular.extend(mk.gol_kutulari(tablo, ev_id, dep_id, tasinan.get("Beklenen gol"), lig_ad))
+            kg = mk.kg_kutusu(tablo, ev_id, dep_id, tasinan.get("Karşılıklı gol"), lig_ad)
+            if kg:
+                kutular.append(kg)
     except Exception as e:
         print(f"maclar/oda: gol kutusu alınamadı ({mac_id}): {e}")
     return {"mac_id": mac_id, "kutular": kutular}
