@@ -161,3 +161,17 @@ def kg_kutusu(tablo: list[dict], ev_id: int, dep_id: int, beklenen: str | None, 
         }
 
     return {"tur": "kg", "baslik": "Karşılıklı gol", "beklenen": beklenen, "lig_ad": lig_ad, "takimlar": [takim(ev, True), takim(dep, False)]}
+
+
+def mac_basligi(puan_durumu: list[dict], ev_id: int, dep_id: int) -> dict | None:
+    """Maç başlığındaki takım altı satırı: ligdeki sıra ve puan ("3. sıra · 24 puan"). Takım puan durumunda yoksa ya da `sira` yoksa None."""
+    by = {t.get("takim_id"): t for t in puan_durumu or []}
+
+    def satir(kimlik: int) -> dict | None:
+        t = by.get(kimlik)
+        if not t or t.get("sira") is None or t.get("puan") is None:
+            return None
+        return {"id": kimlik, "sira": t["sira"], "puan": t["puan"], "metin": f"{t['sira']}. sıra · {t['puan']} puan"}
+
+    ev, dep = satir(ev_id), satir(dep_id)
+    return {"ev": ev, "dep": dep} if ev and dep else None
