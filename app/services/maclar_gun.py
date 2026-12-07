@@ -8,7 +8,7 @@ import re
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-from app.services.maclar_adlari import ULKE_ADLARI, ULKE_TAKIM_ADLARI
+from app.services.maclar_adlari import ULKE_ADLARI, ULKE_BAYRAKLARI, ULKE_TAKIM_ADLARI
 from app.services.tracked_leagues_seed import SEED
 
 TSI = ZoneInfo("Europe/Istanbul")
@@ -166,6 +166,19 @@ def ulke_adi(kod) -> str | None:
     return ULKE_ADLARI.get(k, k)
 
 
+def bayrak_yolu(kod) -> str | None:
+    """Ülke bayrağının site yolu ("/flags/tr.png"); uluslararası ve bilinmeyen kodlarda None."""
+    if not kod:
+        return None
+    iso = ULKE_BAYRAKLARI.get(_ulke_kodu(kod).upper())
+    return f"/flags/{iso}.png" if iso else None
+
+
+def lig_logo_yolu(logo_id) -> str | None:
+    """Lig logosunun site yolu ("/league-logos/71.png"); lig kimliği yoksa None."""
+    return f"/league-logos/{logo_id}.png" if isinstance(logo_id, int) and logo_id > 0 else None
+
+
 # ---- Tarih (her şey Türkiye saatiyle) ----
 _TARIH = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
@@ -245,6 +258,7 @@ def _grup_cikti(g: dict, analiz: set) -> dict:
     return {
         "anahtar": g["anahtar"], "ad": g["ad"] if g["takipli"] else lig_adi_tr(g["ad"]), "ulke_kodu": g["ulke"], "ulke_ad": ulke_adi(g["ulke"]),
         "oncelik": g["oncelik"], "logo_id": g["logo_id"], "takipli": g["takipli"],
+        "bayrak": bayrak_yolu(g["ulke"]), "logo": lig_logo_yolu(g["logo_id"]),     # site yolları: istemci kendi site adresiyle birleştirir
         "maclar": [_mac_cikti(m, analiz, ad_cevir, g["takipli"]) for m in g["maclar"]],
     }
 
