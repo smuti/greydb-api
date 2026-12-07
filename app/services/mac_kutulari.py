@@ -4,6 +4,7 @@ Yeni kutu = buraya yeni bir üretici + uçta listeye ekleme; yeni uç AÇILMAZ. 
 Kutu türleri:
   gorus: Skorjin görüşü + sonuç dağılımı (okuma modeli, "Beklenen gol" sayısı hariç; o gol kutusunda)
   beklenen_gol: yalnızca beklenen gol sayısı
+  kg:           Karşılıklı gol: beklenen KG % (Skorjin), her takımın bu sezon KG olan maç sayısı (x/y), evinde/deplasmanda
   takim_gol:    bir takımın kutusu (ev sahibi, deplasman): ligde ve evinde/deplasmanda gol atma/yeme sırası, maç başı ortalama ve toplam gol dağılımı
 """
 from typing import Any
@@ -11,13 +12,16 @@ from typing import Any
 ETIKETLER = ["0 gol", "1 gol", "2 gol", "3 gol", "3'ten fazla"]
 
 
-def gorus_kutusu(okuma: dict | None) -> tuple[dict | None, str | None]:
-    """(görüş kutusu, "Beklenen gol" değeri). Okuma yoksa (None, None). Beklenen gol sayısı gol kutusuna taşınır."""
+TASINAN = ("Beklenen gol", "Karşılıklı gol")      # görüşte değil, kendi kutularında gösterilen sayılar
+
+
+def gorus_kutusu(okuma: dict | None) -> tuple[dict | None, dict]:
+    """(görüş kutusu, kendi kutusuna taşınan sayılar {etiket: değer}). Okuma yoksa (None, {})."""
     if not okuma:
-        return None, None
-    beklenen = next((s["deger"] for s in okuma.get("sayilar", []) if s.get("etiket") == "Beklenen gol"), None)
-    kutu = {**okuma, "tur": "gorus", "sayilar": [s for s in okuma.get("sayilar", []) if s.get("etiket") != "Beklenen gol"]}
-    return kutu, beklenen
+        return None, {}
+    tasinan = {s["etiket"]: s["deger"] for s in okuma.get("sayilar", []) if s.get("etiket") in TASINAN}
+    kutu = {**okuma, "tur": "gorus", "sayilar": [s for s in okuma.get("sayilar", []) if s.get("etiket") not in TASINAN]}
+    return kutu, tasinan
 
 
 def _yarisma_sirasi(deger: float, tum: list[float], kucuk_iyi: bool) -> int:
@@ -86,3 +90,26 @@ def gol_kutulari(tablo: list[dict], ev_id: int, dep_id: int, beklenen: str | Non
         return []
     kutular = [{"tur": "beklenen_gol", "baslik": "Beklenen gol", "beklenen": beklenen, "lig_ad": lig_ad}] if beklenen else []
     return [*kutular, _takim_kutusu(tablo, ev, True, lig_ad), _takim_kutusu(tablo, dep, False, lig_ad)]
+
+
+def _kg_blogu(baslik: str, adet: int, mac: int) -> dict:
+    return {"baslik": baslik, "adet": adet, "mac": mac, "metin": f"{adet}/{mac}", "yuzde": round(adet / mac * 100) if mac else 0}
+
+
+def kg_kutusu(tablo: list[dict], ev_id: int, dep_id: int, beklenen: str | None, lig_ad: str | None) -> dict | None:
+    """Karşılıklı gol kutusu: beklenen KG yüzdesi (Skorjin) ve her takımın bu sezon KG olan maç sayısı (x/y), ev sahibi evinde, deplasman deplasmanda.
+    Takım tabloda yoksa, hiç maç oynamadıysa ya da tabloda `kg_var` yoksa None."""
+    by: dict[Any, dict] = {t["takim_id"]: t for t in tablo}
+    ev, dep = by.get(ev_id), by.get(dep_id)
+    if not ev or not dep or ev.get("oynanan", 0) <= 0 or dep.get("oynanan", 0) <= 0 or "kg_var" not in ev or "kg_var" not in dep:
+        return None
+
+    def takim(t: dict, ev_mi: bool) -> dict:
+        on = "ic_" if ev_mi else "dis_"
+        saha_mac = t.get(f"{on}oynanan", 0)
+        return {
+            "id": t["takim_id"], "ad": t["takim"], "sezon": _kg_blogu("Bu sezon KG var", t["kg_var"], t["oynanan"]),
+            "saha": _kg_blogu("Evinde" if ev_mi else "Deplasmanda", t.get(f"{on}kg_var", 0), saha_mac) if saha_mac > 0 else None,
+        }
+
+    return {"tur": "kg", "baslik": "Karşılıklı gol", "beklenen": beklenen, "lig_ad": lig_ad, "takimlar": [takim(ev, True), takim(dep, False)]}
