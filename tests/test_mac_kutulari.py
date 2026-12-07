@@ -736,3 +736,108 @@ def test_form_maci_tarihi_skorjin_yedeginde_de_var_ve_bilinmiyorsa_bos():
     assert [m["tarih"] for m in tum] == ["29 Kas", "22 Kas", "15 Kas", "8 Kas", "1 Kas"]       # en yeni üstte
     bozuk = {**FORM_BLOKLAR, "form_strip": {**FORM_BLOKLAR["form_strip"], "teams": [{**t, "matches": [{**m, "date": None} for m in (t.get("matches") or [])]} for t in FORM_BLOKLAR["form_strip"]["teams"]]}}
     assert form(bozuk)[0]["maclar"]["kapsamlar"][0]["maclar"][0]["tarih"] is None
+
+
+# ---- korner analizi ----
+def kt(kimlik, ad, tum, ic, dis, alinan_ara, verilen_ara, toplam_ara, ust=(0, 0, 0)):
+    """tum/ic/dis: (mac, alinan toplam, verilen toplam); *_ara: {tum, ic, dis: 5 aralık}; ust: (tum, ic, dis) üst 9,5 maç sayısı."""
+    f = lambda k: {"mac": k[0], "alinan": k[1], "verilen": k[2]}
+    return {
+        "takim_id": kimlik, "takim": ad, "oynanan": tum[0],
+        "korner_ozet": {"tum": f(tum), "ic": f(ic), "dis": f(dis)},
+        "korner_dagilimi": {"alinan": alinan_ara, "verilen": verilen_ara, "toplam": toplam_ara},
+        "korner_ust95_kapsam": {"tum": {"ust": ust[0], "mac": tum[0]}, "ic": {"ust": ust[1], "mac": ic[0]}, "dis": {"ust": ust[2], "mac": dis[0]}},
+    }
+
+
+ARA = lambda a, b, c: {"tum": a, "ic": b, "dis": c}
+TABLO_K = [
+    kt(1, "A", (10, 70, 40), (5, 40, 18), (5, 30, 22), ARA([0, 2, 3, 3, 2], [3, 4, 3, 0, 0], [1, 3, 3, 2, 1]), ARA([0, 1, 2, 2, 0], [1, 2, 2, 0, 0], [0, 2, 2, 1, 0]), ARA([1, 3, 4, 2, 0], [0, 2, 2, 1, 0], [1, 1, 2, 1, 0]), (6, 4, 2)),
+    kt(2, "B", (10, 60, 50), (5, 35, 20), (5, 25, 30), ARA([1, 3, 3, 2, 1], [0, 2, 2, 1, 0], [1, 1, 1, 1, 1]), ARA([0, 2, 3, 3, 2], [0, 1, 2, 1, 1], [0, 1, 1, 2, 1]), ARA([2, 3, 3, 1, 1], [1, 1, 2, 0, 1], [1, 2, 1, 1, 0]), (4, 2, 2)),
+    kt(3, "C", (10, 55, 65), (5, 30, 28), (5, 25, 37), ARA([2, 3, 2, 3, 0], [1, 2, 1, 1, 0], [1, 1, 1, 2, 0]), ARA([0, 1, 3, 3, 3], [0, 1, 2, 1, 1], [0, 0, 1, 2, 2]), ARA([0, 2, 3, 3, 2], [0, 1, 2, 1, 1], [0, 1, 1, 2, 1]), (8, 4, 4)),
+    kt(4, "D", (10, 50, 45), (5, 30, 20), (5, 20, 25), ARA([2, 3, 3, 2, 0], [1, 2, 1, 1, 0], [1, 1, 2, 1, 0]), ARA([1, 3, 3, 3, 0], [1, 2, 1, 1, 0], [0, 1, 2, 2, 0]), ARA([1, 2, 4, 2, 1], [0, 1, 3, 1, 0], [1, 1, 1, 1, 1]), (5, 3, 2)),
+]
+
+
+def korner(beklenen="9,3", ev=1, dep=3, tablo=TABLO_K, **kw):
+    return mk.korner_kutulari(tablo, ev, dep, beklenen, "Süper Lig", **kw)
+
+
+def test_korner_kutulari_sirasi_beklenen_iki_takim_ve_ust():
+    k = korner()
+    assert [(x["tur"], x.get("ad")) for x in k] == [("beklenen_korner", None), ("takim_korner", "A"), ("takim_korner", "C"), ("korner_ust", None)]
+    assert (k[0]["baslik"], k[0]["beklenen"]) == ("Beklenen korner", "9,3")
+
+
+def test_korner_beklenen_yoksa_o_kutu_yok_ust_kutusu_yine_var():
+    assert [x["tur"] for x in korner(beklenen=None)] == ["takim_korner", "takim_korner", "korner_ust"]
+
+
+def test_korner_alma_ve_verme_siralari_ve_cumleleri():
+    a = by_ad(korner(), "A")
+    assert a["atma"]["baslik"] == "Korner almada" and a["yeme"]["baslik"] == "Korner vermede"
+    assert a["atma"]["metin"] == "Bu sezon ligde 1., evinde 1." and a["atma"]["ort"] == "Maç başı ortalama korner 7,0"       # alınan: A 70/10=7.0 en çok; ev: 40/5 = 8.0 en çok
+    assert a["yeme"]["ort"] == "Maç başı verilen korner 4,0" and a["yeme"]["metin"].startswith("Bu sezon ligde 1.")           # verilen: A 40/10 = 4.0 en az
+    assert "en çok korner alan" in a["atma"]["aciklama"] and "en az korner veren" in a["yeme"]["aciklama"]
+    c = by_ad(korner(), "C")
+    assert c["atma"]["metin"] == "Bu sezon ligde 3., deplasmanda 2." and c["yeme"]["metin"].startswith("Bu sezon ligde 4.")   # dış sahada C ve B 5,0 eşit: ikisi de 2.; C verilen 6,5 en çok yiyen: 4.
+
+
+def test_korner_turnuvada_cumlesi():
+    a = by_ad(korner(turnuva=True), "A")
+    assert a["atma"]["metin"].startswith("Bu sezon turnuvada 1.") and "turnuvada en çok korner alan" in a["atma"]["aciklama"]
+
+
+def test_korner_uc_dagilim_tablosu_aldigi_verdigi_toplam_tum_ev_dep_yuzdeli():
+    t = by_ad(korner(), "A")["dagilim_tablolari"]
+    assert [(x["tur"], x["baslik"]) for x in t] == [("alinan", "Aldığı korner"), ("verilen", "Verdiği korner"), ("toplam", "A maçlarında toplam korner")]
+    tum = t[0]["kapsamlar"][0]
+    assert (tum["kapsam"], tum["baslik"], tum["mac"]) == ("tum", "Bu sezon toplam 10 maçta", 10)
+    assert [(d["etiket"], d["adet"], d["yuzde"]) for d in tum["dagilim"]] == [("3 ve altı", 0, 0), ("4-5", 2, 20), ("6-7", 3, 30), ("8-9", 3, 30), ("10 ve üstü", 2, 20)]
+    assert [k["kapsam"] for k in t[0]["kapsamlar"]] == ["tum", "ic", "dis"] and t[0]["kapsamlar"][1]["baslik"] == "Bu sezon evinde toplam 5 maçta"
+    assert [d["etiket"] for d in t[2]["kapsamlar"][0]["dagilim"]] == ["7 ve altı", "8-9", "10-11", "12-13", "14 ve üstü"]
+
+
+def test_korner_ust_kutusu_x_y_sezon_ve_kendi_sahasi():
+    k = korner()[-1]
+    assert (k["tur"], k["baslik"]) == ("korner_ust", "9,5 üst korner")
+    ev, dep = k["takimlar"]
+    assert ev["sezon"] == {"baslik": "Bu sezon 9,5 üst", "adet": 6, "mac": 10, "metin": "6/10", "yuzde": 60}
+    assert ev["saha"] == {"baslik": "Evinde", "adet": 4, "mac": 5, "metin": "4/5", "yuzde": 80}
+    assert dep["saha"]["baslik"] == "Deplasmanda" and dep["saha"]["metin"] == "4/5"
+
+
+def test_korner_verisi_yetersizse_bos_liste():
+    assert mk.korner_kutulari([], 1, 3, "9,3", "L") == []
+    assert mk.korner_kutulari(TABLO_K, 1, 99, "9,3", "L") == []
+    az = [{**t, "korner_ozet": {**t["korner_ozet"], "tum": {**t["korner_ozet"]["tum"], "mac": 2}}} if t["takim_id"] == 1 else t for t in TABLO_K]
+    assert mk.korner_kutulari(az, 1, 3, "9,3", "L") == []                                          # bir takımın en az 3 korner verili maçı olmalı
+    eski = [{k: v for k, v in t.items() if k != "korner_ozet"} for t in TABLO_K]
+    assert mk.korner_kutulari(eski, 1, 3, "9,3", "L") == []
+
+
+def test_analiz_listesi_korner_hazir_ve_kisa_ad():
+    a = mk.analiz_listesi([{"tur": "kg"}], [{"tur": "takim_form"}], [{"tur": "korner_ust"}])
+    kor = next(x for x in a if x["anahtar"] == "korner")
+    assert (kor["durum"], kor["kisa"], kor["kutular"]) == ("hazir", "Korner", [{"tur": "korner_ust"}])
+    yok = next(x for x in mk.analiz_listesi([{"tur": "kg"}], [{"tur": "takim_form"}], []) if x["anahtar"] == "korner")
+    assert yok["durum"] == "yakinda"
+
+
+def test_uc_korner_analizi_hazir_beklenen_korner_skorjinden_ve_gol_tablosu_korner_yoksa_yakinda(monkeypatch):
+    c = kur(monkeypatch, tablo=TABLO_K, okuma={**OKUMA, "sayilar": [{"etiket": "Beklenen gol", "deger": "2,73"}, {"etiket": "Beklenen korner", "deger": "9,3"}]})
+    j = client.get("/api/maclar/42/oda").json()
+    k = analiz(j, "korner")
+    assert (k["durum"], k["kisa"]) == ("hazir", "Korner") and [x["tur"] for x in k["kutular"]] == ["beklenen_korner", "takim_korner", "takim_korner", "korner_ust"]
+    assert k["kutular"][0]["beklenen"] == "9,3" and [x["ad"] for x in k["kutular"][1:3]] == ["A", "C"]
+    assert c["tablo"] == [71]                                                          # gol ve korner aynı tabloyu kullanır: ek istek yok
+    mr._onbellek.clear()
+    kur(monkeypatch)                                                                   # korner sayaçları olmayan tablo
+    assert analiz(client.get("/api/maclar/42/oda").json(), "korner")["durum"] == "yakinda"
+
+
+def test_korner_beklenen_sayisi_gorus_kutusundan_cikarilir_gol_ve_kg_gibi():
+    okuma = {"baslik": "B", "isaretler": [], "dikkat": [], "sonuc_dagilimi": [], "kisaca": [], "veri_saati": None, "dipnot": "D", "en_olasi_skorlar": [],
+             "sayilar": [{"etiket": "Beklenen korner", "deger": "9,3"}, {"etiket": "2,5 üst", "deger": "%51"}]}
+    k, tasinan = mk.gorus_kutusu(okuma)
+    assert tasinan == {"Beklenen korner": "9,3"} and "sayilar" not in k
