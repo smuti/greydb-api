@@ -99,10 +99,10 @@ def _kapsam_dagilimlari(t: dict, sayilar: dict | None) -> list[dict]:
 
 
 def _dagilim_tablolari(t: dict) -> list[dict]:
-    """Takım kutusundaki üç dağılım tablosu: attığı gol, yediği gol (lig tablosunda `gol_dagilimi` varsa) ve maçlarda toplam gol (iki takım)."""
+    """Takım kutusundaki üç dağılım tablosu: attığı gol, yediği gol (lig tablosunda `gol_dagilimi` varsa) ve takımın maçlarındaki toplam gol (iki takımın golleri toplamı; başlıkta takım adı, ek yok)."""
     gd = t.get("gol_dagilimi") or {}
     tablolar = [("atilan", "Attığı gol", _kapsam_dagilimlari(t, gd.get("atilan"))), ("yenilen", "Yediği gol", _kapsam_dagilimlari(t, gd.get("yenilen"))),
-                ("toplam", "Maçlarda toplam gol (iki takım)", _dagilim_kapsamlari(t))]
+                ("toplam", f"{t['takim']} maçlarında toplam gol", _dagilim_kapsamlari(t))]
     return [{"tur": tur, "baslik": baslik, "kapsamlar": k} for tur, baslik, k in tablolar if k]
 
 
