@@ -121,6 +121,7 @@ def hesapla(maclar: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
             t[f"{on}kg_var"] = sum(1 for x in liste if x["kg"])
             t[f"{on}atilan"] = sum(x["atilan"] for x in liste)
             t[f"{on}yenilen"] = sum(x["yenilen"] for x in liste)
+            t[f"{on}ust05"] = sum(1 for x in liste if x["toplam"] > 0)         # en az 1 gol olan maç (0 gol = oynanan - ust05)
             for c in CIZGILER:
                 t[f"{on}ust{c}5"] = sum(1 for x in liste if x["toplam"] > c)
         for olcu in ("korner", "kart"):
