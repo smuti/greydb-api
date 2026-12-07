@@ -160,12 +160,14 @@ def test_yanit_biciminde_etiketler_ve_skorlar():
     ]
     y = mg.gun_yaniti("2026-12-07", "2026-12-07", ml, K, {2}, "tumu", False)
     by = {m["id"]: m for g in y["takip"] for m in g["maclar"]}
-    assert (by[1]["durum"], by[1]["etiket"], by[1]["ev"]["skor"], by[1]["skorjin"]) == ("yaklasan", "20:00", None, False)
-    assert (by[2]["durum"], by[2]["etiket"], by[2]["ev"]["skor"], by[2]["dep"]["skor"], by[2]["skorjin"]) == ("canli", "49'", 1, 0, True)
+    assert (by[1]["durum"], by[1]["etiket"], by[1]["ev"]["skor"], by[1]["skorjin"], by[1]["analiz"]) == ("yaklasan", "20:00", None, True, False)
+    assert (by[2]["durum"], by[2]["etiket"], by[2]["ev"]["skor"], by[2]["dep"]["skor"], by[2]["skorjin"], by[2]["analiz"]) == ("canli", "49'", 1, 0, True, True)
     assert by[3]["etiket"] == "D.A."
     assert (by[4]["durum"], by[4]["etiket"], by[4]["ev"]["skor"]) == ("biten", "MS", 2)
     assert (by[5]["durum"], by[5]["etiket"], by[5]["ev"]["skor"]) == ("iptal", "İptal", None)
     assert (by[6]["durum"], by[6]["etiket"]) == ("ertelendi", "Ertelendi")
+    # Skorjin düğmesi: takip ligi maçlarında çıkar; iptal ve ertelenenlerde çıkmaz
+    assert (by[5]["skorjin"], by[6]["skorjin"]) == (False, False)
     assert y["sayilar"] == {"tumu": 6, "canli": 2, "biten": 1, "yaklasan": 1}
 
 
@@ -174,11 +176,23 @@ def test_canli_dakika_yoksa_etiket_canli():
     assert y["takip"][0]["maclar"][0]["etiket"] == "CANLI"
 
 
-def test_sadece_skorjin_listeyi_ve_sayilari_analizli_maclara_indirir():
-    ml = [mac(71, "Super Lig", "TUR", id_=1), mac(71, "Super Lig", "TUR", id_=2, started=True), mac(47, "Premier League", "ENG", id_=3)]
-    y = mg.gun_yaniti("2026-12-07", "2026-12-07", ml, K, {2, 3}, "tumu", True)
-    assert [m["id"] for g in y["takip"] for m in g["maclar"]] == [2, 3]
-    assert y["sayilar"] == {"tumu": 2, "canli": 1, "biten": 0, "yaklasan": 1}
+def test_skorjin_isareti_takip_ligi_maclarinda_vardir_diger_liglerde_yoktur_analiz_isareti_ayridir():
+    ml = [mac(71, "Super Lig", "TUR", id_=1), mac(999, "Liga X", "XXX", id_=2)]
+    y = mg.gun_yaniti("2026-12-07", "2026-12-07", ml, K, {2}, "tumu", False)
+    assert y["takip"][0]["maclar"][0]["skorjin"] is True and y["takip"][0]["maclar"][0]["analiz"] is False
+    assert y["diger"][0]["maclar"][0]["skorjin"] is False and y["diger"][0]["maclar"][0]["analiz"] is True
+
+
+def test_sadece_skorjin_listeyi_ve_sayilari_takip_ligi_aktif_maclara_indirir():
+    ml = [
+        mac(71, "Super Lig", "TUR", id_=1), mac(71, "Super Lig", "TUR", id_=2, started=True), mac(47, "Premier League", "ENG", id_=3),
+        mac(71, "Super Lig", "TUR", id_=4, cancelled=True),            # iptal: Skorjin düğmesi yok
+        mac(999, "Liga X", "XXX", id_=5),                              # takip dışı lig
+    ]
+    y = mg.gun_yaniti("2026-12-07", "2026-12-07", ml, K, set(), "tumu", True)
+    assert sorted(m["id"] for g in y["takip"] for m in g["maclar"]) == [1, 2, 3]
+    assert y["diger"] == [] and y["diger_mac_sayisi"] == 0
+    assert y["sayilar"] == {"tumu": 3, "canli": 1, "biten": 0, "yaklasan": 2}
     assert all(m["skorjin"] for g in y["takip"] for m in g["maclar"])
 
 
