@@ -7,7 +7,9 @@ Kutu türleri:
   kg:           Karşılıklı gol: beklenen KG % (Skorjin), her takımın bu sezon KG olan maç sayısı (x/y), evinde/deplasmanda
   takim_gol:    bir takımın kutusu (ev sahibi, deplasman): ligde ve evinde/deplasmanda gol atma/yeme sırası, maç başı ortalama ve toplam gol dağılımı
 """
+from datetime import datetime, timezone
 from typing import Any
+from zoneinfo import ZoneInfo
 
 ETIKETLER = ["0 gol", "1 gol", "2 gol", "3 gol", "3'ten fazla"]
 
@@ -221,9 +223,25 @@ def _sonuc(gf: int, ga: int) -> str:
     return "G" if gf > ga else "B" if gf == ga else "M"
 
 
-def _mac_satiri(sonuc: str, taraf: str, ev: dict, dep: dict) -> dict:
-    """Bir form maçı ev-deplasman sırasıyla: iki takım (kimlik, ad, gol), takımın hangi tarafta oynadığı (`taraf`) ve sonucu (G/B/M)."""
-    return {"sonuc": sonuc, "taraf": taraf, "ev": ev, "dep": dep}
+_AYLAR = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"]
+
+
+def _tarih_metni(deger) -> str | None:
+    """Maç günü kısa Türkçe metin ("1 Ara"), İstanbul saatine göre (veritabanı saati UTC). Yoksa ya da çözülemezse None."""
+    if not deger:
+        return None
+    try:
+        s = str(deger).strip().replace("T", " ").replace("Z", "")
+        d = datetime.fromisoformat(s if " " in s else s + " 12:00:00")           # yalnız gün verildiyse öğlen: saat dilimi kaymaz
+        d = d.replace(tzinfo=timezone.utc).astimezone(ZoneInfo("Europe/Istanbul"))
+    except ValueError:
+        return None
+    return f"{d.day} {_AYLAR[d.month - 1]}"
+
+
+def _mac_satiri(sonuc: str, taraf: str, ev: dict, dep: dict, tarih=None) -> dict:
+    """Bir form maçı ev-deplasman sırasıyla: iki takım (kimlik, ad, gol), takımın hangi tarafta oynadığı (`taraf`), sonucu (G/B/M) ve maç günü (`tarih`: "1 Ara")."""
+    return {"sonuc": sonuc, "taraf": taraf, "ev": ev, "dep": dep, "tarih": _tarih_metni(tarih)}
 
 
 def _kapsam_sozlugu(kod: str, etiket: str, okunus: str, baslik: str, maclar: list[dict]) -> dict | None:
@@ -263,7 +281,7 @@ def _db_kapsamlari(satirlar: list[dict], takim_id: int, lig_ad: str | None = Non
             continue
         gf, ga = (r["ev_gol"], r["dep_gol"]) if ev_mi else (r["dep_gol"], r["ev_gol"])
         maclar.append(_mac_satiri(_sonuc(gf, ga), "ev" if ev_mi else "dep",
-                                  {"id": r["ev_id"], "ad": r["ev_ad"], "gol": r["ev_gol"]}, {"id": r["dep_id"], "ad": r["dep_ad"], "gol": r["dep_gol"]}))
+                                  {"id": r["ev_id"], "ad": r["ev_ad"], "gol": r["ev_gol"]}, {"id": r["dep_id"], "ad": r["dep_ad"], "gol": r["dep_gol"]}, r.get("tarih")))
     secimler = {"tum": maclar[:5], "ic": [m for m in maclar if m["taraf"] == "ev"][:5], "dis": [m for m in maclar if m["taraf"] == "dep"][:5]}
     return [k for k in (_kapsam_sozlugu(kod, *_kapsam_ver(kod, lig_ad), secimler[kod]) for kod in ("tum", "ic", "dis")) if k]
 
@@ -281,7 +299,7 @@ def _skorjin_kapsami(kod: str, ad: str, t: dict, lig_ad: str | None = None) -> d
             return None
         ev_mi = x.get("venue") != "A"
         takim, rakip = {"id": None, "ad": ad, "gol": gf}, {"id": None, "ad": x.get("opponent") or "", "gol": ga}
-        satirlar.append(_mac_satiri(r, "ev" if ev_mi else "dep", *((takim, rakip) if ev_mi else ({**rakip, "gol": ga}, {**takim, "gol": gf}))))
+        satirlar.append(_mac_satiri(r, "ev" if ev_mi else "dep", *((takim, rakip) if ev_mi else ({**rakip, "gol": ga}, {**takim, "gol": gf})), tarih=x.get("date")))
     return _kapsam_sozlugu(kod, *_kapsam_ver(kod, lig_ad), satirlar)
 
 
