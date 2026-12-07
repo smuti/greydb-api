@@ -141,9 +141,15 @@ def lig_takimlari_al(lig_id: int) -> list[dict]:
     return _onbellekli(("lig-tablosu", lig_id), LIG_OMRU_SN, lambda: lig_tablolari(lig_id, season=None)["takimlar"])
 
 
+def lig_puan_durumu_al(lig_id: int) -> list[dict]:
+    """Ligin puan durumu (takım başına sıra ve puan; kendi veritabanımızdaki bitmiş maçlardan). Hata fırlatır."""
+    from app.routers.standings import standings
+    return _onbellekli(("lig-puan", lig_id), LIG_OMRU_SN, lambda: standings(lig_id, season=None)["tablo"])
+
+
 @router.get("/maclar/{mac_id}/oda")
 def mac_odasi(mac_id: int):
-    """Maç Odası: ekranda sırayla çizilecek kutular listesi (tek uç; yeni kutu = mac_kutulari.py'ye yeni üretici). Veri olmayan kutu listeye girmez, hata dönmez."""
+    """Maç Odası: maç başlığı (takımların ligdeki sırası ve puanı) ve ekranda sırayla çizilecek kutular listesi (tek uç; yeni kutu = mac_kutulari.py'ye yeni üretici). Veri olmayan kutu listeye girmez, hata dönmez."""
     if mac_id < 1:
         raise HTTPException(status_code=422, detail="Geçersiz maç")
     try:
@@ -153,16 +159,26 @@ def mac_odasi(mac_id: int):
         gorus, tasinan = None, {}
     kutular = [gorus] if gorus else []
 
+    mac, lig_id = None, None
     try:
         mac = mac_bilgisi_al(mac_id)
         lig_id = next((i for i in (mac.get("league_id"), mac.get("parent_league_id")) if i in TABLOLU_LIGLER), None)
-        if lig_id is not None:
+    except Exception as e:
+        print(f"maclar/oda: maç bilgisi alınamadı ({mac_id}): {e}")
+
+    baslik = None
+    if mac is not None and lig_id is not None:
+        try:
+            baslik = mk.mac_basligi(lig_puan_durumu_al(lig_id), mac["home_team_id"], mac["away_team_id"])
+        except Exception as e:
+            print(f"maclar/oda: puan durumu alınamadı ({mac_id}): {e}")
+        try:
             tablo = lig_takimlari_al(lig_id)
             ev_id, dep_id, lig_ad = mac["home_team_id"], mac["away_team_id"], mac.get("league")
             kutular.extend(mk.gol_kutulari(tablo, ev_id, dep_id, tasinan.get("Beklenen gol"), lig_ad))
             kg = mk.kg_kutusu(tablo, ev_id, dep_id, tasinan.get("Karşılıklı gol"), lig_ad)
             if kg:
                 kutular.append(kg)
-    except Exception as e:
-        print(f"maclar/oda: gol kutusu alınamadı ({mac_id}): {e}")
-    return {"mac_id": mac_id, "kutular": kutular}
+        except Exception as e:
+            print(f"maclar/oda: gol kutusu alınamadı ({mac_id}): {e}")
+    return {"mac_id": mac_id, "baslik": baslik, "kutular": kutular}

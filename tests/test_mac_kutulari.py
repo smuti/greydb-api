@@ -225,6 +225,7 @@ def kur(monkeypatch, okuma=OKUMA, mac=MAC, tablo=TABLO, okuma_hata=False, mac_ha
     monkeypatch.setattr(mr, "okuma_modeli_al", sahte_okuma)
     monkeypatch.setattr(mr, "mac_bilgisi_al", sahte_mac)
     monkeypatch.setattr(mr, "lig_takimlari_al", sahte_tablo)
+    monkeypatch.setattr(mr, "lig_puan_durumu_al", lambda lig_id: [])        # varsayılan: puan durumu boş (veritabanına gidilmez)
     return cagri
 
 
@@ -259,7 +260,7 @@ def test_mac_bilgisi_yoksa_yalniz_gorus_kutusu(monkeypatch):
 
 def test_hicbir_kutu_yoksa_bos_liste_hata_degil(monkeypatch):
     kur(monkeypatch, okuma_hata=True, mac_hata=True)
-    assert client.get("/api/maclar/42/oda").json() == {"mac_id": 42, "kutular": []}
+    assert client.get("/api/maclar/42/oda").json() == {"mac_id": 42, "baslik": None, "kutular": []}
 
 
 def test_kaynaklar_onbellekli_ayni_mac_icin_ikinci_istekte_yeniden_sorulmaz(monkeypatch):
@@ -292,3 +293,46 @@ def test_lig_tablosu_dogrudan_cagrida_sezon_parametresi_none_gecilir_fastapi_que
     monkeypatch.setattr(st, "lig_tablolari", sahte)
     assert mr.lig_takimlari_al(71) == TABLO
     assert gelen["season"] is None
+
+
+# ---- maç başlığı: sıra ve puan ----
+PUAN = [
+    {"takim_id": 1, "takim": "A", "oynanan": 14, "puan": 35, "sira": 1},
+    {"takim_id": 3, "takim": "C", "oynanan": 14, "puan": 20, "sira": 9},
+]
+
+
+def test_mac_basligi_ev_ve_deplasman_sira_ve_puan_hazir_cumleyle():
+    b = mk.mac_basligi(PUAN, 1, 3)
+    assert b["ev"] == {"id": 1, "sira": 1, "puan": 35, "metin": "1. sıra · 35 puan"}
+    assert b["dep"] == {"id": 3, "sira": 9, "puan": 20, "metin": "9. sıra · 20 puan"}
+
+
+def test_mac_basligi_takim_tabloda_yoksa_none():
+    assert mk.mac_basligi(PUAN, 1, 99) is None
+    assert mk.mac_basligi([], 1, 3) is None
+    assert mk.mac_basligi([{"takim_id": 1, "puan": 3}, {"takim_id": 3, "puan": 1}], 1, 3) is None       # sira alanı yoksa
+
+
+def test_uc_baslik_alani_doner_sira_puan(monkeypatch):
+    kur(monkeypatch)
+    monkeypatch.setattr(mr, "lig_puan_durumu_al", lambda lig_id: PUAN)
+    j = client.get("/api/maclar/42/oda").json()
+    assert j["baslik"]["ev"]["metin"] == "1. sıra · 35 puan" and j["baslik"]["dep"]["metin"] == "9. sıra · 20 puan"
+    assert [k["tur"] for k in j["kutular"]][:2] == ["gorus", "beklenen_gol"]
+
+
+def test_puan_durumu_hata_verirse_baslik_none_kutular_yine_gelir(monkeypatch):
+    kur(monkeypatch)
+
+    def patla(lig_id):
+        raise RuntimeError("x")
+
+    monkeypatch.setattr(mr, "lig_puan_durumu_al", patla)
+    j = client.get("/api/maclar/42/oda").json()
+    assert j["baslik"] is None and [k["tur"] for k in j["kutular"]][0] == "gorus"
+
+
+def test_lig_tabloli_degilse_baslik_none(monkeypatch):
+    kur(monkeypatch, mac={**MAC, "league_id": 9999, "parent_league_id": 9999})
+    assert client.get("/api/maclar/42/oda").json()["baslik"] is None
