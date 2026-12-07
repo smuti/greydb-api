@@ -84,8 +84,8 @@ def test_dagilim_basligi_toplam_mac_ve_0_1_2_3_ve_3ten_fazla_varsayilan_tumu():
     a = by_ad(kutular(), "A")
     assert a["dagilim_baslik"] == "Bu sezon toplam 10 maçta"
     assert a["dagilim"] == [
-        {"etiket": "0 gol", "adet": 1}, {"etiket": "1 gol", "adet": 2}, {"etiket": "2 gol", "adet": 3},
-        {"etiket": "3 gol", "adet": 2}, {"etiket": "3'ten fazla", "adet": 2},
+        {"etiket": "0 gol", "adet": 1, "yuzde": 10}, {"etiket": "1 gol", "adet": 2, "yuzde": 20}, {"etiket": "2 gol", "adet": 3, "yuzde": 30},
+        {"etiket": "3 gol", "adet": 2, "yuzde": 20}, {"etiket": "3'ten fazla", "adet": 2, "yuzde": 20},
     ]
 
 
@@ -688,3 +688,23 @@ def test_lig_kimligi_yoksa_veritabani_sorgulanmaz_skorjin_yedegi_kullanilir(monk
     monkeypatch.setattr(mr, "skorjin_form", lambda mac_id: {"match_id": mac_id, "data_as_of": None, "bloklar": FORM_BLOKLAR})
     f = analiz(client.get("/api/maclar/42/oda").json(), "form")
     assert f["durum"] == "hazir" and f["kutular"][0]["maclar"]["kapsamlar"][0]["maclar"][0]["ev"]["id"] is None
+
+
+def test_form_ozeti_yapilandirilmis_uc_kutucuk_g_b_m_sifir_dahil():
+    k = form_db()[0]["maclar"]["kapsamlar"]
+    assert k[0]["sonuclar"] == [{"sonuc": "G", "ad": "galibiyet", "adet": 3}, {"sonuc": "B", "ad": "beraberlik", "adet": 1}, {"sonuc": "M", "ad": "mağlubiyet", "adet": 1}]
+    sifir = mk.form_kutulari(FORM_BLOKLAR, 1, 3, {1: [satir("2026-12-01", 1, 7, "Ev Takım", "Y7", 2, 0), satir("2026-11-24", 8, 1, "Y8", "Ev Takım", 0, 1)], 3: SATIRLAR_3})[0]
+    assert [(x["sonuc"], x["adet"]) for x in sifir["maclar"]["kapsamlar"][0]["sonuclar"]] == [("G", 2), ("B", 0), ("M", 0)]          # 0 olanlar da gelir
+    assert k[0]["ozet"] == "3 G · 1 B · 1 M"                                                                                     # düz metin de durur (erişilebilirlik)
+
+
+def test_form_skorjin_yedeginde_de_sonuclar_yapilandirilmis():
+    k = form()[0]["maclar"]["kapsamlar"][0]
+    assert [(x["sonuc"], x["adet"]) for x in k["sonuclar"]] == [("G", 3), ("B", 1), ("M", 1)]
+
+
+def test_gol_dagilimi_satirlarinda_yuzde_hazir_gelir_istemci_hesaplamaz():
+    d = by_ad(kutular(), "A")["dagilim_tablolari"][0]["kapsamlar"][0]
+    assert d["mac"] == 10 and [(x["adet"], x["yuzde"]) for x in d["dagilim"]] == [(2, 20), (3, 30), (3, 30), (1, 10), (1, 10)]
+    ic = by_ad(kutular(), "A")["dagilimlar"][1]
+    assert all("yuzde" in x for x in ic["dagilim"]) and all("yuzde" in x for x in by_ad(kutular(), "A")["dagilimlar"][0]["dagilim"])

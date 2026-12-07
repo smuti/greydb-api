@@ -64,12 +64,17 @@ def _sira_blogu(baslik: str, s: dict | None, ort_on_ek: str, saha_adi: str, acik
     return {"baslik": baslik, "metin": metin, "ort": f"{ort_on_ek} {_virgul(s['ort'])}" if "ort" in s else "", "aciklama": aciklama}
 
 
+def _dagilim_satirlari(adetler: list[int], toplam: int) -> list[dict]:
+    """0 / 1 / 2 / 3 / 3'ten fazla gol satırları: adet ve toplam maça göre yüzde (çubuk uzunluğu için hazır; istemci hesaplamaz)."""
+    return [{"etiket": e, "adet": a, "yuzde": round(a / toplam * 100) if toplam else 0} for e, a in zip(ETIKETLER, adetler)]
+
+
 def _dagilim(t: dict, on_ek: str) -> list[dict]:
     """Toplam gol dağılımı: 0, 1, 2, 3, 3'ten fazla gol olan maç sayıları. on_ek: '' (tüm maçlar), 'ic_' ya da 'dis_'."""
     mac = t.get(f"{on_ek}oynanan", 0)
     u05, u15, u25, u35 = (t[f"{on_ek}ust{c}"] for c in ("05", "15", "25", "35"))
     adetler = [mac - u05, u05 - u15, u15 - u25, u25 - u35, u35]
-    return [{"etiket": e, "adet": a} for e, a in zip(ETIKETLER, adetler)]
+    return _dagilim_satirlari(adetler, mac)
 
 
 # etiket: sekmedeki kısa yazı; okunus: ekran okuyucunun okuyacağı tam ad
@@ -98,7 +103,7 @@ def _kapsam_dagilimlari(t: dict, sayilar: dict | None) -> list[dict]:
         if n <= 0 or not adetler or len(adetler) != 5:
             continue
         sonuc.append({"kapsam": kod, "etiket": etiket, "okunus": okunus, "baslik": baslik.format(n=n), "mac": n,
-                      "dagilim": [{"etiket": e, "adet": a} for e, a in zip(ETIKETLER, adetler)]})
+                      "dagilim": _dagilim_satirlari(adetler, n)})
     return sonuc
 
 
@@ -230,6 +235,8 @@ def _kapsam_sozlugu(kod: str, etiket: str, okunus: str, baslik: str, maclar: lis
     return {
         "kapsam": kod, "etiket": etiket, "okunus": okunus, "baslik": baslik.format(n=len(maclar)), "maclar": maclar,
         "ortalama_puan": _sayi1(ort), "puan_metin": f"Maç başı ortalama puan {_sayi1(ort)}", "ozet": f"{g} G · {b} B · {m} M",
+        # istemci üç kutucuk çizer (3 G · 1 B · 1 M); 0 olanlar da gelir
+        "sonuclar": [{"sonuc": "G", "ad": "galibiyet", "adet": g}, {"sonuc": "B", "ad": "beraberlik", "adet": b}, {"sonuc": "M", "ad": "mağlubiyet", "adet": m}],
     }
 
 
