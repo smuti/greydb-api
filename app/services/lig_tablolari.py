@@ -36,6 +36,11 @@ def beklenen_sonuc(xg_ev: float, xg_dep: float, maks: int = 12) -> Tuple[float, 
 _STAT = ("sut", "isabetli", "korner", "faul", "sari", "kirmizi", "top")
 
 
+def _gol_sayilari(goller: List[int]) -> List[int]:
+    """Gol sayılarının dağılımı: [0 gol, 1 gol, 2 gol, 3 gol, 3'ten fazla] olan maç adedi."""
+    return [sum(1 for x in goller if x == 0), sum(1 for x in goller if x == 1), sum(1 for x in goller if x == 2), sum(1 for x in goller if x == 3), sum(1 for x in goller if x > 3)]
+
+
 def _bos(kimlik: Any, ad: str) -> Dict[str, Any]:
     t: Dict[str, Any] = {"takim_id": kimlik, "takim": ad, "oynanan": 0, "puan": 0, "atilan": 0, "yenilen": 0, "temiz_sayfa": 0, "kg_var": 0, "golsuz": 0, "ust05": 0,
                          "korner_ust95": 0, "kart_mac": 0, "kart_ust25": 0, "kart_ust35": 0, "kart_ust45": 0,
@@ -124,6 +129,10 @@ def hesapla(maclar: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
             t[f"{on}ust05"] = sum(1 for x in liste if x["toplam"] > 0)         # en az 1 gol olan maç (0 gol = oynanan - ust05)
             for c in CIZGILER:
                 t[f"{on}ust{c}5"] = sum(1 for x in liste if x["toplam"] > c)
+        t["gol_dagilimi"] = {                      # takımın attığı/yediği gol: 0, 1, 2, 3, 3'ten fazla olan maç sayıları (tüm maçlar, evinde, deplasmanda)
+            yon: {kapsam: _gol_sayilari([x[yon] for x in liste]) for kapsam, liste in (("tum", g), ("ic", [x for x in g if x["ic"]]), ("dis", [x for x in g if not x["ic"]]))}
+            for yon in ("atilan", "yenilen")
+        }
         for olcu in ("korner", "kart"):
             son = [x[olcu] for x in g if x[olcu] is not None][-5:]
             t[f"son5_{olcu}_mac"], t[f"son5_{olcu}_toplam"] = len(son), round(sum(son), 1)

@@ -9,7 +9,7 @@ from app.services import mac_kutulari as mk
 client = TestClient(app)
 
 
-def takim(kimlik, ad, oynanan, atilan, yenilen, g0, g1, g2, g3, g4p, ic=(0, 0, 0), dis=(0, 0, 0), kg=(0, 0, 0), ic_dag=None, dis_dag=None):
+def takim(kimlik, ad, oynanan, atilan, yenilen, g0, g1, g2, g3, g4p, ic=(0, 0, 0), dis=(0, 0, 0), kg=(0, 0, 0), ic_dag=None, dis_dag=None, gd=None):
     """g0..g4p: takımın maçlarında toplam 0/1/2/3/4+ gol olan maç sayısı."""
     assert g0 + g1 + g2 + g3 + g4p == oynanan
     ic_dag, dis_dag = ic_dag or {}, dis_dag or {}
@@ -19,12 +19,14 @@ def takim(kimlik, ad, oynanan, atilan, yenilen, g0, g1, g2, g3, g4p, ic=(0, 0, 0
         "ic_oynanan": ic[0], "ic_atilan": ic[1], "ic_yenilen": ic[2], "dis_oynanan": dis[0], "dis_atilan": dis[1], "dis_yenilen": dis[2],
         "kg_var": kg[0], "ic_kg_var": kg[1], "dis_kg_var": kg[2],
         **{f"{on}{k}": v for on, d in (("ic_", ic_dag), ("dis_", dis_dag)) for k, v in d.items()},
+        **({"gol_dagilimi": gd} if gd else {}),
     }
 
 
 TABLO = [
     takim(1, "A", 10, 25, 8, 1, 2, 3, 2, 2, ic=(5, 14, 3), dis=(5, 11, 5), kg=(5, 3, 2),
-         ic_dag={"ust05": 4, "ust15": 3, "ust25": 2, "ust35": 1}, dis_dag={"ust05": 5, "ust15": 3, "ust25": 2, "ust35": 1}),     # atma 2.5/maç, yeme 0.8/maç
+         ic_dag={"ust05": 4, "ust15": 3, "ust25": 2, "ust35": 1}, dis_dag={"ust05": 5, "ust15": 3, "ust25": 2, "ust35": 1},
+         gd={"atilan": {"tum": [2, 3, 3, 1, 1], "ic": [0, 2, 2, 1, 0], "dis": [2, 1, 1, 0, 1]}, "yenilen": {"tum": [4, 3, 2, 1, 0], "ic": [2, 2, 1, 0, 0], "dis": [2, 1, 1, 1, 0]}}),     # atma 2.5/maç, yeme 0.8/maç
     takim(2, "B", 10, 30, 12, 0, 1, 3, 3, 3, ic=(5, 16, 5), dis=(5, 14, 7)),    # atma 3.0, yeme 1.2
     takim(3, "C", 10, 15, 20, 2, 3, 2, 2, 1, ic=(5, 9, 10), dis=(5, 6, 10), kg=(4, 1, 3),
          ic_dag={"ust05": 5, "ust15": 3, "ust25": 1, "ust35": 0}, dis_dag={"ust05": 3, "ust15": 2, "ust25": 1, "ust35": 1}),    # atma 1.5, yeme 2.0
@@ -98,6 +100,33 @@ def test_dagilim_kapsamlari_tumu_evinde_deplasmanda_her_takim_icin_hazir():
     dis = k[2]                                                   # dis: ust05=5 -> 0 gol 0 maç; 2, 1, 1, 1
     assert dis["baslik"] == "Bu sezon deplasmanda toplam 5 maçta"
     assert [d["adet"] for d in dis["dagilim"]] == [0, 2, 1, 1, 1]
+
+
+def test_uc_dagilim_tablosu_atilan_yenilen_ve_toplam_gol_her_biri_tum_ev_dep_kapsamli():
+    a = by_ad(kutular(), "A")
+    t = a["dagilim_tablolari"]
+    assert [(x["tur"], x["baslik"]) for x in t] == [("atilan", "Attığı gol"), ("yenilen", "Yediği gol"), ("toplam", "Maçlarda toplam gol (iki takım)")]
+    atilan = t[0]["kapsamlar"]
+    assert [(k["kapsam"], k["etiket"], k["okunus"]) for k in atilan] == [("tum", "Tüm", "Tümü"), ("ic", "Ev", "Evinde"), ("dis", "Dep", "Deplasmanda")]
+    assert atilan[0]["baslik"] == "Bu sezon toplam 10 maçta" and [d["adet"] for d in atilan[0]["dagilim"]] == [2, 3, 3, 1, 1]
+    assert atilan[1]["baslik"] == "Bu sezon evinde toplam 5 maçta" and [d["adet"] for d in atilan[1]["dagilim"]] == [0, 2, 2, 1, 0]
+    assert [d["adet"] for d in t[1]["kapsamlar"][2]["dagilim"]] == [2, 1, 1, 1, 0]           # yediği, deplasmanda
+    assert t[2]["kapsamlar"] == a["dagilimlar"]                                              # toplam gol: eski alanla aynı
+
+
+def test_atilan_yenilen_etiketleri_0_1_2_3_ve_3ten_fazla():
+    t = by_ad(kutular(), "A")["dagilim_tablolari"][0]["kapsamlar"][0]["dagilim"]
+    assert [d["etiket"] for d in t] == ["0 gol", "1 gol", "2 gol", "3 gol", "3'ten fazla"]
+
+
+def test_gol_dagilimi_yoksa_eski_yanit_yalniz_toplam_tablosu():
+    t = [{k: v for k, v in x.items() if k != "gol_dagilimi"} for x in TABLO]
+    assert [x["tur"] for x in by_ad(kutular(tablo=t), "A")["dagilim_tablolari"]] == ["toplam"]
+
+
+def test_kapsam_maci_yoksa_o_kapsam_atilan_tablosunda_da_yok():
+    t = [{**x, "ic_oynanan": 0} for x in TABLO]
+    assert [k["kapsam"] for k in by_ad(kutular(tablo=t), "A")["dagilim_tablolari"][0]["kapsamlar"]] == ["tum", "dis"]
 
 
 def test_dagilim_kapsam_maci_yoksa_o_kapsam_listede_yok():
