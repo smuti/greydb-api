@@ -1,0 +1,98 @@
+"""Maç Odası okuması: Skorjin `/api/v1/prematch/okuma/genel` yanıtını doğrular ve istemcinin çizeceği hazır modele çevirir (saf, testli).
+Web'in `okuma/genel.ts` + `okuma/model.ts` (ozetModeli) mantığının Python karşılığı: işaretler, dikkat, sayılar, kısaca, veri saati ve dipnot sunucuda hazırlanır.
+Yalnızca herkese açık kısım: tahminler, piyasa özeti ve ayrıntı katmanları bu modelde YOKTUR (üyeye ayrılmıştır)."""
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+TSI = ZoneInfo("Europe/Istanbul")
+ADET = 3
+# (okumadaki satır adı, ekranda etiket)
+SAYI_SATIRLARI = [
+    ("Beklenen toplam gol", "Beklenen gol"), ("Karşılıklı gol", "Karşılıklı gol"), ("2,5 üst", "2,5 üst"),
+    ("Beklenen korner (toplam)", "Beklenen korner"), ("Beklenen şut (toplam)", "Beklenen şut"),
+]
+
+
+def _metin(v) -> bool:
+    return isinstance(v, str)
+
+
+def _sayi(v) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+
+def _metinler(v) -> bool:
+    return isinstance(v, list) and all(_metin(x) for x in v)
+
+
+def _yapi_gecerli(x) -> bool:
+    """Yanıt beklenen yapıdaysa True. Kullanılan alanlar sıkı doğrulanır (bozuk yanıt ekrana yansımasın)."""
+    if not isinstance(x, dict) or not _sayi(x.get("match_id")) or isinstance(x.get("match_id"), float):
+        return False
+    if x.get("data_as_of") is not None and not _metin(x.get("data_as_of")):
+        return False
+    o = x.get("okuma")
+    if not isinstance(o, dict):
+        return False
+    if o.get("baslik") is not None and not _metin(o.get("baslik")):
+        return False
+    havasi = o.get("havasi")
+    if not isinstance(havasi, list) or not all(
+        isinstance(e, dict) and _metin(e.get("id")) and _metin(e.get("metin")) and _sayi(e.get("guc")) and isinstance(e.get("olumsuz"), bool) and _metinler(e.get("neden", []))
+        for e in havasi
+    ):
+        return False
+    kisaca = o.get("kisaca")
+    if not isinstance(kisaca, list) or not all(isinstance(m, dict) and _metin(m.get("baslik")) and _metin(m.get("metin")) for m in kisaca):
+        return False
+    return True
+
+
+def veri_saati(iso) -> str | None:
+    """İstanbul saatiyle SS:DD; boş ya da geçersiz tarihte None."""
+    if not _metin(iso):
+        return None
+    try:
+        return datetime.fromisoformat(iso.replace("Z", "+00:00")).astimezone(TSI).strftime("%H:%M")
+    except ValueError:
+        return None
+
+
+def _bolum(o: dict, bolum_id: str, tur: str):
+    for b in o.get("bolumler") or []:
+        if isinstance(b, dict) and b.get("id") == bolum_id:
+            for k in b.get("bloklar") or []:
+                if isinstance(k, dict) and k.get("tur") == tur:
+                    return k
+    return None
+
+
+def genel_okuma_modeli(x) -> dict | None:
+    """Ekran modeli: {baslik, isaretler, dikkat, sayilar, kisaca, veri_saati, dipnot}; yapı bozuksa ya da içerik boşsa None."""
+    if not _yapi_gecerli(x):
+        return None
+    o = x["okuma"]
+    etiketler = [e for e in o["havasi"] if e["id"] != "guc"]
+
+    def guc_sirali(olumsuz: bool, en_az: int) -> list[str]:
+        secilen = [e for e in etiketler if e["olumsuz"] == olumsuz and e["guc"] >= en_az]
+        return [e["metin"] for e in sorted(secilen, key=lambda e: -e["guc"])[:ADET]]     # sort kararlı: eşitlikte sıra korunur
+
+    sayilar = []
+    guc = _bolum(o, "guc_dengesi", "uclu")
+    if guc and isinstance(guc.get("uclu"), list) and len(guc["uclu"]) == 3 and isinstance(guc.get("takimlar"), list) and len(guc["takimlar"]) == 2:
+        u, t = guc["uclu"], guc["takimlar"]
+        sayilar.append({"etiket": "Sonuç", "deger": f"%{u[0]} {t[0]} · %{u[1]} beraberlik · %{u[2]} {t[1]}"})
+    akis = _bolum(o, "mac_akisi", "tablo")
+    for satir_adi, etiket in SAYI_SATIRLARI:
+        satir = next((r for r in (akis or {}).get("satirlar", []) if isinstance(r, dict) and (r.get("hucreler") or [None])[0] == satir_adi), None)
+        if satir and len(satir["hucreler"]) > 1 and satir["hucreler"][1]:
+            sayilar.append({"etiket": etiket, "deger": satir["hucreler"][1]})
+
+    isaretler, dikkat = guc_sirali(False, 2), guc_sirali(True, 1)
+    kisaca = [{"baslik": m["baslik"], "metin": m["metin"]} for m in o["kisaca"]]
+    if not o.get("baslik") and not (isaretler or dikkat or sayilar or kisaca):
+        return None
+    saat = veri_saati(x.get("data_as_of"))
+    dipnot = "Skorjin'in veriye dayalı maç öncesi okuması" + (f"; veriler {saat} itibarıyla" if saat else "") + ". Kesin sonuç değildir."
+    return {"baslik": o.get("baslik"), "isaretler": isaretler, "dikkat": dikkat, "sayilar": sayilar, "kisaca": kisaca, "veri_saati": saat, "dipnot": dipnot}
