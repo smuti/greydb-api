@@ -70,13 +70,14 @@ def _dagilim(t: dict, on_ek: str) -> list[dict]:
 
 def _dagilim_kapsamlari(t: dict) -> list[dict]:
     """Tümü / Evinde / Deplasmanda: tıklanınca değişen dağılımlar (hazır başlıklarla). Maçı olmayan ya da verisi eksik kapsam listede olmaz."""
-    kapsamlar = [("tum", "", "Tümü", "Bu sezon toplam {n} maçta"), ("ic", "ic_", "Evinde", "Bu sezon evinde toplam {n} maçta"), ("dis", "dis_", "Deplasmanda", "Bu sezon deplasmanda toplam {n} maçta")]
+    # etiket: sekmedeki kısa yazı; okunus: ekran okuyucunun okuyacağı tam ad
+    kapsamlar = [("tum", "", "Tüm", "Tümü", "Bu sezon toplam {n} maçta"), ("ic", "ic_", "Ev", "Evinde", "Bu sezon evinde toplam {n} maçta"), ("dis", "dis_", "Dep", "Deplasmanda", "Bu sezon deplasmanda toplam {n} maçta")]
     sonuc = []
-    for kod, on, etiket, baslik in kapsamlar:
+    for kod, on, etiket, okunus, baslik in kapsamlar:
         n = t.get(f"{on}oynanan", 0)
         if n <= 0 or any(f"{on}ust{c}" not in t for c in ("05", "15", "25", "35")):
             continue
-        sonuc.append({"kapsam": kod, "etiket": etiket, "baslik": baslik.format(n=n), "mac": n, "dagilim": _dagilim(t, on)})
+        sonuc.append({"kapsam": kod, "etiket": etiket, "okunus": okunus, "baslik": baslik.format(n=n), "mac": n, "dagilim": _dagilim(t, on)})
     return sonuc
 
 
