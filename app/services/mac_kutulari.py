@@ -3,7 +3,8 @@ Yeni kutu = buraya yeni bir üretici + uçta listeye ekleme; yeni uç AÇILMAZ. 
 
 Kutu türleri:
   gorus: Skorjin görüşü + sonuç dağılımı (okuma modeli, "Beklenen gol" sayısı hariç; o gol kutusunda)
-  gol:   Beklenen gol, ligde gol atma/yeme sırası (genel + ev için iç saha / deplasman için dış saha) ve toplam gol dağılımı
+  beklenen_gol: yalnızca beklenen gol sayısı
+  takim_gol:    bir takımın kutusu (ev sahibi, deplasman): ligde ve evinde/deplasmanda gol atma/yeme sırası, maç başı ortalama ve toplam gol dağılımı
 """
 from typing import Any
 
@@ -41,32 +42,47 @@ def _siralama(tablo: list[dict], takim: dict, alan: str, kucuk_iyi: bool, on_ek:
     return {"sira": _yarisma_sirasi(o, oranlar, kucuk_iyi), "ort": round(o, 1), "toplam_takim": len(oynayan)}
 
 
-def _takim_ozeti(tablo: list[dict], takim: dict, ev_mi: bool) -> dict:
-    ic_dis = "ic_" if ev_mi else "dis_"
-    ad_saha = "iç saha" if ev_mi else "dış saha"
+def _virgul(n: float) -> str:
+    return str(n).replace(".", ",")
 
-    def alan_ozeti(alan: str, kucuk_iyi: bool) -> dict:
-        genel = _siralama(tablo, takim, alan, kucuk_iyi) or {}
-        saha = _siralama(tablo, takim, alan, kucuk_iyi, ic_dis)
-        return {**genel, "saha": {"ad": ad_saha, "sira": saha["sira"], "ort": saha["ort"]} if saha else None}
+
+def _sira_blogu(baslik: str, s: dict | None, ort_on_ek: str, saha_adi: str, aciklama: str) -> dict:
+    """"Bu sezon ligde 9., evinde 7." cümlesi ve "Maç başı ortalama ... 1,6" satırı (sunucuda hazır)."""
+    s = s or {}
+    parcalar = [f"ligde {s['sira']}."] if "sira" in s else []
+    if s.get("saha"):
+        parcalar.append(f"{saha_adi} {s['saha']['sira']}.")
+    metin = "Bu sezon " + ", ".join(parcalar) if parcalar else ""
+    return {"baslik": baslik, "metin": metin, "ort": f"{ort_on_ek} {_virgul(s['ort'])}" if "ort" in s else "", "aciklama": aciklama}
+
+
+def _takim_kutusu(tablo: list[dict], takim: dict, ev_mi: bool, lig_ad: str | None) -> dict:
+    ic_dis = "ic_" if ev_mi else "dis_"
+    saha_adi = "evinde" if ev_mi else "deplasmanda"
+
+    def alan(alan_adi: str, kucuk_iyi: bool):
+        genel = _siralama(tablo, takim, alan_adi, kucuk_iyi) or {}
+        saha = _siralama(tablo, takim, alan_adi, kucuk_iyi, ic_dis)
+        return {**genel, "saha": {"sira": saha["sira"]} if saha else None}
 
     g = [takim["oynanan"] - takim["ust05"], takim["ust05"] - takim["ust15"], takim["ust15"] - takim["ust25"], takim["ust25"] - takim["ust35"], takim["ust35"]]
     return {
-        "id": takim["takim_id"], "ad": takim["takim"], "mac": takim["oynanan"],
-        "gol_atma": alan_ozeti("atilan", False),       # 1 = ligde en çok gol atan
-        "gol_yeme": alan_ozeti("yenilen", True),       # 1 = ligde en az gol yiyen
+        "tur": "takim_gol", "id": takim["takim_id"], "ad": takim["takim"], "mac": takim["oynanan"], "lig_ad": lig_ad,
+        "gol_atma": _sira_blogu("Gol atmada", alan("atilan", False), "Maç başı ortalama gol", saha_adi, "1. sıra ligde en çok gol atan takımdır."),
+        "gol_yeme": _sira_blogu("Gol yemede", alan("yenilen", True), "Maç başı ortalama yenen gol", saha_adi, "1. sıra ligde en az gol yiyen takımdır."),
+        "dagilim_baslik": f"Bu sezon toplam {takim['oynanan']} maçta",
         "dagilim": [{"etiket": e, "adet": a} for e, a in zip(ETIKETLER, g)],
     }
 
 
-def gol_kutusu(tablo: list[dict], ev_id: int, dep_id: int, beklenen: str | None, lig_ad: str | None) -> dict | None:
-    """Beklenen gol kutusu. Takımlardan biri tabloda yoksa, hiç maç oynamadıysa ya da tabloda `ust05` yoksa (eski sunucu) None."""
+def gol_kutulari(tablo: list[dict], ev_id: int, dep_id: int, beklenen: str | None, lig_ad: str | None) -> list[dict]:
+    """Ayrı kutular: [Beklenen gol (sayı yoksa atlanır), ev sahibi takım kutusu, deplasman takım kutusu].
+    Takımlardan biri tabloda yoksa, hiç maç oynamadıysa ya da tabloda `ust05` yoksa (eski sunucu) boş liste."""
     if not tablo:
-        return None
+        return []
     by: dict[Any, dict] = {t["takim_id"]: t for t in tablo}
     ev, dep = by.get(ev_id), by.get(dep_id)
-    if not ev or not dep or ev.get("oynanan", 0) <= 0 or dep.get("oynanan", 0) <= 0:
-        return None
-    if "ust05" not in ev or "ust05" not in dep:
-        return None
-    return {"tur": "gol", "baslik": "Beklenen gol", "beklenen": beklenen, "lig_ad": lig_ad, "takimlar": [_takim_ozeti(tablo, ev, True), _takim_ozeti(tablo, dep, False)]}
+    if not ev or not dep or ev.get("oynanan", 0) <= 0 or dep.get("oynanan", 0) <= 0 or "ust05" not in ev or "ust05" not in dep:
+        return []
+    kutular = [{"tur": "beklenen_gol", "baslik": "Beklenen gol", "beklenen": beklenen, "lig_ad": lig_ad}] if beklenen else []
+    return [*kutular, _takim_kutusu(tablo, ev, True, lig_ad), _takim_kutusu(tablo, dep, False, lig_ad)]
