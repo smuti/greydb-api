@@ -105,7 +105,7 @@ def test_dagilim_kapsamlari_tumu_evinde_deplasmanda_her_takim_icin_hazir():
 def test_uc_dagilim_tablosu_atilan_yenilen_ve_toplam_gol_her_biri_tum_ev_dep_kapsamli():
     a = by_ad(kutular(), "A")
     t = a["dagilim_tablolari"]
-    assert [(x["tur"], x["baslik"]) for x in t] == [("atilan", "Attığı gol"), ("yenilen", "Yediği gol"), ("toplam", "Maçlarda toplam gol (iki takım)")]
+    assert [(x["tur"], x["baslik"]) for x in t] == [("atilan", "Attığı gol"), ("yenilen", "Yediği gol"), ("toplam", "A maçlarında toplam gol")]
     atilan = t[0]["kapsamlar"]
     assert [(k["kapsam"], k["etiket"], k["okunus"]) for k in atilan] == [("tum", "Tüm", "Tümü"), ("ic", "Ev", "Evinde"), ("dis", "Dep", "Deplasmanda")]
     assert atilan[0]["baslik"] == "Bu sezon toplam 10 maçta" and [d["adet"] for d in atilan[0]["dagilim"]] == [2, 3, 3, 1, 1]
