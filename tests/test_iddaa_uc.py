@@ -1,5 +1,6 @@
 """POST /api/iddaa/eslestir: anahtarla korunur, varsayılan kuru çalışma, yalnızca eşleşenleri yazar. Gerçek veritabanı/ağ yok."""
 from datetime import datetime, timedelta, timezone
+from app.services import dis_kimlik as dk
 
 from fastapi.testclient import TestClient
 
@@ -83,7 +84,7 @@ def test_ayni_maci_iki_satir_olsa_da_bir_kez_sayar(monkeypatch):
 def test_rapor_eslesenleri_adlariyla_listeler(monkeypatch):
     kur(monkeypatch)
     j = client.post("/api/iddaa/eslestir", headers=ANAHTAR).json()
-    assert j["eslesenler"] == [{"fotmob_match_id": 11, "mac": "Tottenham Hotspur - Coventry City", "iddaa_event_id": 3222006}]
+    assert j["eslesenler"] == dk.yanit_icin([{"fotmob_match_id": 11, "mac": "Tottenham Hotspur - Coventry City", "iddaa_event_id": 3222006}])
 
 
 def test_iddaa_ulasilamazsa_502_ve_yazmaz(monkeypatch):
@@ -113,8 +114,8 @@ def test_tek_takim_adiyla_eslesen_mac_yazilir_ve_raporda_ayrica_gorunur(monkeypa
                   satirlar=[{"fotmob_match_id": 77, "home": "Boluspor", "away": "Van Spor Kulübü", "match_date": KICK}])
     j = client.post("/api/iddaa/eslestir?dry_run=false", headers=ANAHTAR).json()
     assert j["eslesen"] == 1 and yazilan == [{77: 5551}]
-    assert j["eslesenler"] == [{"fotmob_match_id": 77, "mac": "Boluspor - Van Spor Kulübü", "iddaa_event_id": 5551}]
-    assert j["tek_taraf_eslesen"] == [{"fotmob_match_id": 77, "mac": "Boluspor - Van Spor Kulübü", "iddaa_event_id": 5551}]
+    assert j["eslesenler"] == dk.yanit_icin([{"fotmob_match_id": 77, "mac": "Boluspor - Van Spor Kulübü", "iddaa_event_id": 5551}])
+    assert j["tek_taraf_eslesen"] == dk.yanit_icin([{"fotmob_match_id": 77, "mac": "Boluspor - Van Spor Kulübü", "iddaa_event_id": 5551}])
     assert j["eslesmeyen"] == []
 
 
@@ -129,8 +130,8 @@ def test_saat_kaymasi_olan_mac_baglanir_saati_duzeltilir_ve_raporda_gorunur(monk
     yazilan = kur(monkeypatch, satirlar=[mac(11, "Tottenham Hotspur", "Coventry City", KICK + timedelta(hours=18))])
     j = client.post("/api/iddaa/eslestir?dry_run=false", headers=ANAHTAR).json()
     assert yazilan == [{11: 3222006}, ("saat", {11: D}, {11: 3222006})]
-    assert j["saat_kaymasi_eslesen"] == [{"fotmob_match_id": 11, "mac": "Tottenham Hotspur - Coventry City", "iddaa_event_id": 3222006,
-                                         "eski_saat": (KICK + timedelta(hours=18)).isoformat() + "Z", "yeni_saat": KICK.isoformat() + "Z"}]
+    assert j["saat_kaymasi_eslesen"] == dk.yanit_icin([{"fotmob_match_id": 11, "mac": "Tottenham Hotspur - Coventry City", "iddaa_event_id": 3222006,
+                                                       "eski_saat": (KICK + timedelta(hours=18)).isoformat() + "Z", "yeni_saat": KICK.isoformat() + "Z"}])
 
 
 def test_kuru_calismada_saat_yazilmaz(monkeypatch):

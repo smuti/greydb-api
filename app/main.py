@@ -5,6 +5,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
+from app.services.dis_kimlik import DisKimlikIstegi, DisKimlikYaniti
 from app.routers import gol_karne, form, h2h, predictions, coupons, match_comments, feedback, skorjin, leagues, tracked_leagues, analysis_matches, standings, match_detail, match_context, match_data, spor_toto, spor_toto_yayin, spor_toto_arsiv, spor_toto_skorjin, odds_snapshots, player_stats, iddaa, kuponlar, kupon_sonuclari, veri_ozeti, yayin, sayac, altyazi, over15_algorithm, skorjin_prematch, tercih_izleme, stat_yenile, skorjin_kuponlari, canli_korner, canli_sayim, canli_gol, oyuncu_stat, maclar
 
 settings = get_settings()
@@ -15,8 +16,10 @@ app = FastAPI(
     version=settings.api_version,
     description=settings.api_description,
     docs_url="/docs",
-    redoc_url="/redoc"
+    redoc_url="/redoc",
+    default_response_class=DisKimlikYaniti,        # yanıtta fotmob_* anahtarlarının yanına external_* kopyası (app/services/dis_kimlik.py)
 )
+app.add_middleware(DisKimlikIstegi)                 # istekte external_* adları fotmob_*a çevrilir
 
 # CORS - Tüm origin'lere izin ver
 app.add_middleware(

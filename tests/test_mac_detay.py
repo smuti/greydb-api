@@ -1,5 +1,6 @@
 """Bitmiş maçın bütün verisi kendi veritabanımızdan (FotMob'a istek yok). Gerçek veritabanına dokunmaz."""
 from datetime import date, datetime
+from app.services import dis_kimlik as dk
 
 from fastapi.testclient import TestClient
 
@@ -82,9 +83,9 @@ def test_uc_maci_ve_tum_bolumleri_doner(monkeypatch):
     r = client.get("/api/match-detail/5904771")
     j = r.json()
     assert r.status_code == 200
-    assert j["mac"]["home"] == {"fotmob_team_id": 7800, "ad": "Gençlerbirliği", "skor": 0}
-    assert j["mac"]["away"] == {"fotmob_team_id": 8637, "ad": "Galatasaray", "skor": 1}
-    assert j["mac"]["lig"] == {"fotmob_league_id": 71, "ad": "Super Lig", "ulke": "TUR"} and j["mac"]["tur"] == "8"
+    assert j["mac"]["home"] == dk.yanit_icin({"fotmob_team_id": 7800, "ad": "Gençlerbirliği", "skor": 0})
+    assert j["mac"]["away"] == dk.yanit_icin({"fotmob_team_id": 8637, "ad": "Galatasaray", "skor": 1})
+    assert j["mac"]["lig"] == dk.yanit_icin({"fotmob_league_id": 71, "ad": "Super Lig", "ulke": "TUR"}) and j["mac"]["tur"] == "8"
     assert j["mac"]["tarih"] == "2026-10-17T13:00:00Z" and j["mac"]["bitti"] is True
     assert j["istatistik"]["xg"] == {"home": 0.5, "away": 1.8}
     assert j["olaylar"][0]["takim"] == "away" and j["kadro"]["home"]["dizilis"] == "4-4-2"
@@ -145,10 +146,10 @@ def test_uc_matches_te_yoksa_planli_maci_doner(monkeypatch):
     r = client.get("/api/match-detail/5904780")
     j = r.json()
     assert r.status_code == 200 and j["kaynak"] == "planli"
-    assert j["mac"]["home"] == {"fotmob_team_id": 8637, "ad": "Galatasaray", "skor": None}
-    assert j["mac"]["away"] == {"fotmob_team_id": 8695, "ad": "Fenerbahçe", "skor": None}
+    assert j["mac"]["home"] == dk.yanit_icin({"fotmob_team_id": 8637, "ad": "Galatasaray", "skor": None})
+    assert j["mac"]["away"] == dk.yanit_icin({"fotmob_team_id": 8695, "ad": "Fenerbahçe", "skor": None})
     assert j["mac"]["tarih"] == "2026-10-25T17:00:00Z" and j["mac"]["tur"] == "9" and j["mac"]["bitti"] is False and j["mac"]["iptal"] is False
-    assert j["mac"]["lig"] == {"fotmob_league_id": 71, "ad": "Super Lig", "ulke": "TUR"}
+    assert j["mac"]["lig"] == dk.yanit_icin({"fotmob_league_id": 71, "ad": "Super Lig", "ulke": "TUR"})
     assert j["istatistik"] is None and j["olaylar"] == [] and j["veri"] == {"istatistik": False, "olaylar": False, "kadro": False}
 
 
