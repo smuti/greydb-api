@@ -220,3 +220,19 @@ def test_uluslararasi_ve_bilinmeyen_ulkede_bayrak_yok_logo_yoksa_bos():
     diger = {g["ad"]: g for g in y["diger"]}
     assert (diger["Liga X"]["bayrak"], diger["Liga X"]["logo"]) == (None, None)
     assert diger["Liga Y"]["bayrak"] == "/flags/gb-eng.png"        # "ENG-2" son eki atılır
+
+
+def test_oda_alani_maç_odasi_girisi_yalniz_baslamamis_takip_ligi_macinda_acik():
+    ml = [
+        mac(71, "Super Lig", "TUR", id_=1),                                                                 # yaklaşan, takip ligi
+        mac(71, "Super Lig", "TUR", id_=2, started=True, live_minute="49'"),                                # canlı
+        mac(71, "Super Lig", "TUR", id_=3, started=True, live_minute="HT"),                                 # devre arası
+        mac(71, "Super Lig", "TUR", id_=4, started=True, finished=True),                                    # biten
+        mac(71, "Super Lig", "TUR", id_=5, cancelled=True),                                                 # iptal
+        mac(71, "Super Lig", "TUR", id_=6, cancelled=True, status_id=5),                                    # ertelendi
+        mac(999999, "Baska Lig", "ZZZ", id_=7),                                                             # yaklaşan ama takip ligi değil
+    ]
+    y = mg.gun_yaniti("2026-12-07", "2026-12-07", ml, K, set(), "tumu", False)
+    by = {m["id"]: m for g in y["takip"] + y["diger"] for m in g["maclar"]}
+    assert {i: by[i]["oda"] for i in by} == {1: True, 2: False, 3: False, 4: False, 5: False, 6: False, 7: False}
+    assert by[2]["skorjin"] and by[4]["skorjin"]                                                             # Skorjin düğmesi (web) değişmedi

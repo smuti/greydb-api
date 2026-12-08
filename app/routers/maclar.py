@@ -300,7 +300,7 @@ def mac_odasi(mac_id: int, response: Response):
         raise HTTPException(status_code=422, detail="Geçersiz maç")
     govde, tam = oda_al(mac_id)
     response.headers["Cache-Control"] = ODA_TAM_BASLIK if tam else "no-store"
-    return govde
+    return {**govde, "uyari": mk.baslamis_uyarisi(govde.get("kickoff"), simdi())}      # önbellekli gövdeye istek anında: başlamış maçta "maç öncesi okuma" etiketi
 
 
 def oda_hazirla(mac_id: int) -> tuple[dict, bool, datetime | None]:
@@ -373,4 +373,5 @@ def oda_hazirla(mac_id: int) -> tuple[dict, bool, datetime | None]:
             if kg:
                 gol_kutulari.append(kg)
             korner_kutulari = mk.korner_kutulari(tablo, ev_id, dep_id, tasinan.get("Beklenen korner"), lig_ad, turnuva)
-    return {"mac_id": mac_id, "baslik": baslik, "gorus": gorus, "analizler": mk.analiz_listesi(gol_kutulari, form_kutulari, korner_kutulari)}, tam, _kickoff(mac)
+    return {"mac_id": mac_id, "baslik": baslik, "gorus": gorus, "analizler": mk.analiz_listesi(gol_kutulari, form_kutulari, korner_kutulari),
+            "kickoff": mac.get("kickoff") if mac else None}, tam, _kickoff(mac)

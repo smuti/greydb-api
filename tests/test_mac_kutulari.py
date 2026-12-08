@@ -327,7 +327,7 @@ def test_mac_bilgisi_yoksa_yalniz_gorus(monkeypatch):
 
 def test_hicbir_sey_yoksa_bos_hata_degil(monkeypatch):
     kur(monkeypatch, okuma_hata=True, mac_hata=True)
-    assert client.get("/api/maclar/42/oda").json() == {"mac_id": 42, "baslik": None, "gorus": None, "analizler": []}
+    assert client.get("/api/maclar/42/oda").json() == {"mac_id": 42, "baslik": None, "gorus": None, "analizler": [], "kickoff": None, "uyari": None}
 
 
 def test_analiz_listesi_saf_hicbiri_yoksa_bos_varsa_uc_giris():
@@ -870,3 +870,28 @@ def test_kg_model_yuzdesi_2_bundesligada_gizlenir_diger_liglerde_kalir():
 def test_kg_kutusu_beklenensiz_takim_sayilari_yine_gelir():
     k = kg(beklenen=None)
     assert k["beklenen"] is None and len(k["takimlar"]) == 2
+
+
+# ---- maç başladı uyarısı: etiket istek anında hesaplanır, önbelleğe gömülmez ----
+from datetime import datetime, timedelta, timezone  # noqa: E402
+
+
+def test_baslamis_mac_uyarisi_kickoff_gecince_yazar_oncesinde_yok():
+    simdi = datetime(2026, 12, 8, 18, 0, tzinfo=timezone.utc)
+    assert mk.baslamis_uyarisi("2026-12-08T17:59:59Z", simdi) == "Maç başladı. Görüş ve analizler maç öncesi okumadır."
+    assert mk.baslamis_uyarisi("2026-12-08T18:00:00Z", simdi) == "Maç başladı. Görüş ve analizler maç öncesi okumadır."
+    assert mk.baslamis_uyarisi("2026-12-08T18:00:01Z", simdi) is None
+    assert mk.baslamis_uyarisi(None, simdi) is None and mk.baslamis_uyarisi("bozuk", simdi) is None
+
+
+def test_oda_yaniti_baslamis_macta_uyari_tasir_ve_onbellekten_gelse_de_guncel(monkeypatch):
+    kur(monkeypatch, mac={**MAC, "kickoff": "2026-12-08T18:00:00Z"})
+    ilk = datetime(2026, 12, 8, 17, 0, tzinfo=timezone.utc)
+    sonra = ilk + timedelta(hours=2)
+    zaman = {"t": ilk}
+    monkeypatch.setattr(mr, "simdi", lambda: zaman["t"])
+    j1 = client.get("/api/maclar/42/oda").json()
+    zaman["t"] = sonra                                                                                       # aynı yanıt önbellekte; maç başlamış
+    j2 = client.get("/api/maclar/42/oda").json()
+    assert j1["uyari"] is None and j2["uyari"] == "Maç başladı. Görüş ve analizler maç öncesi okumadır."
+    assert j2["gorus"] == j1["gorus"] and j2["kickoff"] == "2026-12-08T18:00:00Z"
