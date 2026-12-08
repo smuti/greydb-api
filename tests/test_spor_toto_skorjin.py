@@ -1,5 +1,6 @@
 """/api/spor-toto/skorjin-paketi: hafta paketi yükleme (admin) ve herkese açık okuma. Veritabanı sahte."""
 import copy
+from app.services import dis_kimlik as dk
 import json
 from datetime import datetime, timedelta
 
@@ -105,7 +106,7 @@ def test_hafta_eslemesi_herkese_acik_yalniz_sira_takim_ve_fotmob_kimligi(monkeyp
     monkeypatch.setattr(r, "mac_kimlikleri", lambda hafta_no: satirlar if hafta_no == 1542 else [])
     j = client.get("/api/spor-toto/hafta-eslemesi", params={"hafta_no": 1542}).json()
     assert j["hafta_no"] == 1542 and len(j["maclar"]) == 15
-    assert j["maclar"][0] == {"sira": 1, "ev": "A1", "dep": "B1", "fotmob_id": 5001, "ev_id": 101, "dep_id": 201}
+    assert j["maclar"][0] == dk.yanit_icin({"sira": 1, "ev": "A1", "dep": "B1", "fotmob_id": 5001, "ev_id": 101, "dep_id": 201})
     assert j["maclar"][4]["dep_id"] is None and j["maclar"][4]["ev_id"] == 105
     assert j["maclar"][2]["fotmob_id"] is None
     assert j["eslesen"] == 14

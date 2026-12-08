@@ -1,5 +1,6 @@
 """Puan durumu kendi veritabanımızdaki bitmiş maçlardan hesaplanır (FotMob'a istek yok). Gerçek veritabanına dokunmaz."""
 import zlib
+from app.services import dis_kimlik as dk
 from datetime import date, datetime
 
 import pytest
@@ -94,7 +95,7 @@ def test_uc_puan_durumunu_hesaplayip_doner(monkeypatch):
     r = client.get("/api/standings/71?season=2026")
     j = r.json()
     assert r.status_code == 200
-    assert j["lig"] == {"fotmob_league_id": 71, "ad": "Super Lig"} and j["sezon"] == "2026/2027"
+    assert j["lig"] == dk.yanit_icin({"fotmob_league_id": 71, "ad": "Super Lig"}) and j["sezon"] == "2026/2027"
     assert [x["takim"] for x in j["tablo"]] == ["A", "B"] and j["tablo"][0]["puan"] == 3
     assert j["bitmis_mac_sayisi"] == 1
     assert "kendi" in j["hesap"]["kaynak"].lower()
