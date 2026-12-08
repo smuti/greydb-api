@@ -1,11 +1,13 @@
 """Günün maçları (web ve mobilin ortak kaynağı): matchforge'dan günün listesini alır, takip ligi kurallarını ve Skorjin analizi işaretini uygular,
 gruplayıp sayıları hesaplayıp hazır yanıt döner. Mantık `app/services/maclar_gun.py`'dedir (saf, testli); burada yalnızca veri toplama ve önbellek var."""
+import contextvars
 import os
+import threading
 import time
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 
 import httpx
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Response
 
 from app.routers.analysis_matches import analizli_mac_idleri
 from app.services import mac_kutulari as mk
@@ -24,9 +26,20 @@ KURAL_OMRU_SN = 300
 ANALIZ_OMRU_SN = 120
 OKUMA_OMRU_SN = 6 * 3600     # bir maç için 6 saatte en çok bir Skorjin çağrısı
 OKUMA_SURE_SN = 3.0
+ODA_ISITMA_SURE_SN = 30.0     # arka plan ısıtmasında Skorjin soğuk hesabını (5-9 sn) beklemeye değer
+ODA_UZAK_OMRU_SN = 600        # maça 6 saatten fazla varsa tam yanıt sunucuda 10 dk
+ODA_YAKIN_OMRU_SN = 120       # yakın, oynanan ya da tarihi bilinmeyen maç: 2 dk
+ODA_UZAK_ESIK = timedelta(hours=6)
+ODA_EN_COK = 2000             # sunucuda tutulan tam yanıt sayısı; aşılınca süresi dolanlar atılır
+ODA_TAM_BASLIK = "public, max-age=60, s-maxage=120, stale-while-revalidate=300"     # Vercel kenarı ve istemciler; eksik yanıt "no-store"
 SKORJIN_ADRES = os.getenv("SKORJIN_URL", "https://skorjin-production.up.railway.app").rstrip("/")
 
 _onbellek: dict[tuple, tuple[float, object]] = {}
+_okuma_suresi: contextvars.ContextVar[float] = contextvars.ContextVar("okuma_suresi", default=OKUMA_SURE_SN)
+_isinan: set[int] = set()                  # arka planda ısıtılan maçlar (aynı maç aynı anda bir kez)
+_isinan_kilit = threading.Lock()
+_oda_kilitleri: dict[int, threading.Lock] = {}
+_oda_kilit_koruma = threading.Lock()
 
 
 def _onbellekli(anahtar: tuple, omur: float, getir):
@@ -107,14 +120,14 @@ def maclar_gun(
 
 def skorjin_okuma(mac_id: int) -> dict:
     """Skorjin'in maç öncesi okuması (herkese açık özet için). Ağ/HTTP hatasında istisna fırlatır."""
-    r = httpx.get(f"{SKORJIN_ADRES}/api/v1/prematch/okuma/genel", params={"match_id": mac_id}, headers=skorjin_basliklari(), timeout=OKUMA_SURE_SN)
+    r = httpx.get(f"{SKORJIN_ADRES}/api/v1/prematch/okuma/genel", params={"match_id": mac_id}, headers=skorjin_basliklari(), timeout=_okuma_suresi.get())
     r.raise_for_status()
     return r.json()
 
 
 def skorjin_form(mac_id: int) -> dict:
     """Skorjin'in Form analizi blokları (son 5 maç, sezon puanı, gidişat). Ağ/HTTP hatasında istisna fırlatır."""
-    r = httpx.get(f"{SKORJIN_ADRES}/api/v1/prematch/okuma/form", params={"match_id": mac_id}, headers=skorjin_basliklari(), timeout=OKUMA_SURE_SN)
+    r = httpx.get(f"{SKORJIN_ADRES}/api/v1/prematch/okuma/form", params={"match_id": mac_id}, headers=skorjin_basliklari(), timeout=_okuma_suresi.get())
     r.raise_for_status()
     return r.json()
 
@@ -156,7 +169,12 @@ LIG_OMRU_SN = 600
 
 def okuma_modeli_al(mac_id: int) -> dict | None:
     """Skorjin görüşü modeli (ham yanıt önbellekten, model sunucuda hazırlanır). Hata fırlatır."""
-    return mo.genel_okuma_modeli(_onbellekli(("okuma", mac_id), OKUMA_OMRU_SN, lambda: skorjin_okuma(mac_id)))
+    try:
+        ham = _onbellekli(("okuma", mac_id), OKUMA_OMRU_SN, lambda: skorjin_okuma(mac_id))
+    except httpx.TimeoutException:
+        _arka_planda(mac_id)                         # Skorjin soğuk hesabı yetişmedi: bu istek görüşsüz kalır (no-store), sonraki istek hazır bulur
+        raise
+    return mo.genel_okuma_modeli(ham)
 
 
 def mac_bilgisi_al(mac_id: int) -> dict:
@@ -183,16 +201,109 @@ def lig_puan_durumu_al(lig_id: int) -> list[dict]:
     return _onbellekli(("lig-puan", lig_id), LIG_OMRU_SN, lambda: standings(lig_id, season=None)["tablo"])
 
 
+def oda_omru(kickoff: datetime | None, simdi_: datetime | None = None) -> int:
+    """Tam yanıtın sunucuda kalma süresi (sn): maça 6 saatten fazla varsa uzun, yakın/oynanan/bilinmeyen maçta kısa."""
+    if kickoff is None:
+        return ODA_YAKIN_OMRU_SN
+    return ODA_UZAK_OMRU_SN if kickoff - (simdi_ or simdi()) > ODA_UZAK_ESIK else ODA_YAKIN_OMRU_SN
+
+
+def _kickoff(mac: dict | None) -> datetime | None:
+    try:
+        k = datetime.fromisoformat(str(mac["kickoff"]).replace("Z", "+00:00"))
+        return k if k.tzinfo else k.replace(tzinfo=timezone.utc)
+    except (TypeError, KeyError, ValueError):
+        return None
+
+
+def _oda_onbellekten(mac_id: int) -> dict | None:
+    var = _onbellek.get(("oda", mac_id))
+    if var and time.monotonic() - var[0] < var[1][1]:
+        return var[1][0]
+    return None
+
+
+def _oda_kilidi(mac_id: int) -> threading.Lock:
+    with _oda_kilit_koruma:
+        if len(_oda_kilitleri) > ODA_EN_COK:
+            for k in [k for k, v in _oda_kilitleri.items() if not v.locked()]:
+                _oda_kilitleri.pop(k, None)
+        return _oda_kilitleri.setdefault(mac_id, threading.Lock())
+
+
+def _oda_buda() -> None:
+    anahtarlar = [k for k in list(_onbellek) if k and k[0] == "oda"]
+    if len(anahtarlar) <= ODA_EN_COK:
+        return
+    simdi_ = time.monotonic()
+    for k in anahtarlar:
+        var = _onbellek.get(k)
+        if var and simdi_ - var[0] >= var[1][1]:
+            _onbellek.pop(k, None)
+
+
+def oda_al(mac_id: int, zorla: bool = False) -> tuple[dict, bool]:
+    """(Maç Odası yanıtı, tam mı). Tam yanıt maça yakınlığa göre sunucuda tutulur; aynı maça eşzamanlı istekler tek hesaba bağlanır.
+    Eksik yanıt (bir kaynak hata verdi) önbelleğe girmez. zorla: önbelleği atlayıp yeniden hesaplar (ısıtma)."""
+    if not zorla:
+        govde = _oda_onbellekten(mac_id)
+        if govde is not None:
+            return govde, True
+    with _oda_kilidi(mac_id):
+        if not zorla:
+            govde = _oda_onbellekten(mac_id)
+            if govde is not None:
+                return govde, True
+        govde, tam, kickoff = oda_hazirla(mac_id)
+        if tam:
+            _onbellek[("oda", mac_id)] = (time.monotonic(), (govde, oda_omru(kickoff)))
+            _oda_buda()
+        return govde, tam
+
+
+def _isit_calistir(mac_id: int) -> None:
+    """Maçın yanıtını uzun bekleme süresiyle hesaplayıp önbelleğe yazar (Skorjin okuması, formu ve tablolar ısınır)."""
+    token = _okuma_suresi.set(ODA_ISITMA_SURE_SN)
+    try:
+        oda_al(mac_id, zorla=True)
+    except Exception as e:  # noqa: BLE001 — ısıtma en iyi çabadır
+        print(f"maclar/oda: ısıtma hatası ({mac_id}): {e}")
+    finally:
+        _okuma_suresi.reset(token)
+        with _isinan_kilit:
+            _isinan.discard(mac_id)
+
+
+def _arka_planda(mac_id: int) -> threading.Thread | None:
+    """Maçı arka planda ısıtır; aynı maç zaten ısınıyorsa hiçbir şey yapmaz."""
+    with _isinan_kilit:
+        if mac_id in _isinan:
+            return None
+        _isinan.add(mac_id)
+    t = threading.Thread(target=_isit_calistir, args=(mac_id,), daemon=True)
+    t.start()
+    return t
+
+
 @router.get("/maclar/{mac_id}/oda")
-def mac_odasi(mac_id: int):
-    """Maç Odası: maç başlığı (takımların ligdeki sırası ve puanı), Skorjin görüşü ve analizler (form, gol, korner; her biri kendi kutularıyla, ayrı sayfada açılır). Tek uç; yeni kutu = mac_kutulari.py'ye yeni üretici. Veri olmayan kutu listeye girmez, hata dönmez."""
+def mac_odasi(mac_id: int, response: Response):
+    """Maç Odası: maç başlığı (takımların ligdeki sırası ve puanı), Skorjin görüşü ve analizler (form, gol, korner; her biri kendi kutularıyla, ayrı sayfada açılır). Tek uç; yeni kutu = mac_kutulari.py'ye yeni üretici. Veri olmayan kutu listeye girmez, hata dönmez.
+    Tam yanıt önbelleklenir ve Cache-Control ile istemcilere izin verilir; bir kaynak hata verdiyse yanıt eksiktir ve `no-store` gelir (bir sonraki istek yeniden dener)."""
     if mac_id < 1:
         raise HTTPException(status_code=422, detail="Geçersiz maç")
+    govde, tam = oda_al(mac_id)
+    response.headers["Cache-Control"] = ODA_TAM_BASLIK if tam else "no-store"
+    return govde
+
+
+def oda_hazirla(mac_id: int) -> tuple[dict, bool, datetime | None]:
+    """(yanıt, tam mı, maç başlama zamanı). Tam: hiçbir kaynak hata vermedi (veri olmaması hata değildir)."""
+    tam = True
     try:
         gorus, tasinan = mk.gorus_kutusu(okuma_modeli_al(mac_id))
     except Exception as e:
         print(f"maclar/oda: görüş alınamadı ({mac_id}): {e}")
-        gorus, tasinan = None, {}
+        gorus, tasinan, tam = None, {}, False
     gol_kutulari = []
     korner_kutulari = []
 
@@ -201,6 +312,7 @@ def mac_odasi(mac_id: int):
         mac = mac_bilgisi_al(mac_id)
     except Exception as e:
         print(f"maclar/oda: maç bilgisi alınamadı ({mac_id}): {e}")
+        tam = False
 
     form_kutulari = []
     if mac is not None:
@@ -209,7 +321,7 @@ def mac_odasi(mac_id: int):
             bloklar = form_bloklari_al(mac_id)
         except Exception as e:                                             # Skorjin kapalıysa da son maçlar veritabanından gelir (sezon ve gidişat olmadan)
             print(f"maclar/oda: Skorjin formu alınamadı ({mac_id}): {e}")
-            bloklar = {}
+            bloklar, tam = {}, False
         son_maclar = {}
         ligler = tuple(i for i in dict.fromkeys((mac.get("league_id"), mac.get("parent_league_id"))) if i is not None)
         if mac.get("kickoff") and ligler:                                  # lig kimliği yoksa tüm yarışmalar çekilmez: Skorjin yedeği (kendi turnuva süzgeciyle)
@@ -219,10 +331,12 @@ def mac_odasi(mac_id: int):
                     son_maclar[kimlik] = son_maclar_al(kimlik, tarih, ligler)
                 except Exception as e:
                     print(f"maclar/oda: son maçlar alınamadı ({mac_id}, takım {kimlik}): {e}")
+                    tam = False
         try:
             form_kutulari = mk.form_kutulari(bloklar, ev_id, dep_id, son_maclar, [mac.get("home_team") or "", mac.get("away_team") or ""], mac.get("league"))
         except Exception as e:
             print(f"maclar/oda: form analizi üretilemedi ({mac_id}): {e}")
+            tam = False
 
     baslik = None
     if mac is not None:
@@ -235,6 +349,7 @@ def mac_odasi(mac_id: int):
                 t = lig_takimlari_al(aday)
             except Exception as e:
                 print(f"maclar/oda: lig tablosu alınamadı ({mac_id}, lig {aday}): {e}")
+                tam = False
                 continue
             if {t_["takim_id"] for t_ in t} >= {ev_id, dep_id}:
                 tablo, lig_id = t, aday
@@ -245,9 +360,10 @@ def mac_odasi(mac_id: int):
                 baslik = mk.mac_basligi(lig_puan_durumu_al(lig_id), ev_id, dep_id)
             except Exception as e:
                 print(f"maclar/oda: puan durumu alınamadı ({mac_id}): {e}")
+                tam = False
             gol_kutulari.extend(mk.gol_kutulari(tablo, ev_id, dep_id, tasinan.get("Beklenen gol"), lig_ad, turnuva))
             kg = mk.kg_kutusu(tablo, ev_id, dep_id, mk.kg_beklenen(lig_id, tasinan.get("Karşılıklı gol")), lig_ad)
             if kg:
                 gol_kutulari.append(kg)
             korner_kutulari = mk.korner_kutulari(tablo, ev_id, dep_id, tasinan.get("Beklenen korner"), lig_ad, turnuva)
-    return {"mac_id": mac_id, "baslik": baslik, "gorus": gorus, "analizler": mk.analiz_listesi(gol_kutulari, form_kutulari, korner_kutulari)}
+    return {"mac_id": mac_id, "baslik": baslik, "gorus": gorus, "analizler": mk.analiz_listesi(gol_kutulari, form_kutulari, korner_kutulari)}, tam, _kickoff(mac)

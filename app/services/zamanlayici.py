@@ -5,6 +5,7 @@ ZAMANLAYICI=1 ortam değişkeniyle açılır (varsayılan kapalı; testler ve ye
 """
 import logging
 import os
+from datetime import datetime, timedelta, timezone
 from typing import Callable, List, Optional, Tuple
 
 log = logging.getLogger("zamanlayici")
@@ -99,6 +100,14 @@ def _st_yayin_baglantisi() -> None:
         log.exception("spor toto yayın bağlantısı senkronu hata verdi")
 
 
+def _oda_isit() -> None:
+    from app.services import oda_isitma
+    try:
+        log.info("oda ısıtma: %s", oda_isitma.isit())
+    except Exception:  # noqa: BLE001 — ısıtma en iyi çabadır, diğer işler durmasın
+        log.exception("oda ısıtma hata verdi")
+
+
 def isler() -> List[Tuple[str, dict, Callable[[], None]]]:
     """(kimlik, cron alanları, iş). GitHub iş akışlarının eski planıyla aynı saatler."""
     return [
@@ -115,6 +124,7 @@ def isler() -> List[Tuple[str, dict, Callable[[], None]]]:
         ("spor-toto-oynanma", dict(hour="*/6", minute="5"), _st_oynanma),
         ("skorjin-kupon-sonuc", dict(hour="*/2", minute="35"), _skorjin_kupon_sonuc),
         ("spor-toto-yayin-baglantisi", dict(hour="*", minute="12,42"), _st_yayin_baglantisi),
+        ("oda-isit", dict(hour="4-23", minute="20,50"), _oda_isit),     # prematch koşuları (:00/:30) bittikten sonra; dağıtımdan 90 sn sonra da bir kez (bellek önbelleği boşalır)
     ]
 
 
@@ -125,7 +135,8 @@ def baslat(calistir: bool = True):
     from apscheduler.triggers.cron import CronTrigger
     s = BackgroundScheduler(timezone="UTC")
     for ad, alanlar, is_ in isler():
-        s.add_job(is_, CronTrigger(timezone="UTC", **alanlar), id=ad, max_instances=1, coalesce=True, misfire_grace_time=600)
+        ek = {"next_run_time": datetime.now(timezone.utc) + timedelta(seconds=90)} if ad == "oda-isit" and calistir else {}
+        s.add_job(is_, CronTrigger(timezone="UTC", **alanlar), id=ad, max_instances=1, coalesce=True, misfire_grace_time=600, **ek)
     if calistir:
         s.start()
         log.info("zamanlayıcı başladı: %s", ", ".join(j.id for j in s.get_jobs()))
