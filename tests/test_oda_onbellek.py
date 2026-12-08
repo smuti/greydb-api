@@ -126,3 +126,49 @@ def test_isitma_uzun_sureyle_hesaplar_ve_onbellege_yazar(monkeypatch):
     assert kullanilan == [mr.ODA_ISITMA_SURE_SN]
     assert ("oda", 42) in mr._onbellek                                                   # tam yanıt hazır
     assert 42 not in mr._isinan
+
+
+# ---- bayat sun, arka planda yenile ----
+def eski_yaz(mac_id, yas_sn, govde=None):
+    mr._onbellek[("oda", mac_id)] = (time.monotonic() - yas_sn, (govde or {"mac_id": mac_id, "eski": True}, 120))
+
+
+def test_suresi_dolmus_yanit_hemen_verilir_ve_arka_planda_yenilenir(monkeypatch):
+    c = kur(monkeypatch)
+    yenilenen = []
+    monkeypatch.setattr(mr, "_arka_planda", lambda mac_id: yenilenen.append(mac_id))
+    eski_yaz(42, yas_sn=121)
+    govde, tam = mr.oda_al(42)
+    assert govde == {"mac_id": 42, "eski": True} and tam is True
+    assert yenilenen == [42] and c["okuma"] == 0                                        # kullanıcı hesabı beklemedi
+
+
+def test_taze_yanit_icin_yenileme_baslatilmaz(monkeypatch):
+    kur(monkeypatch)
+    monkeypatch.setattr(mr, "_arka_planda", lambda mac_id: pytest.fail("çalışmamalı"))
+    eski_yaz(42, yas_sn=30)
+    assert mr.oda_al(42)[0]["eski"] is True
+
+
+def test_cok_bayat_yanit_verilmez_bekleyerek_yeniden_hesaplanir(monkeypatch):
+    c = kur(monkeypatch)
+    monkeypatch.setattr(mr, "_arka_planda", lambda mac_id: pytest.fail("senkron hesaplanmalı"))
+    eski_yaz(42, yas_sn=mr.ODA_BAYAT_SN + 1)
+    govde, tam = mr.oda_al(42)
+    assert "eski" not in govde and c["okuma"] == 1 and tam is True
+
+
+def test_zorla_bayat_yaniti_atlar_ve_yeniden_hesaplar(monkeypatch):
+    c = kur(monkeypatch)
+    eski_yaz(42, yas_sn=121)
+    govde, _ = mr.oda_al(42, zorla=True)
+    assert "eski" not in govde and c["okuma"] == 1
+
+
+def test_buda_yalniz_bayat_suresini_asanlari_atar(monkeypatch):
+    monkeypatch.setattr(mr, "ODA_EN_COK", 1)
+    eski_yaz(1, yas_sn=121)                                                              # süresi dolmuş ama hâlâ sunulabilir
+    eski_yaz(2, yas_sn=mr.ODA_BAYAT_SN + 1)
+    eski_yaz(3, yas_sn=0)
+    mr._oda_buda()
+    assert ("oda", 1) in mr._onbellek and ("oda", 2) not in mr._onbellek and ("oda", 3) in mr._onbellek

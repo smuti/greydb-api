@@ -14,10 +14,12 @@ def temizle():
     mr._onbellek.clear()
 
 
-def taze_yaz(mac_id, yas_sn=0.0):
+def taze_yaz(mac_id, yas_sn=0.0, govde=True):
     t = time.monotonic() - yas_sn
     mr._onbellek[("okuma", mac_id)] = (t, {})
     mr._onbellek[("form", mac_id)] = (t, {})
+    if govde:
+        mr._onbellek[("oda", mac_id)] = (t, ({}, 120))
 
 
 def test_taze_olmayanlar_isitilir_tazeler_atlanir(monkeypatch):
@@ -58,3 +60,13 @@ def test_sure_butcesi_dolunca_kalanlar_birakilir(monkeypatch):
     monkeypatch.setattr(mr, "_isit_calistir", lambda mac_id: isitilan.append(mac_id) or time.sleep(0.05))
     r = oi.isit(idler=lambda saat: list(range(1, 200)), es_zamanli=1, en_cok_sn=0.2)
     assert 0 < len(isitilan) < 199 and r["isitilan"] == len(isitilan)
+
+
+def test_okuma_ve_form_taze_ama_tam_yanit_dusmusse_yeniden_hazirlanir(monkeypatch):
+    taze_yaz(1, govde=False)                                   # tam yanıt süresi dolup atılmış
+    taze_yaz(2, yas_sn=oi.GOVDE_TAZE_SN + 60)                   # tam yanıt çok bayat
+    taze_yaz(3)
+    isitilan = []
+    monkeypatch.setattr(mr, "_isit_calistir", lambda mac_id: isitilan.append(mac_id))
+    r = oi.isit(idler=lambda saat: [1, 2, 3])
+    assert sorted(isitilan) == [1, 2] and r == {"aday": 3, "isitilan": 2, "taze": 1}

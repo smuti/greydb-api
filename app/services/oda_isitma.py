@@ -12,6 +12,7 @@ log = logging.getLogger("oda_isitma")
 UFUK_SAAT = 48
 ES_ZAMANLI = 3                  # Skorjin ve veritabanı aynı anda en çok bu kadar maç hesaplasın
 TAZE_SN = 3 * 3600              # okuma ve form bundan tazeyse atlanır (önbellek ömrü 6 saat: yaklaşan maçta hiç dolmaz)
+GOVDE_TAZE_SN = 2 * 3600        # tam yanıt bundan eskiyse (ya da düşmüşse) yenilenir: bayat sunma tek başına yetmez, hiç istenmeyen maç da hazır kalsın
 EN_COK_SN = 900                 # bir koşu bu süreyi aşarsa kalan maçlar bir sonrakine kalır
 
 _ADAY_SQL = """
@@ -27,7 +28,9 @@ def aday_idleri(saat: int) -> List[int]:
 
 def _taze_mi(mr, mac_id: int) -> bool:
     simdi = time.monotonic()
-    return all((v := mr._onbellek.get((k, mac_id))) is not None and simdi - v[0] < TAZE_SN for k in ("okuma", "form"))
+    kaynaklar = all((v := mr._onbellek.get((k, mac_id))) is not None and simdi - v[0] < TAZE_SN for k in ("okuma", "form"))
+    govde = mr._onbellek.get(("oda", mac_id))
+    return kaynaklar and govde is not None and simdi - govde[0] < GOVDE_TAZE_SN
 
 
 def isit(ufuk_saat: int = UFUK_SAAT, es_zamanli: int = ES_ZAMANLI, en_cok_sn: float = EN_COK_SN,

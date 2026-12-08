@@ -30,6 +30,7 @@ ODA_ISITMA_SURE_SN = 30.0     # arka plan ısıtmasında Skorjin soğuk hesabın
 ODA_UZAK_OMRU_SN = 600        # maça 6 saatten fazla varsa tam yanıt sunucuda 10 dk
 ODA_YAKIN_OMRU_SN = 120       # yakın, oynanan ya da tarihi bilinmeyen maç: 2 dk
 ODA_UZAK_ESIK = timedelta(hours=6)
+ODA_BAYAT_SN = 6 * 3600       # süresi dolmuş yanıt bu süreye kadar hemen sunulur, arka planda yenilenir (kullanıcı hesabı beklemez)
 ODA_EN_COK = 2000             # sunucuda tutulan tam yanıt sayısı; aşılınca süresi dolanlar atılır
 ODA_TAM_BASLIK = "public, max-age=60, s-maxage=120, stale-while-revalidate=300"     # Vercel kenarı ve istemciler; eksik yanıt "no-store"
 SKORJIN_ADRES = os.getenv("SKORJIN_URL", "https://skorjin-production.up.railway.app").rstrip("/")
@@ -216,11 +217,15 @@ def _kickoff(mac: dict | None) -> datetime | None:
         return None
 
 
-def _oda_onbellekten(mac_id: int) -> dict | None:
+def _oda_onbellekten(mac_id: int) -> tuple[dict | None, bool]:
+    """(yanıt, taze mi). Süresi dolmuş yanıt ODA_BAYAT_SN'ye kadar bayat olarak verilir; daha eskisi yok sayılır."""
     var = _onbellek.get(("oda", mac_id))
-    if var and time.monotonic() - var[0] < var[1][1]:
-        return var[1][0]
-    return None
+    if not var:
+        return None, False
+    yas = time.monotonic() - var[0]
+    if yas < var[1][1]:
+        return var[1][0], True
+    return (var[1][0], False) if yas < ODA_BAYAT_SN else (None, False)
 
 
 def _oda_kilidi(mac_id: int) -> threading.Lock:
@@ -238,20 +243,22 @@ def _oda_buda() -> None:
     simdi_ = time.monotonic()
     for k in anahtarlar:
         var = _onbellek.get(k)
-        if var and simdi_ - var[0] >= var[1][1]:
+        if var and simdi_ - var[0] >= ODA_BAYAT_SN:
             _onbellek.pop(k, None)
 
 
 def oda_al(mac_id: int, zorla: bool = False) -> tuple[dict, bool]:
-    """(Maç Odası yanıtı, tam mı). Tam yanıt maça yakınlığa göre sunucuda tutulur; aynı maça eşzamanlı istekler tek hesaba bağlanır.
+    """(Maç Odası yanıtı, tam mı). Tam yanıt maça yakınlığa göre sunucuda tutulur; süresi dolunca bile ODA_BAYAT_SN'ye kadar hemen verilir ve arka planda yenilenir; aynı maça eşzamanlı istekler tek hesaba bağlanır.
     Eksik yanıt (bir kaynak hata verdi) önbelleğe girmez. zorla: önbelleği atlayıp yeniden hesaplar (ısıtma)."""
     if not zorla:
-        govde = _oda_onbellekten(mac_id)
+        govde, taze = _oda_onbellekten(mac_id)
         if govde is not None:
+            if not taze:
+                _arka_planda(mac_id)                 # bayat yanıtı hemen ver, yenisini arkada hazırla
             return govde, True
     with _oda_kilidi(mac_id):
         if not zorla:
-            govde = _oda_onbellekten(mac_id)
+            govde, _ = _oda_onbellekten(mac_id)
             if govde is not None:
                 return govde, True
         govde, tam, kickoff = oda_hazirla(mac_id)
