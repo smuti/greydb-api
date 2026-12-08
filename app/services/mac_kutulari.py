@@ -452,3 +452,17 @@ def korner_kutulari(tablo: list[dict], ev_id: int, dep_id: int, beklenen: str | 
     kutular += [_takim_korner_kutusu(tablo, ev, True, lig_ad, turnuva), _takim_korner_kutusu(tablo, dep, False, lig_ad, turnuva)]
     ust = _korner_ust_kutusu(ev, dep, lig_ad)
     return kutular + ([ust] if ust else [])
+
+
+BASLAMIS_UYARISI = "Maç başladı. Görüş ve analizler maç öncesi okumadır."
+
+
+def baslamis_uyarisi(kickoff: str | None, simdi) -> str | None:
+    """Maç başlamışsa (kickoff geçmişse) ekranda gösterilecek etiket; yoksa ya da kickoff bilinmiyorsa None. Önbellekli yanıta istek anında eklenir."""
+    from datetime import datetime, timezone
+    try:
+        k = datetime.fromisoformat(str(kickoff).replace("Z", "+00:00"))
+    except (TypeError, ValueError):
+        return None
+    k = k if k.tzinfo else k.replace(tzinfo=timezone.utc)
+    return BASLAMIS_UYARISI if simdi >= k else None
