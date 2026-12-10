@@ -13,6 +13,7 @@ from app.routers.analysis_matches import analizli_mac_idleri
 from app.services import mac_kutulari as mk
 from app.services import mac_okumasi as mo
 from app.services import maclar_gun as mg
+from app.services.devre import Devre
 from app.services.skorjin_anahtar import skorjin_basliklari
 from app.services.db import execute_query
 
@@ -21,9 +22,16 @@ router = APIRouter(tags=["maclar"])
 MATCHFORGE = os.getenv("MATCHFORGE_URL", "https://web-production-0ce73.up.railway.app").rstrip("/")
 SURE_SN = 8.0
 BUGUN_OMRU_SN = 30        # bugünün listesi (canlı skorlar) kısa önbellek
+BUGUN_BAYAT_SN = 90       # taze süre dolduktan sonra bu yaşa kadar eski liste hemen verilir, yenisi arkada hazırlanır (canlı skor çok eskimesin)
 DIGER_OMRU_SN = 600
+DIGER_BAYAT_SN = 3600
 KURAL_OMRU_SN = 300
+KURAL_BAYAT_SN = 3600
 ANALIZ_OMRU_SN = 120
+ANALIZ_BAYAT_SN = 1800
+# /maclar/gun yanıtı için Vercel kenarı ve istemci önbellek başlıkları: bugün kısa (canlı skor), diğer günler uzun; hatalı yanıt başlık taşımaz.
+GUN_BUGUN_BASLIK = "public, max-age=10, s-maxage=15, stale-while-revalidate=60"
+GUN_DIGER_BASLIK = "public, max-age=60, s-maxage=120, stale-while-revalidate=600"
 OKUMA_OMRU_SN = 6 * 3600     # bir maç için 6 saatte en çok bir Skorjin çağrısı
 OKUMA_SURE_SN = 3.0
 ODA_ISITMA_SURE_SN = 30.0     # arka plan ısıtmasında Skorjin soğuk hesabını (5-9 sn) beklemeye değer
@@ -54,18 +62,80 @@ def _onbellekli(anahtar: tuple, omur: float, getir):
     return veri
 
 
+_yenileniyor: set[tuple] = set()          # arka planda yenilenen girdiler (aynı girdi aynı anda bir kez)
+_yenileniyor_kilit = threading.Lock()
+_girdi_kilitleri: dict[tuple, threading.Lock] = {}
+_girdi_kilit_koruma = threading.Lock()
+
+
+def _arka_plan(fn) -> None:
+    """Arka planda çalıştırır (testte aynı anda çalışacak şekilde değiştirilir)."""
+    threading.Thread(target=fn, daemon=True).start()
+
+
+def _girdi_kilidi(anahtar: tuple) -> threading.Lock:
+    with _girdi_kilit_koruma:
+        return _girdi_kilitleri.setdefault(anahtar, threading.Lock())
+
+
+def _onbellekli_bayat(anahtar: tuple, omur: float, bayat: float, getir):
+    """Süreli önbellek + bayat sunma: taze (yaş < omur) veri verilir; süresi dolmuş ama bayat pencerede (omur <= yaş < bayat) olan HEMEN verilir
+    ve yenisi arka planda (aynı girdi için tek seferde) hazırlanır, böylece kullanıcı kaynağı (matchforge, veritabanı) beklemez; pencereyi aşan ya da hiç
+    olmayan girdi beklenerek hesaplanır (eşzamanlı istekler tek hesap yapar). Hata olursa önbelleğe yazılmaz: arka plan yenilemesinde eski veri korunur,
+    bekleyen istekte istisna çağırana gider."""
+    simdi_ = time.monotonic()
+    var = _onbellek.get(anahtar)
+    if var:
+        yas = simdi_ - var[0]
+        if yas < omur:
+            return var[1]
+        if yas < bayat:
+            _arkada_yenile(anahtar, getir)
+            return var[1]
+    with _girdi_kilidi(anahtar):
+        var = _onbellek.get(anahtar)               # kilidi beklerken başka istek doldurmuş olabilir
+        if var and time.monotonic() - var[0] < omur:
+            return var[1]
+        veri = getir()
+        _onbellek[anahtar] = (time.monotonic(), veri)
+        return veri
+
+
+def _arkada_yenile(anahtar: tuple, getir) -> None:
+    with _yenileniyor_kilit:
+        if anahtar in _yenileniyor:
+            return
+        _yenileniyor.add(anahtar)
+
+    def is_():
+        try:
+            _onbellek[anahtar] = (time.monotonic(), getir())
+        except Exception as e:
+            print(f"maclar: arka plan yenilemesi başarısız {anahtar}: {e}")      # eski veri korunur
+        finally:
+            with _yenileniyor_kilit:
+                _yenileniyor.discard(anahtar)
+    _arka_plan(is_)
+
+
 def simdi() -> datetime:
     return datetime.now(timezone.utc)
 
 
+# matchforge art arda 3 kez hata verirse 20 sn çağrı kesilir (istekler 8 sn beklemez, havuz tıkanmaz); sonra tek deneme.
+MATCHFORGE_DEVRE = Devre(esik=3, acik_sn=20.0)
+
+
 def mac_listesi(tarih: str) -> list[dict]:
-    """matchforge günün maçları (tarih: YYYYMMDD). Ağ/HTTP hatasında istisna fırlatır."""
-    r = httpx.get(f"{MATCHFORGE}/api/matches/by-date", params={"date": tarih}, timeout=SURE_SN)
-    r.raise_for_status()
-    maclar = r.json().get("matches")
-    if not isinstance(maclar, list):
-        raise ValueError("matchforge yanıtı bozuk")
-    return maclar
+    """matchforge günün maçları (tarih: YYYYMMDD). Ağ/HTTP hatasında ya da devre açıkken istisna fırlatır."""
+    def cagri() -> list[dict]:
+        r = httpx.get(f"{MATCHFORGE}/api/matches/by-date", params={"date": tarih}, timeout=SURE_SN)
+        r.raise_for_status()
+        maclar = r.json().get("matches")
+        if not isinstance(maclar, list):
+            raise ValueError("matchforge yanıtı bozuk")
+        return maclar
+    return MATCHFORGE_DEVRE.cagir(cagri)
 
 
 def kurallar_oku() -> list[dict]:
@@ -91,6 +161,7 @@ def maclar_gun(
     sadece_skorjin: bool = Query(False, description="Yalnızca Skorjin ile konuşulabilen maçlar: takip ligi, iptal/ertelenmemiş (sayılar da buna göre)"),
     gecmis: int = Query(1, ge=0, le=7, description="Gün şeridinde bugünden önceki gün sayısı"),
     ileri: int = Query(6, ge=0, le=6, description="Gün şeridinde bugünden sonraki gün sayısı (en çok 6)"),
+    response: Response = None,
 ):
     bugun = mg.bugun_tsi(simdi())
     if tarih is None:
@@ -98,25 +169,38 @@ def maclar_gun(
     elif not mg.tarih_gecerli(tarih):
         raise HTTPException(status_code=422, detail="Geçersiz tarih")
     tarih = mg.tarihi_sinirla(tarih, bugun, ileri)
-    omur = BUGUN_OMRU_SN if tarih == bugun else DIGER_OMRU_SN
+    omur, bayat = (BUGUN_OMRU_SN, BUGUN_BAYAT_SN) if tarih == bugun else (DIGER_OMRU_SN, DIGER_BAYAT_SN)
 
     try:
-        maclar = _onbellekli(("mac", tarih), omur, lambda: mac_listesi(tarih.replace("-", "")))
+        maclar = _onbellekli_bayat(("mac", tarih), omur, bayat, lambda: mac_listesi(tarih.replace("-", "")))
     except Exception as e:
         print(f"maclar: matchforge okunamadı ({tarih}): {e}")
         raise HTTPException(status_code=502, detail="Maç listesi alınamadı")
 
     try:
-        kurallar = mg.kurallari_coz({"leagues": _onbellekli(("kural",), KURAL_OMRU_SN, kurallar_oku)})
+        kurallar = mg.kurallari_coz({"leagues": _onbellekli_bayat(("kural",), KURAL_OMRU_SN, KURAL_BAYAT_SN, kurallar_oku)})
     except Exception:
         kurallar = mg.VARSAYILAN_KURALLAR
     try:
-        analiz = _onbellekli(("analiz", tarih), ANALIZ_OMRU_SN, lambda: analizli_idler(tarih))
+        analiz = _onbellekli_bayat(("analiz", tarih), ANALIZ_OMRU_SN, ANALIZ_BAYAT_SN, lambda: analizli_idler(tarih))
     except Exception as e:
         print(f"maclar: analiz işareti okunamadı ({tarih}): {e}")
         analiz = set()    # rozet susar, liste çalışır
 
+    if response is not None:
+        response.headers["Cache-Control"] = GUN_BUGUN_BASLIK if tarih == bugun else GUN_DIGER_BASLIK
     return mg.gun_yaniti(tarih, bugun, maclar, kurallar, set(analiz), durum, sadece_skorjin, gecmis, ileri)
+
+
+def maclar_isit() -> None:
+    """Açılışta bugünün listesini, kuralları ve analiz işaretini önbelleğe koyar: dağıtımdan sonraki ilk kullanıcı soğuk yanıt almasın. Hata uygulamayı bozmaz."""
+    try:
+        bugun = mg.bugun_tsi(simdi())
+        _onbellekli_bayat(("mac", bugun), BUGUN_OMRU_SN, BUGUN_BAYAT_SN, lambda: mac_listesi(bugun.replace("-", "")))
+        _onbellekli_bayat(("kural",), KURAL_OMRU_SN, KURAL_BAYAT_SN, kurallar_oku)
+        _onbellekli_bayat(("analiz", bugun), ANALIZ_OMRU_SN, ANALIZ_BAYAT_SN, lambda: analizli_idler(bugun))
+    except Exception as e:
+        print(f"maclar: ısıtma başarısız: {e}")
 
 
 def skorjin_okuma(mac_id: int) -> dict:
