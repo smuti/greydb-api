@@ -277,7 +277,7 @@ def _mac_cikti(m: dict, analiz: set, ad_cevir: bool, takipli: bool) -> dict:
         "id": m["id"], "kickoff": m.get("kickoff"), "durum": d, "etiket": _etiket(m, d),
         "ev": _takim(m.get("home") or {}, skor_var, ad_cevir), "dep": _takim(m.get("away") or {}, skor_var, ad_cevir),
         "skorjin": takipli and d not in ("iptal", "ertelendi"),
-        "oda": takipli and d == "yaklasan",   # Maç Odası girişi: maç öncesi okuma; başlayınca (canlı, biten) kapanır, satır skor ve dakika gösterir
+        "oda": takipli and d not in ("iptal", "ertelendi"),   # Maç Odası girişi: yaklaşanda maç öncesi okuma, canlıda canlı ekran, bitende maç sonu (aynı ekran, /canli ucu)
         "analiz": m["id"] in analiz,       # yayında analizimiz var ("Analiz" rozeti); Skorjin düğmesinden ayrıdır
     }
 

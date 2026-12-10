@@ -8,8 +8,10 @@ from datetime import date, datetime, timedelta, timezone
 
 import httpx
 from fastapi import APIRouter, HTTPException, Query, Response
+from fastapi.responses import JSONResponse
 
 from app.routers.analysis_matches import analizli_mac_idleri
+from app.services import canli_mac as cm
 from app.services import mac_kutulari as mk
 from app.services import mac_okumasi as mo
 from app.services import maclar_gun as mg
@@ -40,6 +42,9 @@ ODA_YAKIN_OMRU_SN = 120       # yakın, oynanan ya da tarihi bilinmeyen maç: 2 
 ODA_UZAK_ESIK = timedelta(hours=6)
 ODA_BAYAT_SN = 6 * 3600       # süresi dolmuş yanıt bu süreye kadar hemen sunulur, arka planda yenilenir (kullanıcı hesabı beklemez)
 ODA_EN_COK = 2000             # sunucuda tutulan tam yanıt sayısı; aşılınca süresi dolanlar atılır
+CANLI_OMRU_SN = 20            # canlı maç verisi sunucuda 20 sn taze: istemciler dakikada bir sorar, kaynak maç başına en çok 3 kez/dk yüklenir
+CANLI_BAYAT_SN = 120          # süresi dolan canlı veri bu süreye kadar hemen sunulur, arka planda yenilenir
+CANLI_BASLIK = "public, max-age=15, s-maxage=20, stale-while-revalidate=40"
 ODA_TAM_BASLIK = "public, max-age=60, s-maxage=120, stale-while-revalidate=300"     # Vercel kenarı ve istemciler; eksik yanıt "no-store"
 SKORJIN_ADRES = os.getenv("SKORJIN_URL", "https://skorjin-production.up.railway.app").rstrip("/")
 
@@ -374,6 +379,34 @@ def _arka_planda(mac_id: int) -> threading.Thread | None:
     t = threading.Thread(target=_isit_calistir, args=(mac_id,), daemon=True)
     t.start()
     return t
+
+
+def canli_ham_al(mac_id: int) -> dict:
+    """matchforge canlı maç verisi (olaylar, kadro, istatistik). Ağ/HTTP hatasında ya da devre açıkken istisna fırlatır."""
+    def cagri() -> dict:
+        r = httpx.get(f"{MATCHFORGE}/api/matches/live", params={"match_id": str(mac_id)}, timeout=SURE_SN)
+        r.raise_for_status()
+        v = r.json()
+        if not isinstance(v, dict):
+            raise ValueError("matchforge yanıtı bozuk")
+        return v
+    return MATCHFORGE_DEVRE.cagir(cagri)
+
+
+@router.get("/maclar/{mac_id}/canli")
+def mac_canli(mac_id: int, response: Response):
+    """Canlı (ve biten) maç ekranı: skor ve dakika, olay akışı (gol, penaltı, kart, değişiklik, VAR), sahadaki oyuncular, gerçek istatistikler, veri kalitesi.
+    Kaynak 20 sn önbelleklenir; hata ya da veri yoksa `no-store` ile 503 (istemci son yanıtı gösterip yeniden dener)."""
+    if mac_id < 1:
+        raise HTTPException(status_code=422, detail="Geçersiz maç")
+    try:
+        ham = _onbellekli_bayat(("canli", mac_id), CANLI_OMRU_SN, CANLI_BAYAT_SN, lambda: canli_ham_al(mac_id))
+        govde = cm.hazirla(ham, simdi())
+    except Exception as e:
+        print(f"maclar: canlı veri okunamadı ({mac_id}): {e}")
+        return JSONResponse({"detail": "Canlı veri şu an alınamıyor"}, status_code=503, headers={"Cache-Control": "no-store"})
+    response.headers["Cache-Control"] = CANLI_BASLIK
+    return {**govde, "id": mac_id}
 
 
 @router.get("/maclar/{mac_id}/oda")
