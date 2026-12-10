@@ -189,7 +189,7 @@ def maclar_gun(
 
     if response is not None:
         response.headers["Cache-Control"] = GUN_BUGUN_BASLIK if tarih == bugun else GUN_DIGER_BASLIK
-    return mg.gun_yaniti(tarih, bugun, maclar, kurallar, set(analiz), durum, sadece_skorjin, gecmis, ileri)
+    return mg.gun_yaniti(tarih, bugun, maclar, kurallar, set(analiz), durum, sadece_skorjin, gecmis, ileri, simdi=datetime.now(timezone.utc))
 
 
 def maclar_isit() -> None:

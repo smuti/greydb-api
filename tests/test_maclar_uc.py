@@ -1,5 +1,5 @@
 """GET /api/maclar/gun: günün maçları (web ve mobil ortak). Veri kaynakları (matchforge, veritabanı) taklit edilir; yanıt biçimi, sınırlar ve hata yolları sınanır."""
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import pytest
 from fastapi.testclient import TestClient
@@ -75,7 +75,7 @@ def test_en_ileri_gunden_sonrasi_en_ileri_gune_cekilir(monkeypatch):
 
 
 def test_durum_filtresi_yalnizca_listeyi_daraltir_sayilar_ayni_kalir(monkeypatch):
-    kur(monkeypatch, maclar=[mac(1, 71, "Super Lig", "TUR", started=True), mac(2, 71, "Super Lig", "TUR")])
+    kur(monkeypatch, maclar=[mac(1, 71, "Super Lig", "TUR", started=True, kickoff=(datetime.now(timezone.utc) - timedelta(minutes=30)).strftime("%Y-%m-%dT%H:%M:%SZ")), mac(2, 71, "Super Lig", "TUR")])
     j = client.get("/api/maclar/gun?durum=canli").json()
     assert [m["id"] for g in j["takip"] for m in g["maclar"]] == [1]
     assert j["sayilar"] == {"tumu": 2, "canli": 1, "biten": 0, "yaklasan": 1}

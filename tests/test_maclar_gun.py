@@ -236,3 +236,37 @@ def test_oda_alani_maç_odasi_girisi_yalniz_baslamamis_takip_ligi_macinda_acik()
     by = {m["id"]: m for g in y["takip"] + y["diger"] for m in g["maclar"]}
     assert {i: by[i]["oda"] for i in by} == {1: True, 2: False, 3: False, 4: False, 5: False, 6: False, 7: False}
     assert by[2]["skorjin"] and by[4]["skorjin"]                                                             # Skorjin düğmesi (web) değişmedi
+
+
+# --- bayat "canlı" işareti: kaynak started=true derken saat tutmuyorsa canlı sayılmaz ---
+def _t(iso):
+    return datetime.fromisoformat(iso.replace("Z", "+00:00"))
+
+
+def test_basladi_isareti_var_ama_baslama_saati_cok_ilerideyse_canli_degil_yaklasan():
+    m = mac(165, "1. Lig", "TUR", kickoff="2026-12-10T12:30:00Z", started=True)
+    assert mg.durumu(m, _t("2026-12-10T12:11:00Z")) == "yaklasan"   # 19 dk erken
+
+
+def test_baslama_saatine_birkac_dakika_kala_baslama_isareti_canli_sayilir():
+    m = mac(165, "1. Lig", "TUR", kickoff="2026-12-10T12:30:00Z", started=True)
+    assert mg.durumu(m, _t("2026-12-10T12:25:00Z")) == "canli"      # saat farkı payı (10 dk)
+
+
+def test_dort_saatten_eski_hala_bitmemis_gorunen_mac_canli_kalmaz_biten_olur():
+    m = mac(165, "1. Lig", "TUR", kickoff="2026-12-10T08:00:00Z", started=True)
+    assert mg.durumu(m, _t("2026-12-10T12:30:00Z")) == "biten"
+    assert mg.durumu(m, _t("2026-12-10T10:30:00Z")) == "canli"      # 2,5 saat: uzatma/penaltı olabilir
+
+
+def test_saat_verilmezse_eski_davranis_korunur():
+    m = mac(165, "1. Lig", "TUR", kickoff="2026-12-10T08:00:00Z", started=True)
+    assert mg.durumu(m) == "canli"
+
+
+def test_gun_yanitinda_bayat_canli_listeye_yaklasan_olarak_girer_ve_canli_sayilmaz():
+    m = mac(71, "Super Lig", "TUR", id_=9, kickoff="2026-12-10T12:30:00Z", started=True)
+    y = mg.gun_yaniti("2026-12-10", "2026-12-10", [m], K, set(), "tumu", False, simdi=_t("2026-12-10T12:11:00Z"))
+    s = y["takip"][0]["maclar"][0]
+    assert s["durum"] == "yaklasan" and s["ev"]["skor"] is None and s["etiket"] == "15:30"
+    assert y["sayilar"]["canli"] == 0
