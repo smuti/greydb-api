@@ -97,15 +97,43 @@ def takip_ligi(m: dict, kurallar: list[dict]):
     return None
 
 
-def durumu(m: dict) -> str:
+ERKEN_BASLADI_PAYI_SN = 10 * 60        # "başladı" işareti, başlama saatinden en fazla bu kadar önce kabul edilir (saat farkı payı)
+EN_UZUN_MAC_SN = 4 * 3600              # uzatma + penaltı dahil bir maç bundan uzun sürmez; sonrası bayat işaret sayılır
+
+
+def durumu(m: dict, simdi: datetime | None = None) -> str:
+    """`simdi` verilirse kaynağın bayat "başladı" işareti düzeltilir: başlama saatine çok varken canlı sayılmaz (yaklasan), 4 saati geçmişse canlı kalmaz (biten)."""
     # FotMob ertelemede de cancelled:true verir; ayırt eden status_id 5 ("PP")
     if m.get("cancelled"):
         return "ertelendi" if m.get("status_id") == 5 else "iptal"
     if m.get("finished"):
         return "biten"
     if m.get("started"):
+        if simdi is not None:
+            fark = simdi.timestamp() - _kickoff_ms_sn(m)
+            if fark < -ERKEN_BASLADI_PAYI_SN:
+                return "yaklasan"
+            if fark > EN_UZUN_MAC_SN:
+                return "biten"
         return "canli"
     return "yaklasan"
+
+
+def _kickoff_ms_sn(m: dict) -> float:
+    try:
+        return datetime.fromisoformat(str(m.get("kickoff")).replace("Z", "+00:00")).timestamp()
+    except ValueError:
+        return float("nan")   # saat okunamazsa kıyaslar yanlış çıkar, işaret olduğu gibi kalır
+
+
+def bayat_duzelt(m: dict, simdi: datetime) -> dict:
+    """Maçın bayat başladı işaretini düzeltilmiş bir kopya olarak verir; geri kalan her yer durumu yeniden hesaplamadan okur."""
+    d = durumu(m, simdi)
+    if d == "yaklasan" and m.get("started") and not m.get("finished"):
+        return {**m, "started": False}
+    if d == "biten" and not m.get("finished"):
+        return {**m, "finished": True}
+    return m
 
 
 def _kickoff_ms(m: dict) -> float:
@@ -264,8 +292,10 @@ def _grup_cikti(g: dict, analiz: set) -> dict:
     }
 
 
-def gun_yaniti(tarih: str, bugun: str, maclar: list[dict], kurallar: list[dict], analiz_idleri: set, durum: str, sadece_skorjin: bool, gecmis: int = 1, ileri: int = 6) -> dict:
+def gun_yaniti(tarih: str, bugun: str, maclar: list[dict], kurallar: list[dict], analiz_idleri: set, durum: str, sadece_skorjin: bool, gecmis: int = 1, ileri: int = 6, simdi: datetime | None = None) -> dict:
     """İstemcinin çizeceği hazır yanıt. `sadece_skorjin`: yalnızca Skorjin ile konuşulabilen maçlar (takip ligi, iptal/ertelenmemiş); sayılar da buna göre."""
+    if simdi is not None:
+        maclar = [bayat_duzelt(m, simdi) for m in maclar]
     if sadece_skorjin:
         maclar = [m for m in maclar if skorjin_var(m, kurallar)]
     g = grupla(maclar, durum, kurallar)
