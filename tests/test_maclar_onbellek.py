@@ -161,7 +161,7 @@ def test_baska_gunun_yaniti_uzun_kenar_onbellegi_basligi_tasir(monkeypatch):
     kur(monkeypatch)
     r = client.get("/api/maclar/gun?tarih=2026-12-09")
     assert r.status_code == 200
-    assert r.headers["cache-control"] == "public, max-age=60, s-maxage=120, stale-while-revalidate=600"
+    assert r.headers["cache-control"] == "public, max-age=60, s-maxage=600, stale-while-revalidate=3600"
 
 
 def test_hatali_yanit_kenarda_onbellege_alinmaz(monkeypatch):

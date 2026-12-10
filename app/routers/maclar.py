@@ -31,7 +31,7 @@ ANALIZ_OMRU_SN = 120
 ANALIZ_BAYAT_SN = 1800
 # /maclar/gun yanıtı için Vercel kenarı ve istemci önbellek başlıkları: bugün kısa (canlı skor), diğer günler uzun; hatalı yanıt başlık taşımaz.
 GUN_BUGUN_BASLIK = "public, max-age=10, s-maxage=15, stale-while-revalidate=60"
-GUN_DIGER_BASLIK = "public, max-age=60, s-maxage=120, stale-while-revalidate=600"
+GUN_DIGER_BASLIK = "public, max-age=60, s-maxage=600, stale-while-revalidate=3600"
 OKUMA_OMRU_SN = 6 * 3600     # bir maç için 6 saatte en çok bir Skorjin çağrısı
 OKUMA_SURE_SN = 3.0
 ODA_ISITMA_SURE_SN = 30.0     # arka plan ısıtmasında Skorjin soğuk hesabını (5-9 sn) beklemeye değer
