@@ -48,6 +48,22 @@ def istatistikler(stats: dict) -> tuple[list[dict], str]:
     return satirlar, "tam"
 
 
+GOL_TURLERI = ("gol", "penalti_golu", "kendi_kalesine")
+
+
+def ilk_yari_skoru(olaylar: list, toplam: tuple) -> list[int] | None:
+    """Biten maçın ilk yarı skoru, gol olaylarının yeni skorundan (ilk yarı: dakika <= 45, uzatma dahil). Olaylar maçın tüm golünü açıklamıyorsa
+    (küçük liglerde kaynak gol olayı vermeyebilir) ya da skor bilinmiyorsa uydurulmaz: None."""
+    goller = [o for o in olaylar if isinstance(o, dict) and o.get("tur") in GOL_TURLERI]
+    if len(goller) != sum(toplam):
+        return None
+    ilk = [o for o in goller if isinstance(o.get("dk"), (int, float)) and o["dk"] <= 45]
+    if not ilk:
+        return [0, 0]
+    skor = ilk[-1].get("skor")
+    return [skor[0], skor[1]] if isinstance(skor, list) and len(skor) == 2 else None
+
+
 def _kickoff(m: dict) -> datetime | None:
     try:
         return datetime.fromisoformat(str(m.get("kickoff")).replace("Z", "+00:00"))
@@ -75,7 +91,9 @@ def hazirla(ham: dict, simdi: datetime) -> dict:
         "dep": {"id": m.get("away_team_id"), "ad": m.get("away_team"), "skor": skor.get("away") if skor_var else None},
     }
     if d == "yaklasan":
-        return {**cikti, "veri_kalitesi": "yok", "olaylar": [], "saha": {"ev": {"formasyon": None, "oyuncular": []}, "dep": {"formasyon": None, "oyuncular": []}}, "istatistikler": []}
+        return {**cikti, "ilk_yari": None, "veri_kalitesi": "yok", "olaylar": [], "saha": {"ev": {"formasyon": None, "oyuncular": []}, "dep": {"formasyon": None, "oyuncular": []}}, "istatistikler": []}
     satirlar, kalite = istatistikler(ham.get("stats"))
-    return {**cikti, "veri_kalitesi": kalite, "olaylar": ham.get("zaman_cizgisi") or [], "saha": ham.get("saha") or {"ev": {"formasyon": None, "oyuncular": []}, "dep": {"formasyon": None, "oyuncular": []}},
+    olaylar = ham.get("zaman_cizgisi") or []
+    ilk = ilk_yari_skoru(olaylar, (skor.get("home") or 0, skor.get("away") or 0)) if d == "biten" else None
+    return {**cikti, "ilk_yari": ilk, "veri_kalitesi": kalite, "olaylar": ham.get("zaman_cizgisi") or [], "saha": ham.get("saha") or {"ev": {"formasyon": None, "oyuncular": []}, "dep": {"formasyon": None, "oyuncular": []}},
             "istatistikler": satirlar}

@@ -129,3 +129,25 @@ def test_uc_kaynak_hatasinda_503_no_store(monkeypatch):
 
 def test_uc_gecersiz_mac_422():
     assert client.get("/api/maclar/0/canli").status_code == 422
+
+
+# --- ilk yarı skoru (biten maçta başlıkta) ---
+def test_biten_macta_ilk_yari_skoru_olaylardan():
+    ol = [{"dk": 10, "ek": None, "takim": "ev", "tur": "gol", "skor": [1, 0]}, {"dk": 45, "ek": 2, "takim": "dep", "tur": "gol", "skor": [1, 1]},
+          {"dk": 50, "ek": None, "takim": "ev", "tur": "gol", "skor": [2, 1]}]
+    y = cm.hazirla(ham(match={"status": "finished", "period": "FT", "minute": 90}, zaman_cizgisi=ol), SIMDI)
+    assert y["ilk_yari"] == [1, 1]
+
+
+def test_ilk_yari_golsuzse_0_0_skor_bilinmiyorsa_yok_canlida_yok():
+    assert cm.hazirla(ham(match={"status": "finished", "score": {"home": 0, "away": 0}}, zaman_cizgisi=[]), SIMDI)["ilk_yari"] == [0, 0]
+    ol = [{"dk": 10, "ek": None, "takim": "ev", "tur": "gol", "skor": None}]
+    assert cm.hazirla(ham(match={"status": "finished"}, zaman_cizgisi=ol), SIMDI)["ilk_yari"] is None
+    assert cm.hazirla(ham(), SIMDI)["ilk_yari"] is None            # canlı maçta gösterilmez
+    ikinci = [{"dk": 60, "ek": None, "takim": "ev", "tur": "gol", "skor": [1, 0]}]
+    assert cm.hazirla(ham(match={"status": "finished", "score": {"home": 1, "away": 0}}, zaman_cizgisi=ikinci), SIMDI)["ilk_yari"] == [0, 0]
+
+
+def test_ilk_yari_olay_verisi_eksikse_uydurulmaz():
+    # 2-1 bitmiş ama kaynak hiç gol olayı vermemiş (küçük lig): "0-0" demek yanlış olur
+    assert cm.hazirla(ham(match={"status": "finished"}, zaman_cizgisi=[]), SIMDI)["ilk_yari"] is None
