@@ -1,6 +1,8 @@
 """
 GreyDB API - Futbol Maç Verileri ve İstatistikleri
 """
+import threading
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -149,3 +151,11 @@ def veri_ozetini_isit():
     from app.services.db import execute_query
     from app.services.veri_ozeti import isin, ozet_olustur
     threading.Thread(target=lambda: isin(lambda: ozet_olustur(execute_query)), daemon=True).start()
+
+
+@app.on_event("startup")
+def maclar_listesini_isit():
+    """Sunucu açılırken günün maç listesini, kuralları ve analiz işaretini arka planda önbelleğe koyar: dağıtımdan sonraki ilk kullanıcı soğuk yanıt almasın."""
+    from app.routers import maclar
+
+    threading.Thread(target=maclar.maclar_isit, daemon=True).start()
