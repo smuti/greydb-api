@@ -124,7 +124,7 @@ def test_tek_taraf_ev_adi_eslesir_deplasman_adi_uyusmasa_da():
 
 
 def test_tek_taraf_deplasman_adi_eslesir_ev_adi_uyusmasa_da():
-    r = eslestir([ev(2, "Alaves", "Malaga CF")], [mac(11, "Deportivo Alavés", "Málaga")])
+    r = eslestir([ev(2, "Ath. Bilbao", "Malaga CF")], [mac(11, "Athletic Club", "Málaga")])     # "Ath." kısaltması ev adını eşleştirmez
     assert r["eslesen"] == {11: 2} and r["tek_taraf"] == [11]
 
 
@@ -251,3 +251,13 @@ def test_milli_maci_iddaa_ile_eslesir():
     iddaa = [dict(i=3288999, hn="Ermenistan", an="Kıbrıs", d=1794502800)]
     maclar = [dict(fotmob_match_id=5181929, home="Armenia", away="Cyprus", kickoff_ts=1794502800)]
     assert eslestir(iddaa, maclar)["eslesen"] == {5181929: 3288999}
+
+
+def test_copa_del_rey_yazim_farklari_eslesir():
+    # iddaa "RS Gimnastica de Torrelavega" / "Gimnastica Torrelavega" ve "Alaves" yazar; kaydımız "RS Gimnástica" / "Deportivo Alaves"
+    assert takim_benzer("RS Gimnástica", "RS Gimnastica de Torrelavega")
+    assert takim_benzer("RS Gimnástica", "Gimnastica Torrelavega")
+    assert takim_benzer("Deportivo Alaves", "Alaves")
+    assert not takim_benzer("Deportivo Alaves", "Deportivo La Coruna")
+    r = eslestir([ev(111, "RS Gimnastica de Torrelavega", "Alaves")], [mac(5, "RS Gimnástica", "Deportivo Alaves")])
+    assert r["eslesen"] == {5: 111}
