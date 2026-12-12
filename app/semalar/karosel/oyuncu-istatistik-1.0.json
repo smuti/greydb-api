@@ -1,0 +1,396 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://greysportstv.com/schemas/oyuncu-istatistik-1.0.json",
+ "title": "Oyuncu sezon istatistiği",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schemaVersion",
+  "generatedAt",
+  "season",
+  "league",
+  "player",
+  "stats"
+ ],
+ "properties": {
+  "schemaVersion": {
+   "const": "1.0"
+  },
+  "generatedAt": {
+   "type": "string",
+   "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?\\+03:00$"
+  },
+  "season": {
+   "type": "string",
+   "pattern": "^\\d{4}/\\d{4}$"
+  },
+  "league": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "name"
+   ],
+   "properties": {
+    "id": {
+     "type": "integer"
+    },
+    "name": {
+     "type": "string",
+     "minLength": 1
+    }
+   }
+  },
+  "player": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "name",
+    "shortName",
+    "position",
+    "positionDetail",
+    "birthDate",
+    "nationality",
+    "shirtNumber",
+    "team",
+    "photoUrl"
+   ],
+   "properties": {
+    "id": {
+     "type": "integer"
+    },
+    "name": {
+     "type": "string",
+     "minLength": 1
+    },
+    "shortName": {
+     "type": "string",
+     "minLength": 1
+    },
+    "position": {
+     "enum": [
+      "GK",
+      "DF",
+      "MF",
+      "FW"
+     ]
+    },
+    "positionDetail": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "birthDate": {
+     "oneOf": [
+      {
+       "type": "string",
+       "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "nationality": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "shirtNumber": {
+     "type": [
+      "integer",
+      "null"
+     ],
+     "minimum": 0
+    },
+    "team": {
+     "oneOf": [
+      {
+       "$ref": "#/$defs/team"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "photoUrl": {
+     "type": [
+      "string",
+      "null"
+     ]
+    }
+   }
+  },
+  "stats": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "appearances",
+    "starts",
+    "minutesPlayed",
+    "goals",
+    "penaltyGoals",
+    "assists",
+    "expectedGoals",
+    "expectedAssists",
+    "shots",
+    "shotsOnTarget",
+    "bigChancesCreated",
+    "keyPasses",
+    "accuratePasses",
+    "totalPasses",
+    "successfulDribbles",
+    "dribbleAttempts",
+    "duelsWon",
+    "duelsTotal",
+    "aerialsWon",
+    "aerialsTotal",
+    "tackles",
+    "interceptions",
+    "recoveries",
+    "clearances",
+    "foulsCommitted",
+    "foulsWon",
+    "yellowCards",
+    "redCards",
+    "averageRating",
+    "goalkeeper"
+   ],
+   "properties": {
+    "appearances": {
+     "$ref": "#/$defs/sayi"
+    },
+    "starts": {
+     "$ref": "#/$defs/sayi"
+    },
+    "minutesPlayed": {
+     "$ref": "#/$defs/sayi"
+    },
+    "goals": {
+     "$ref": "#/$defs/sayi"
+    },
+    "penaltyGoals": {
+     "$ref": "#/$defs/sayiNull"
+    },
+    "assists": {
+     "$ref": "#/$defs/sayi"
+    },
+    "expectedGoals": {
+     "$ref": "#/$defs/ondalikNull"
+    },
+    "expectedAssists": {
+     "$ref": "#/$defs/ondalikNull"
+    },
+    "shots": {
+     "$ref": "#/$defs/sayiNull"
+    },
+    "shotsOnTarget": {
+     "$ref": "#/$defs/sayiNull"
+    },
+    "bigChancesCreated": {
+     "$ref": "#/$defs/sayiNull"
+    },
+    "keyPasses": {
+     "$ref": "#/$defs/sayiNull"
+    },
+    "accuratePasses": {
+     "$ref": "#/$defs/sayiNull"
+    },
+    "totalPasses": {
+     "$ref": "#/$defs/sayiNull"
+    },
+    "successfulDribbles": {
+     "$ref": "#/$defs/sayiNull"
+    },
+    "dribbleAttempts": {
+     "$ref": "#/$defs/sayiNull"
+    },
+    "duelsWon": {
+     "$ref": "#/$defs/sayiNull"
+    },
+    "duelsTotal": {
+     "$ref": "#/$defs/sayiNull"
+    },
+    "aerialsWon": {
+     "$ref": "#/$defs/sayiNull"
+    },
+    "aerialsTotal": {
+     "$ref": "#/$defs/sayiNull"
+    },
+    "tackles": {
+     "$ref": "#/$defs/sayiNull"
+    },
+    "interceptions": {
+     "$ref": "#/$defs/sayiNull"
+    },
+    "recoveries": {
+     "$ref": "#/$defs/sayiNull"
+    },
+    "clearances": {
+     "$ref": "#/$defs/sayiNull"
+    },
+    "foulsCommitted": {
+     "$ref": "#/$defs/sayiNull"
+    },
+    "foulsWon": {
+     "$ref": "#/$defs/sayiNull"
+    },
+    "yellowCards": {
+     "$ref": "#/$defs/sayi"
+    },
+    "redCards": {
+     "$ref": "#/$defs/sayi"
+    },
+    "averageRating": {
+     "oneOf": [
+      {
+       "type": "number",
+       "minimum": 0,
+       "maximum": 10
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "goalkeeper": {
+     "oneOf": [
+      {
+       "type": "null"
+      },
+      {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "saves",
+        "savePercentage",
+        "goalsConceded",
+        "cleanSheets",
+        "penaltiesSaved"
+       ],
+       "properties": {
+        "saves": {
+         "$ref": "#/$defs/sayiNull"
+        },
+        "savePercentage": {
+         "oneOf": [
+          {
+           "type": "number",
+           "minimum": 0,
+           "maximum": 100
+          },
+          {
+           "type": "null"
+          }
+         ]
+        },
+        "goalsConceded": {
+         "$ref": "#/$defs/sayi"
+        },
+        "cleanSheets": {
+         "$ref": "#/$defs/sayi"
+        },
+        "penaltiesSaved": {
+         "$ref": "#/$defs/sayiNull"
+        }
+       }
+      }
+     ]
+    }
+   }
+  }
+ },
+ "allOf": [
+  {
+   "if": {
+    "properties": {
+     "player": {
+      "properties": {
+       "position": {
+        "const": "GK"
+       }
+      }
+     }
+    }
+   },
+   "then": {
+    "properties": {
+     "stats": {
+      "properties": {
+       "goalkeeper": {
+        "type": "object"
+       }
+      }
+     }
+    }
+   },
+   "else": {
+    "properties": {
+     "stats": {
+      "properties": {
+       "goalkeeper": {
+        "type": "null"
+       }
+      }
+     }
+    }
+   }
+  }
+ ],
+ "$defs": {
+  "sayi": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "sayiNull": {
+   "type": [
+    "integer",
+    "null"
+   ],
+   "minimum": 0
+  },
+  "ondalikNull": {
+   "oneOf": [
+    {
+     "type": "number",
+     "minimum": 0
+    },
+    {
+     "type": "null"
+    }
+   ]
+  },
+  "team": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "name",
+    "shortName",
+    "logoUrl"
+   ],
+   "properties": {
+    "id": {
+     "type": "integer"
+    },
+    "name": {
+     "type": "string",
+     "minLength": 1
+    },
+    "shortName": {
+     "type": "string",
+     "minLength": 1
+    },
+    "logoUrl": {
+     "type": [
+      "string",
+      "null"
+     ]
+    }
+   }
+  }
+ }
+}
