@@ -32,7 +32,7 @@ def olaylar_donustur(satirlar: List[Dict[str, Any]], ev_id: Any, dep_id: Any) ->
         if tip == "GOAL":
             kk = bool(s.get("is_own_goal"))
             tur = "own_goal" if kk else "penalty_goal" if s.get("is_penalty") else "goal"
-            taraf = ("away" if taraf == "home" else "home") if kk else taraf       # kendi kalesine: skor rakibe yazılır
+            # match_events.team_id = FotMob isHome: golün SAYILDIĞI taraf (kendi kalesine golde de); oyuncu rakip takımdandır. Ters çevrilmez (canlı veriyle doğrulandı).
         else:
             tur = _TUR[tip]
         dk, ek = _dakika(s.get("minute"), s.get("added_time"))

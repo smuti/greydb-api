@@ -17,7 +17,7 @@ def satir(**k):
     d = {"fotmob_match_id": 4823311, "tarih": datetime(2026, 12, 14, 10, 30), "durum": "finished", "ev": EV, "dep": DEP,
          "ev_ic_id": 1, "dep_ic_id": 2, "ev_gol": 2, "dep_gol": 2, "olaylar": [
              ev_(1, "GOAL", 53, 2, "Florent Aye"), ev_(2, "GOAL", 79, 1, "Eren Tozlu", pen=True),
-             ev_(3, "GOAL", 83, 2, "Ö Savunmacı", kk=True), ev_(4, "GOAL", 93, 2, "Ö Forvet")]}
+             ev_(3, "GOAL", 83, 1, "Ö Savunmacı", kk=True), ev_(4, "GOAL", 93, 2, "Ö Forvet")]}
     d.update(k)
     return d
 

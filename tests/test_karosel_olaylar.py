@@ -14,7 +14,7 @@ def test_tur_eslemesi_ve_taraf_penalti_kendi_kalesine_ikinci_sari():
         s(1, "YELLOW_CARD", 38, DEP, "Tayfur Bingöl"),
         s(2, "GOAL", 53, DEP, "Florent Aye"),
         s(3, "GOAL", 79, EV, "Eren Tozlu", pen=True),
-        s(4, "GOAL", 83, DEP, "Örnek Savunmacı", kk=True),          # Dep. oyuncusu kendi kalesine: skor EV'e yazılır
+        s(4, "GOAL", 83, EV, "Örnek Savunmacı", kk=True),          # DB etiketi golün SAYILDIĞI takım (FotMob isHome): skor EV'e yazılır, oyuncu rakipten
         s(5, "YELLOW_RED_CARD", 88, DEP, "Tayfur Bingöl"),
         s(6, "RED_CARD", 89, EV, "Ali Veli"),
         s(7, "SUBSTITUTION", 60, EV, "Değişen"),
@@ -28,7 +28,7 @@ def test_tur_eslemesi_ve_taraf_penalti_kendi_kalesine_ikinci_sari():
 
 def test_skor_sonrasi_yalniz_gollerde_ve_kosan_toplam():
     o = olaylar_donustur([s(1, "GOAL", 10, EV, "A B"), s(2, "YELLOW_CARD", 20, EV, "C D"), s(3, "GOAL", 30, DEP, "E F"),
-                          s(4, "GOAL", 40, EV, "G H", kk=True)], EV, DEP)
+                          s(4, "GOAL", 40, DEP, "G H", kk=True)], EV, DEP)
     assert [e["scoreAfter"] for e in o] == [{"home": 1, "away": 0}, None, {"home": 1, "away": 1}, {"home": 1, "away": 2}]
 
 
@@ -60,3 +60,11 @@ def test_devre_arasi_45_ve_45_arti_dahil_46dan_sonrasi_degil():
     o = olaylar_donustur([s(1, "GOAL", 10, EV, "A B"), s(2, "GOAL", 45, DEP, "C D", ek=2), s(3, "GOAL", 46, EV, "E F")], EV, DEP)
     assert devre_arasi_skoru(o) == {"home": 1, "away": 1}
     assert devre_arasi_skoru([]) == {"home": 0, "away": 0}
+
+
+def test_kendi_kalesine_gol_taraf_etiketi_golun_sayildigi_takimdir_gercek_mac_5904835():
+    """Canlıdan: Çorum 0-4 (dep) — 3 normal gol + 1 kendi kalesine gol, hepsi 'away' etiketli; ters çevirmek 1-3 verirdi."""
+    sat = [s(1, "GOAL", 18, DEP, "Çağlar Söyüncü", kk=True), s(2, "GOAL", 39, DEP, "Gift Orban"), s(3, "GOAL", 51, DEP, "Gift Orban"), s(4, "GOAL", 63, DEP, "Samuel Ballet")]
+    o = olaylar_donustur(sat, EV, DEP)
+    assert [e["side"] for e in o] == ["away"] * 4 and o[-1]["scoreAfter"] == {"home": 0, "away": 4}
+    assert o[0]["type"] == "own_goal" and o[0]["player"]["name"] == "Çağlar Söyüncü"
