@@ -67,3 +67,114 @@ def ozet_verisi(hafta: Union[int, str], simdi: Optional[datetime] = None) -> Opt
     takim_sayisi = len({k["ev"]["id"] for k in tum} | {k["dep"]["id"] for k in tum})
     return {"lig": {"id": SUPER_LIG_FOTMOB_ID, "name": lig[0]["name"]}, "sezon": f"{bas.year}/{bas.year + 1}", "hafta": hafta,
             "toplam_hafta": max((takim_sayisi - 1) * 2, 1), "tum_maclar": tum, "hafta_maclari": hafta_maclari, "sonraki": sonraki, "simdi": simdi}
+
+
+# ---------------- Oyuncu (kontrat §9-§10) ----------------
+_ADAYLAR = """
+    SELECT DISTINCT ON (mps.fotmob_player_id) mps.fotmob_player_id AS id, mps.player_name AS name, mps.position,
+           t.fotmob_team_id AS fid, t.name AS tad, t.short_name AS tkisa
+    FROM public.match_player_stats mps
+    JOIN public.matches m ON m.id = mps.match_id
+    JOIN public.teams t ON t.id = mps.team_id
+    WHERE mps.fotmob_player_id IS NOT NULL AND m.match_date >= :bas AND m.match_date < :bit {lig_kosulu}
+    ORDER BY mps.fotmob_player_id, m.match_date DESC
+"""
+_KIMLIK = """
+    SELECT mps.fotmob_player_id AS id, mps.player_name AS name, mps.position, mps.match_id, mps.team_id,
+           t.fotmob_team_id AS fid, t.name AS tad, t.short_name AS tkisa
+    FROM public.match_player_stats mps
+    JOIN public.matches m ON m.id = mps.match_id
+    JOIN public.teams t ON t.id = mps.team_id
+    WHERE mps.fotmob_player_id = :pid
+    ORDER BY m.match_date DESC LIMIT 1
+"""
+_TOPLAM = """
+    SELECT COUNT(*) FILTER (WHERE mps.minutes_played > 0) AS appearances, SUM(mps.minutes_played) AS minutes, SUM(mps.goals) AS goals, SUM(mps.assists) AS assists,
+           SUM(mps.xg) AS xg, SUM(mps.xa) AS xa, SUM(mps.total_shots) AS shots, SUM(mps.shots_on_target) AS shots_on_target,
+           SUM(mps.big_chances_created) AS big_chances_created, SUM(mps.key_passes) AS key_passes,
+           SUM(mps.accurate_passes) AS accurate_passes, SUM(mps.total_passes) AS total_passes,
+           SUM(mps.successful_dribbles) AS successful_dribbles, SUM(mps.dribbles_total) AS dribble_attempts,
+           SUM(mps.duels_won) AS duels_won, SUM(COALESCE(mps.duels_total, mps.duels_won + mps.duels_lost)) AS duels_total,
+           SUM(mps.aerial_duels_won) AS aerials_won, SUM(mps.aerial_duels_total) AS aerials_total,
+           SUM(mps.tackles) AS tackles, SUM(mps.interceptions) AS interceptions, SUM(mps.recoveries) AS recoveries, SUM(mps.clearances) AS clearances,
+           SUM(mps.fouls_committed) AS fouls_committed, SUM(mps.fouls_won) AS fouls_won, AVG(mps.rating) AS rating,
+           SUM(mps.saves) AS saves, SUM(mps.goals_conceded) AS goals_conceded,
+           COUNT(*) FILTER (WHERE mps.minutes_played > 0 AND COALESCE(mps.goals_conceded, 0) = 0) AS clean_sheets, SUM(mps.saved_penalties) AS penalties_saved
+    FROM public.match_player_stats mps
+    JOIN public.matches m ON m.id = mps.match_id
+    WHERE mps.fotmob_player_id = :pid AND m.league_id = :lig AND m.match_date >= :bas AND m.match_date < :bit
+"""
+_BASLAMA = """
+    SELECT COUNT(*) FILTER (WHERE ml.is_starter) AS starts, (ARRAY_AGG(ml.shirt_number ORDER BY m.match_date DESC) FILTER (WHERE ml.shirt_number IS NOT NULL))[1] AS shirt
+    FROM public.match_lineups ml
+    JOIN public.matches m ON m.id = ml.match_id
+    JOIN public.match_player_stats mps ON mps.match_id = ml.match_id AND mps.team_id = ml.team_id AND mps.player_name = ml.player_name
+    WHERE mps.fotmob_player_id = :pid AND m.league_id = :lig AND m.match_date >= :bas AND m.match_date < :bit
+"""
+_OLAYSAYIM = """
+    SELECT COUNT(*) FILTER (WHERE me.event_type = 'GOAL' AND me.is_penalty) AS penalty_goals,
+           COUNT(*) FILTER (WHERE me.event_type IN ('YELLOW_CARD', 'YELLOW_RED_CARD')) AS yellow,
+           COUNT(*) FILTER (WHERE me.event_type IN ('RED_CARD', 'YELLOW_RED_CARD')) AS red
+    FROM public.match_events me
+    JOIN public.matches m ON m.id = me.match_id
+    JOIN public.match_player_stats mps ON mps.match_id = me.match_id AND mps.team_id = me.team_id AND mps.player_name = me.player_name
+    WHERE mps.fotmob_player_id = :pid AND m.league_id = :lig AND m.match_date >= :bas AND m.match_date < :bit
+"""
+
+
+def _lig_ic_id(fotmob_lig: int) -> Optional[int]:
+    s = execute_query(_LIG, {"f": fotmob_lig})
+    return s[0]["id"] if s else None
+
+
+def sezon_araligi_metin(sezon: Optional[str], simdi: datetime):
+    """'2026/2027' -> (başlangıç, bitiş, etiket); None -> güncel sezon; biçim yanlışsa None döner."""
+    import re
+    if sezon is None:
+        y = guncel_sezon(simdi.date())
+    else:
+        m = re.fullmatch(r"(\d{4})/(\d{4})", sezon)
+        if not m or int(m.group(2)) != int(m.group(1)) + 1:
+            return None
+        y = int(m.group(1))
+    bas, bit = sezon_araligi(y)
+    return bas, bit, f"{y}/{y + 1}"
+
+
+def oyuncu_adaylari(lig: Union[int, str], simdi: Optional[datetime] = None) -> List[Dict[str, Any]]:
+    """Aranabilir oyuncular (güncel sezonda maç kaydı olanlar). lig: FotMob lig id ya da 'tum'."""
+    simdi = simdi or datetime.utcnow()
+    bas, bit = sezon_araligi(guncel_sezon(simdi.date()))
+    kosul, p = "", {"bas": bas, "bit": bit}
+    if lig != "tum":
+        ic = _lig_ic_id(int(lig))
+        if ic is None:
+            return []
+        kosul, p["lig"] = "AND m.league_id = :lig", ic
+    return [{"id": int(r["id"]), "name": r["name"], "position": r["position"] if r["position"] in ("GK", "DF", "MF", "FW") else "MF",
+             "team": takim_sozlugu(r["fid"], r["tad"], r["tkisa"]), "shirtNumber": None} for r in execute_query(_ADAYLAR.format(lig_kosulu=kosul), p)]
+
+
+def oyuncu_verisi(oyuncu_id: int, sezon: Optional[str], lig: int, simdi: Optional[datetime] = None):
+    """(kimlik, toplamlar, sezon_etiketi, lig) ya da oyuncu yoksa None; sezon biçimi yanlışsa ValueError."""
+    simdi = simdi or datetime.utcnow()
+    aralik = sezon_araligi_metin(sezon, simdi)
+    if aralik is None:
+        raise ValueError("invalid_season")
+    bas, bit, etiket = aralik
+    kimlik = execute_query(_KIMLIK, {"pid": oyuncu_id})
+    if not kimlik:
+        return None
+    k = kimlik[0]
+    ic = _lig_ic_id(lig)
+    p = {"pid": oyuncu_id, "lig": ic, "bas": bas, "bit": bit}
+    toplam = (execute_query(_TOPLAM, p) or [{}])[0]
+    baslama = (execute_query(_BASLAMA, p) or [{}])[0]
+    olay = (execute_query(_OLAYSAYIM, p) or [{}])[0]
+    oynadi = bool(toplam.get("appearances"))
+    agg = {**toplam, "starts": baslama.get("starts") or 0, "penalty_goals": olay.get("penalty_goals") if oynadi else None,
+           "yellow": olay.get("yellow") or 0, "red": olay.get("red") or 0}
+    kisi = {"id": int(k["id"]), "name": k["name"], "position": k["position"] if k["position"] in ("GK", "DF", "MF", "FW") else "MF",
+            "team": takim_sozlugu(k["fid"], k["tad"], k["tkisa"]), "shirtNumber": baslama.get("shirt")}
+    lig_adi = (execute_query(_LIG, {"f": lig}) or [{"name": ""}])[0]["name"]
+    return kisi, agg, etiket, {"id": lig, "name": lig_adi}
