@@ -4,6 +4,7 @@ from typing import Any, Dict, List, Optional, Union
 
 from app.services.db import execute_query
 from app.services.karosel_ozet import durum_esle, son_hafta
+from app.services.karosel_takimlar import LIG_ADI, takim_adlari
 from app.services.puan_durumu import guncel_sezon, sezon_araligi
 
 SUPER_LIG_FOTMOB_ID = 71
@@ -29,7 +30,8 @@ _OLAYLAR = """
 
 
 def takim_sozlugu(fid: int, ad: str, kisa: Optional[str]) -> Dict[str, Any]:
-    return {"id": int(fid), "name": ad, "shortName": (kisa or ad), "logoUrl": LOGO.format(id=int(fid))}
+    tam, k = takim_adlari(int(fid), ad, kisa)
+    return {"id": int(fid), "name": tam, "shortName": k, "logoUrl": LOGO.format(id=int(fid))}
 
 
 def _kayit(r: Dict[str, Any], simdi: datetime, olaylar: List[Dict[str, Any]]) -> Dict[str, Any]:
@@ -63,9 +65,9 @@ def ozet_verisi(hafta: Union[int, str], simdi: Optional[datetime] = None) -> Opt
     tum = [_kayit(s, simdi, olaylar_mac.get(s["ic_id"], [])) for s in satirlar]
     hafta_maclari = [k for k, s in zip(tum, satirlar) if s["round"] == hafta]
     sonraki = [{"id": int(s["fotmob_match_id"]), "kickoff": s["match_date"], "timeConfirmed": s["match_date"] is not None, "status": "postponed" if k["durum"] == "postponed" else "scheduled",
-                "home": k["ev"], "away": k["dep"]} for k, s in zip(tum, satirlar) if s["round"] == hafta + 1 and k["durum"] in ("scheduled", "postponed")]
+                "home": k["ev"], "away": k["dep"]} for k, s in zip(tum, satirlar) if s["round"] == hafta + 1]
     takim_sayisi = len({k["ev"]["id"] for k in tum} | {k["dep"]["id"] for k in tum})
-    return {"lig": {"id": SUPER_LIG_FOTMOB_ID, "name": lig[0]["name"]}, "sezon": f"{bas.year}/{bas.year + 1}", "hafta": hafta,
+    return {"lig": {"id": SUPER_LIG_FOTMOB_ID, "name": LIG_ADI}, "sezon": f"{bas.year}/{bas.year + 1}", "hafta": hafta,
             "toplam_hafta": max((takim_sayisi - 1) * 2, 1), "tum_maclar": tum, "hafta_maclari": hafta_maclari, "sonraki": sonraki, "simdi": simdi}
 
 
@@ -176,5 +178,5 @@ def oyuncu_verisi(oyuncu_id: int, sezon: Optional[str], lig: int, simdi: Optiona
            "yellow": olay.get("yellow") or 0, "red": olay.get("red") or 0}
     kisi = {"id": int(k["id"]), "name": k["name"], "position": k["position"] if k["position"] in ("GK", "DF", "MF", "FW") else "MF",
             "team": takim_sozlugu(k["fid"], k["tad"], k["tkisa"]), "shirtNumber": baslama.get("shirt")}
-    lig_adi = (execute_query(_LIG, {"f": lig}) or [{"name": ""}])[0]["name"]
+    lig_adi = LIG_ADI if lig == SUPER_LIG_FOTMOB_ID else (execute_query(_LIG, {"f": lig}) or [{"name": ""}])[0]["name"]
     return kisi, agg, etiket, {"id": lig, "name": lig_adi}

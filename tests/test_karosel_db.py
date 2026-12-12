@@ -55,3 +55,11 @@ def test_sonraki_hafta_fiksturu_ve_kisa_ad_yoksa_tam_ad(monkeypatch):
 def test_olmayan_hafta_none(monkeypatch):
     monkeypatch.setattr(k, "execute_query", sahte)
     assert k.ozet_verisi(30, SIMDI) is None
+
+
+def test_lig_adi_kontrattaki_gibi_ve_sonraki_hafta_baslamis_maci_da_icerir(monkeypatch):
+    satirlar = SATIRLAR + [mac(7, 5007, 3, 1, 20, 1, 0)]          # 3. haftanın biten maçı: fikstürde yine yer alır
+    monkeypatch.setattr(k, "execute_query", lambda sql, params=None: satirlar if "FROM public.matches" in sql else sahte(sql, params))
+    g = k.ozet_verisi(2, SIMDI)
+    assert g["lig"]["name"] == "Trendyol Süper Lig"
+    assert len(g["sonraki"]) == 3
