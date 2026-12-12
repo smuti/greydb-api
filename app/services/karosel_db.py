@@ -11,7 +11,7 @@ LOGO = "https://images.fotmob.com/image_resources/logo/teamlogo/{id}.png"
 
 _LIG = "SELECT id, name FROM public.leagues WHERE fotmob_league_id = :f ORDER BY id LIMIT 1"
 _MACLAR = """
-    SELECT m.id AS ic_id, m.fotmob_match_id, m.match_date, m.round, m.finished, m.cancelled, m.started, m.status_id,
+    SELECT m.id AS ic_id, m.fotmob_match_id, m.match_date, m.round, m.finished, m.cancelled,
            m.home_score, m.away_score, m.home_team_id, m.away_team_id,
            th.fotmob_team_id AS ev_fid, th.name AS ev_ad, th.short_name AS ev_kisa,
            ta.fotmob_team_id AS dep_fid, ta.name AS dep_ad, ta.short_name AS dep_kisa
@@ -33,7 +33,7 @@ def takim_sozlugu(fid: int, ad: str, kisa: Optional[str]) -> Dict[str, Any]:
 
 
 def _kayit(r: Dict[str, Any], simdi: datetime, olaylar: List[Dict[str, Any]]) -> Dict[str, Any]:
-    durum = durum_esle({"finished": r["finished"], "cancelled": r["cancelled"], "started": r["started"], "status_id": r["status_id"], "match_date": r["match_date"]}, simdi)
+    durum = durum_esle({"finished": r["finished"], "cancelled": r["cancelled"], "match_date": r["match_date"]}, simdi)
     skorlu = durum in ("finished", "abandoned") and r["home_score"] is not None and r["away_score"] is not None
     return {"fotmob_match_id": int(r["fotmob_match_id"]), "round": r["round"], "tarih": r["match_date"], "durum": durum,
             "ev": takim_sozlugu(r["ev_fid"], r["ev_ad"], r["ev_kisa"]), "dep": takim_sozlugu(r["dep_fid"], r["dep_ad"], r["dep_kisa"]),

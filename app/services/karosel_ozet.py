@@ -159,19 +159,20 @@ def sema_dogrula(yanit: Dict[str, Any], ad: str = "super-lig-haftalik-ozet-1.0.j
 
 
 def durum_esle(m: Dict[str, Any], simdi) -> str:
-    """matches satırı -> kontrat durumu. FotMob ertelemede de cancelled:true verir; ayırt eden status_id 5."""
-    if m.get("cancelled"):
-        return "postponed" if m.get("status_id") == 5 else "cancelled"
+    """matches satırı -> kontrat durumu. Tabloda started/status_id yok: biten > iptal (FotMob ertelemeyi de cancelled verir; ayrım yok, ertelendi sayılır)
+    > başlama saati geçmiş ama bitmemiş (canlı) > planlı."""
     if m.get("finished"):
         return "finished"
-    if m.get("started") and m.get("match_date") is not None and (simdi - m["match_date"]).total_seconds() > -600:
+    if m.get("cancelled"):
+        return "postponed"
+    if m.get("match_date") is not None and m["match_date"] <= simdi:
         return "live"
     return "scheduled"
 
 
 def son_hafta(satirlar: List[Dict[str, Any]], simdi) -> Optional[int]:
     """`hafta=son`: ilk maçı başlamış en son hafta."""
-    baslamis = [s["round"] for s in satirlar if s.get("round") and (s.get("started") or s.get("finished") or (s.get("match_date") and s["match_date"] <= simdi))]
+    baslamis = [s["round"] for s in satirlar if s.get("round") and (s.get("finished") or (s.get("match_date") and s["match_date"] <= simdi))]
     return max(baslamis) if baslamis else None
 
 
