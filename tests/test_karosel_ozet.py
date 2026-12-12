@@ -29,17 +29,18 @@ SONRAKI = [{"id": 6001, "kickoff": datetime(2026, 9, 19, 17, 0), "timeConfirmed"
 SIMDI = datetime(2026, 9, 14, 20, 0)
 
 
-def test_durum_esleme_ertelenen_iptal_canli():
-    assert durum_esle({"finished": True}, SIMDI) == "finished"
-    assert durum_esle({"cancelled": True, "status_id": 5}, SIMDI) == "postponed"
-    assert durum_esle({"cancelled": True}, SIMDI) == "cancelled"
-    assert durum_esle({"started": True, "finished": False, "match_date": datetime(2026, 9, 14, 19, 0)}, SIMDI) == "live"
+def test_durum_esleme_ertelenen_canli_planli():
+    """matches tablosunda started/status_id yok: biten > iptal(=ertelendi sayılır) > saati geçmiş ama bitmemiş(=canlı) > planlı."""
+    assert durum_esle({"finished": True, "match_date": datetime(2026, 9, 14, 17)}, SIMDI) == "finished"
+    assert durum_esle({"cancelled": True, "match_date": datetime(2026, 9, 13, 17)}, SIMDI) == "postponed"
+    assert durum_esle({"match_date": datetime(2026, 9, 14, 19, 0)}, SIMDI) == "live"
+    assert durum_esle({"match_date": datetime(2026, 9, 14, 20, 5)}, SIMDI) == "scheduled"          # başlama saati henüz gelmedi
     assert durum_esle({"match_date": datetime(2026, 9, 30, 19, 0)}, SIMDI) == "scheduled"
 
 
 def test_son_hafta_ilk_maci_baslamis_en_son_hafta():
-    satirlar = [{"round": 1, "match_date": datetime(2026, 9, 5, 16), "started": True}, {"round": 2, "match_date": datetime(2026, 9, 12, 16), "started": True},
-                {"round": 3, "match_date": datetime(2026, 9, 19, 16), "started": False}]
+    satirlar = [{"round": 1, "match_date": datetime(2026, 9, 5, 16), "finished": True}, {"round": 2, "match_date": datetime(2026, 9, 12, 16), "finished": True},
+                {"round": 3, "match_date": datetime(2026, 9, 19, 16)}]
     assert son_hafta(satirlar, SIMDI) == 2
     assert son_hafta([], SIMDI) is None
 
