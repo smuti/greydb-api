@@ -92,3 +92,22 @@ def test_orkestrasyon_standings_alani_zaman_damgasiyla_yazilir():
                       mevcut=lambda ids: set(), yaz=lambda c, s: yazilan.append(s), fotmob=lambda f: None, sezon=lambda *a: z.sezon_gruplari([], 2, 4, MAC_GUNU))
     sp.hazirla("gunluk", False, k2, simdi, "harman-v1")
     assert yazilan[-1]["standings"] is None and yazilan[-1]["standings_at"] is None
+
+
+def _adlar(tablo):
+    return [(r["name"], r["position"], r["team"]) for r in tablo]
+
+
+def test_ucu_birden_genel_ev_ve_deplasman_tablosu_lider_son_ve_iki_takim():
+    t = z.puan_durumu(LIG, 2, 4, MAC_GUNU)["tables"]
+    # genel: lider T1, ev sahibi T2, deplasman T4 (aynı zamanda son sıra, bir kez yazılır)
+    assert _adlar(t["all"]) == [("T1", 1, None), ("T2", 2, "home"), ("T4", 4, "away")]
+    # yalnız iç saha maçlarından: T4'ün hiç iç saha maçı yok, tabloda yok; son sıra T3
+    assert _adlar(t["home"]) == [("T1", 1, None), ("T2", 2, "home"), ("T3", 3, None)]
+    # yalnız dış saha maçlarından: lider T4 (deplasman takımı), son T2 (ev sahibi)
+    assert _adlar(t["away"]) == [("T4", 1, "away"), ("T2", 3, "home")]
+
+
+def test_saha_tablosu_satiri_tam_satir_alanlarini_tasir():
+    satir_ = z.puan_durumu(LIG, 2, 4, MAC_GUNU)["tables"]["home"][0]
+    assert satir_ == {"name": "T1", "position": 1, "played": 3, "points": 7, "wins": 2, "draws": 1, "losses": 0, "gf": 3, "ga": 0, "gd": 3, "team": None}

@@ -149,6 +149,21 @@ def sezon_maclari(satirlar: List[Dict[str, Any]], takim: Any, tarih: datetime) -
     return cikti
 
 
+def _ozet_tablo(tablo: List[Dict[str, Any]], ev: Any, dep: Any) -> List[Dict[str, Any]]:
+    """Sıralı bir tablodan tam satırlı kısa görünüm: lider, son sıra ve maçın iki takımı (varsa), sıraya göre, aynı takım bir kez.
+    `team`: maçın ev sahibi "home", deplasmanı "away", diğerleri None (ön yüz vurgular). Genel, iç saha ve dış saha tabloları için ortak."""
+    if not tablo:
+        return []
+    secilen: Dict[Any, Dict[str, Any]] = {}
+    for t in (tablo[0], next((x for x in tablo if x["takim_id"] == ev), None), next((x for x in tablo if x["takim_id"] == dep), None), tablo[-1]):
+        if t is not None:
+            secilen.setdefault(t["takim_id"], t)
+    return [{"name": t["takim"], "position": t["sira"], "played": t["oynanan"], "points": t["puan"], "wins": t["galibiyet"], "draws": t["beraberlik"],
+             "losses": t["maglubiyet"], "gf": t["atilan"], "ga": t["yenilen"], "gd": t["averaj"],
+             "team": "home" if t["takim_id"] == ev else "away" if t["takim_id"] == dep else None}
+            for t in sorted(secilen.values(), key=lambda x: x["sira"])]
+
+
 def puan_durumu(satirlar: List[Dict[str, Any]], ev: Any, dep: Any, tarih: datetime) -> Optional[Dict[str, Any]]:
     """Maçın liginin maç gününe kadarki puan durumu (bitmiş maçlardan; sıralama: puan, averaj, atılan gol, ad). Yalnız iki takımın satırı ve
     lig bağlamı yazılır: sıra, oynanan, puan, G/B/M, atılan/yenen, averaj; takım sayısı, lider ve son sıra (adı + tam satır), oynanan maç aralığı
@@ -178,7 +193,9 @@ def puan_durumu(satirlar: List[Dict[str, Any]], ev: Any, dep: Any, tarih: dateti
         return None
     oynanan = [t["oynanan"] for t in tablo]
     return {"n_teams": len(tablo), "leader": satir(tablo[0]), "last": satir(tablo[-1]), "last_points": tablo[-1]["puan"],
-            "played_min": min(oynanan), "played_max": max(oynanan), "home": home, "away": away}
+            "played_min": min(oynanan), "played_max": max(oynanan), "home": home, "away": away,
+            "tables": {"all": _ozet_tablo(tablo, ev, dep), "home": _ozet_tablo(hesapla(maclar, "ev"), ev, dep),
+                       "away": _ozet_tablo(hesapla(maclar, "dep"), ev, dep)}}
 
 
 # ---------------------------------------------------------------- oyun stili (topla oynama, orta, ceza sahası, duran top, ofsayt)
