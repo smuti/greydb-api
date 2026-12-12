@@ -1,0 +1,493 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://greysportstv.com/schemas/super-lig-haftalik-ozet-1.0.json",
+ "title": "Süper Lig Haftalık Özet",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schemaVersion",
+  "generatedAt",
+  "league",
+  "round",
+  "standings",
+  "matches",
+  "nextRound"
+ ],
+ "properties": {
+  "schemaVersion": {
+   "const": "1.0"
+  },
+  "generatedAt": {
+   "$ref": "#/$defs/dateTime"
+  },
+  "league": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "name",
+    "season"
+   ],
+   "properties": {
+    "id": {
+     "type": "integer"
+    },
+    "name": {
+     "type": "string",
+     "minLength": 1
+    },
+    "season": {
+     "type": "string",
+     "pattern": "^\\d{4}/\\d{4}$"
+    }
+   }
+  },
+  "round": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "number",
+    "totalRounds",
+    "status",
+    "matchesTotal",
+    "matchesFinished",
+    "lastMatchEndAt"
+   ],
+   "properties": {
+    "number": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "totalRounds": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "status": {
+     "enum": [
+      "not_started",
+      "in_progress",
+      "completed"
+     ]
+    },
+    "matchesTotal": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "matchesFinished": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "lastMatchEndAt": {
+     "oneOf": [
+      {
+       "$ref": "#/$defs/dateTime"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   }
+  },
+  "standings": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "rank",
+     "previousRank",
+     "team",
+     "played",
+     "won",
+     "drawn",
+     "lost",
+     "goalsFor",
+     "goalsAgainst",
+     "goalDifference",
+     "points",
+     "form"
+    ],
+    "properties": {
+     "rank": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "previousRank": {
+      "type": [
+       "integer",
+       "null"
+      ],
+      "minimum": 1
+     },
+     "team": {
+      "$ref": "#/$defs/team"
+     },
+     "played": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "won": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "drawn": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "lost": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "goalsFor": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "goalsAgainst": {
+      "type": "integer",
+      "minimum": 0
+     },
+     "goalDifference": {
+      "type": "integer"
+     },
+     "points": {
+      "type": "integer"
+     },
+     "form": {
+      "type": "array",
+      "maxItems": 5,
+      "items": {
+       "enum": [
+        "W",
+        "D",
+        "L"
+       ]
+      }
+     }
+    }
+   }
+  },
+  "matches": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "$ref": "#/$defs/match"
+   }
+  },
+  "nextRound": {
+   "oneOf": [
+    {
+     "type": "null"
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "number",
+      "matches"
+     ],
+     "properties": {
+      "number": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "matches": {
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/fixture"
+       }
+      }
+     }
+    }
+   ]
+  }
+ },
+ "$defs": {
+  "dateTime": {
+   "type": "string",
+   "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?\\+03:00$"
+  },
+  "score": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "home",
+    "away"
+   ],
+   "properties": {
+    "home": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "away": {
+     "type": "integer",
+     "minimum": 0
+    }
+   }
+  },
+  "team": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "name",
+    "shortName",
+    "logoUrl"
+   ],
+   "properties": {
+    "id": {
+     "type": "integer"
+    },
+    "name": {
+     "type": "string",
+     "minLength": 1
+    },
+    "shortName": {
+     "type": "string",
+     "minLength": 1
+    },
+    "logoUrl": {
+     "type": [
+      "string",
+      "null"
+     ]
+    }
+   }
+  },
+  "player": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "name",
+    "shortName"
+   ],
+   "properties": {
+    "id": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "name": {
+     "type": "string",
+     "minLength": 1
+    },
+    "shortName": {
+     "type": "string",
+     "minLength": 1
+    }
+   }
+  },
+  "event": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "type",
+    "minute",
+    "addedTime",
+    "side",
+    "player",
+    "scoreAfter"
+   ],
+   "properties": {
+    "type": {
+     "enum": [
+      "goal",
+      "penalty_goal",
+      "own_goal",
+      "yellow",
+      "second_yellow",
+      "red"
+     ]
+    },
+    "minute": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 90
+    },
+    "addedTime": {
+     "type": [
+      "integer",
+      "null"
+     ],
+     "minimum": 1
+    },
+    "side": {
+     "enum": [
+      "home",
+      "away"
+     ]
+    },
+    "player": {
+     "$ref": "#/$defs/player"
+    },
+    "scoreAfter": {
+     "oneOf": [
+      {
+       "$ref": "#/$defs/score"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "type": {
+        "enum": [
+         "goal",
+         "penalty_goal",
+         "own_goal"
+        ]
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "scoreAfter": {
+        "$ref": "#/$defs/score"
+       }
+      }
+     },
+     "else": {
+      "properties": {
+       "scoreAfter": {
+        "type": "null"
+       }
+      }
+     }
+    }
+   ]
+  },
+  "match": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "kickoff",
+    "status",
+    "home",
+    "away",
+    "score",
+    "halfTimeScore",
+    "events"
+   ],
+   "properties": {
+    "id": {
+     "type": "integer"
+    },
+    "kickoff": {
+     "$ref": "#/$defs/dateTime"
+    },
+    "status": {
+     "enum": [
+      "scheduled",
+      "live",
+      "finished",
+      "postponed",
+      "cancelled",
+      "abandoned"
+     ]
+    },
+    "home": {
+     "$ref": "#/$defs/team"
+    },
+    "away": {
+     "$ref": "#/$defs/team"
+    },
+    "score": {
+     "oneOf": [
+      {
+       "$ref": "#/$defs/score"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "halfTimeScore": {
+     "oneOf": [
+      {
+       "$ref": "#/$defs/score"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "events": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/event"
+     }
+    }
+   },
+   "allOf": [
+    {
+     "if": {
+      "properties": {
+       "status": {
+        "const": "finished"
+       }
+      }
+     },
+     "then": {
+      "properties": {
+       "score": {
+        "$ref": "#/$defs/score"
+       }
+      }
+     }
+    }
+   ]
+  },
+  "fixture": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "kickoff",
+    "timeConfirmed",
+    "status",
+    "home",
+    "away"
+   ],
+   "properties": {
+    "id": {
+     "type": "integer"
+    },
+    "kickoff": {
+     "oneOf": [
+      {
+       "$ref": "#/$defs/dateTime"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "timeConfirmed": {
+     "type": "boolean"
+    },
+    "status": {
+     "enum": [
+      "scheduled",
+      "postponed",
+      "cancelled"
+     ]
+    },
+    "home": {
+     "$ref": "#/$defs/team"
+    },
+    "away": {
+     "$ref": "#/$defs/team"
+    }
+   }
+  }
+ }
+}

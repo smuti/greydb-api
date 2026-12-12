@@ -1,0 +1,106 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://greysportstv.com/schemas/oyuncu-ara-1.0.json",
+ "title": "Oyuncu arama",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schemaVersion",
+  "query",
+  "results"
+ ],
+ "properties": {
+  "schemaVersion": {
+   "const": "1.0"
+  },
+  "query": {
+   "type": "string",
+   "minLength": 2
+  },
+  "results": {
+   "type": "array",
+   "maxItems": 10,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "id",
+     "name",
+     "shortName",
+     "position",
+     "team",
+     "shirtNumber"
+    ],
+    "properties": {
+     "id": {
+      "type": "integer"
+     },
+     "name": {
+      "type": "string",
+      "minLength": 1
+     },
+     "shortName": {
+      "type": "string",
+      "minLength": 1
+     },
+     "position": {
+      "enum": [
+       "GK",
+       "DF",
+       "MF",
+       "FW"
+      ]
+     },
+     "team": {
+      "oneOf": [
+       {
+        "$ref": "#/$defs/team"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "shirtNumber": {
+      "type": [
+       "integer",
+       "null"
+      ],
+      "minimum": 0
+     }
+    }
+   }
+  }
+ },
+ "$defs": {
+  "team": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "name",
+    "shortName",
+    "logoUrl"
+   ],
+   "properties": {
+    "id": {
+     "type": "integer"
+    },
+    "name": {
+     "type": "string",
+     "minLength": 1
+    },
+    "shortName": {
+     "type": "string",
+     "minLength": 1
+    },
+    "logoUrl": {
+     "type": [
+      "string",
+      "null"
+     ]
+    }
+   }
+  }
+ }
+}

@@ -141,3 +141,63 @@ def ozet_dogrula(yanit: Dict[str, Any]) -> None:
     sira = [t["rank"] for t in yanit.get("standings", [])]
     if sira and sorted(sira) != list(range(1, len(sira) + 1)):
         raise TutarsizVeri("puan durumu sıraları 1..N değil")
+
+
+_SEMA_DIZINI = None
+
+
+def sema_dogrula(yanit: Dict[str, Any], ad: str = "super-lig-haftalik-ozet-1.0.json") -> None:
+    """Yanıtı kontratın JSON Schema'sına (draft 2020-12) karşı doğrular; uymazsa TutarsizVeri (uç 503 verir)."""
+    import json
+    from pathlib import Path
+    from jsonschema import Draft202012Validator
+    yol = Path(__file__).resolve().parent.parent / "semalar" / "karosel" / ad
+    hatalar = sorted(Draft202012Validator(json.loads(yol.read_text(encoding="utf-8"))).iter_errors(yanit), key=lambda e: list(e.path))
+    if hatalar:
+        e = hatalar[0]
+        raise TutarsizVeri(f"şemaya uymuyor: {'/'.join(str(p) for p in e.path)}: {e.message[:120]}")
+
+
+def durum_esle(m: Dict[str, Any], simdi) -> str:
+    """matches satırı -> kontrat durumu. FotMob ertelemede de cancelled:true verir; ayırt eden status_id 5."""
+    if m.get("cancelled"):
+        return "postponed" if m.get("status_id") == 5 else "cancelled"
+    if m.get("finished"):
+        return "finished"
+    if m.get("started") and m.get("match_date") is not None and (simdi - m["match_date"]).total_seconds() > -600:
+        return "live"
+    return "scheduled"
+
+
+def son_hafta(satirlar: List[Dict[str, Any]], simdi) -> Optional[int]:
+    """`hafta=son`: ilk maçı başlamış en son hafta."""
+    baslamis = [s["round"] for s in satirlar if s.get("round") and (s.get("started") or s.get("finished") or (s.get("match_date") and s["match_date"] <= simdi))]
+    return max(baslamis) if baslamis else None
+
+
+MAC_SURESI_SAAT = 2        # bitiş saati veritabanında yok: başlama + 2 saat (tahmin)
+
+
+def ozet_olustur(lig: Dict[str, Any], sezon: str, hafta: int, toplam_hafta: int, tum_maclar: List[Dict[str, Any]],
+                 hafta_maclari: List[Dict[str, Any]], sonraki: List[Dict[str, Any]], simdi) -> Dict[str, Any]:
+    """Kontrat §3 yanıtı. tum_maclar: sezonun maçları (puan durumu için; yalnız bitmişler ve skoru olanlar sayılır, `round`, `ev_gol`, `dep_gol`, `durum`).
+    hafta_maclari: bu haftanın maç satırları (mac_karti girdisi + `durum`). sonraki: sonraki haftanın Fixture sözlükleri (`kickoff` UTC datetime ya da None)."""
+    from datetime import timedelta
+    kartlar = sorted((mac_karti(m) for m in hafta_maclari), key=lambda k: (k["kickoff"], k["home"]["name"]))
+    bitisler = [{"durum": m["durum"], "bitis": (m["tarih"] + timedelta(hours=MAC_SURESI_SAAT)) if m["durum"] == "finished" else None} for m in hafta_maclari]
+    d = hafta_durumu(bitisler)
+    puan_maclari = [{"round": m["round"], "tarih": m["tarih"], "ev_id": m["ev"]["id"], "ev_ad": m["ev"]["name"], "dep_id": m["dep"]["id"],
+                     "dep_ad": m["dep"]["name"], "ev_gol": m["ev_gol"], "dep_gol": m["dep_gol"]} for m in tum_maclar if m["durum"] == "finished"]
+    satirlar = puan_durumu_satirlari(puan_maclari, hafta)
+    takimlar = {m["ev"]["id"]: m["ev"] for m in tum_maclar} | {m["dep"]["id"]: m["dep"] for m in tum_maclar}
+    for s in satirlar:
+        s["team"] = takimlar.get(s["team"]["id"], s["team"])
+    y = {
+        "schemaVersion": "1.0", "generatedAt": _tsi(simdi), "league": {**lig, "season": sezon},
+        "round": {"number": hafta, "totalRounds": toplam_hafta, "status": d["status"], "matchesTotal": d["matchesTotal"],
+                  "matchesFinished": d["matchesFinished"], "lastMatchEndAt": _tsi(d["lastMatchEndAt"]) if d["lastMatchEndAt"] else None},
+        "standings": satirlar, "matches": kartlar,
+        "nextRound": None if not sonraki else {"number": hafta + 1, "matches": [
+            {**f, "kickoff": _tsi(f["kickoff"]) if f.get("kickoff") else None} for f in sorted(sonraki, key=lambda f: (f["kickoff"] is None, f["kickoff"] or simdi))]},
+    }
+    return y
