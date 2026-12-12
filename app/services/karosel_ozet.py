@@ -93,3 +93,51 @@ def puan_durumu_satirlari(maclar: List[Dict[str, Any]], hafta: int) -> List[Dict
         "goalsFor": t["atilan"], "goalsAgainst": t["yenilen"], "goalDifference": t["averaj"], "points": t["puan"],
         "form": [_FORM[f] for f in t["form"]],
     } for t in simdi]
+
+
+class TutarsizVeri(ValueError):
+    """Kontrat §6 tutarlılık kuralı bozuldu: yarım/yanlış veri dönmek yerine uç 503 verir."""
+
+
+def _tsi(dt) -> str:
+    """Veritabanı UTC (naif) saat tutar; Türkiye UTC+3 sabit (yaz saati yok)."""
+    from datetime import timedelta
+    return (dt + timedelta(hours=3)).strftime("%Y-%m-%dT%H:%M:%S+03:00")
+
+
+def mac_karti(s: Dict[str, Any]) -> Dict[str, Any]:
+    """Kontrat §3.4. `s`: fotmob_match_id, tarih (UTC), durum, ev/dep (Team sözlüğü), ev_ic_id/dep_ic_id (olay satırlarındaki iç takım kimliği),
+    ev_gol/dep_gol (None = oynanmadı), olaylar (match_events satırları)."""
+    skor = None if s.get("ev_gol") is None or s.get("dep_gol") is None else {"home": int(s["ev_gol"]), "away": int(s["dep_gol"])}
+    olaylar = olaylar_donustur(s.get("olaylar") or [], s["ev_ic_id"], s["dep_ic_id"]) if skor is not None else []
+    return {"id": s["fotmob_match_id"], "kickoff": _tsi(s["tarih"]), "status": s["durum"], "home": s["ev"], "away": s["dep"],
+            "score": skor, "halfTimeScore": devre_arasi_skoru(olaylar) if skor is not None else None, "events": olaylar}
+
+
+def ozet_dogrula(yanit: Dict[str, Any]) -> None:
+    """Kontrat §6 (şemanın yakalayamadıkları): bozuksa TutarsizVeri."""
+    gorulen = set()
+    for m in yanit.get("matches", []):
+        for takim in (m["home"]["id"], m["away"]["id"]):
+            if takim in gorulen:
+                raise TutarsizVeri(f"takım haftada iki kez geçiyor: {takim}")
+            gorulen.add(takim)
+        if m["status"] != "finished" or m["score"] is None:
+            continue
+        goller = [e for e in m["events"] if e["scoreAfter"] is not None]
+        sayi = {"home": sum(1 for e in goller if e["side"] == "home"), "away": sum(1 for e in goller if e["side"] == "away")}
+        if sayi != m["score"] or (goller and goller[-1]["scoreAfter"] != m["score"]):
+            raise TutarsizVeri(f"maç {m['id']}: gol olayları skorla uyuşmuyor ({sayi} ≠ {m['score']})")
+        sarilar = set()
+        for e in m["events"]:
+            anahtar = (e["side"], e["player"]["name"])
+            if e["type"] == "yellow":
+                sarilar.add(anahtar)
+            elif e["type"] == "second_yellow" and anahtar not in sarilar:
+                raise TutarsizVeri(f"maç {m['id']}: ikinci sarı, öncesinde sarı kart yok ({e['player']['name']})")
+    for t in yanit.get("standings", []):
+        if t["won"] + t["drawn"] + t["lost"] != t["played"] or t["goalsFor"] - t["goalsAgainst"] != t["goalDifference"]:
+            raise TutarsizVeri(f"puan durumu satırı tutarsız: {t['team']['name']}")
+    sira = [t["rank"] for t in yanit.get("standings", [])]
+    if sira and sorted(sira) != list(range(1, len(sira) + 1)):
+        raise TutarsizVeri("puan durumu sıraları 1..N değil")
