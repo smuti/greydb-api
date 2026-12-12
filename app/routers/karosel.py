@@ -34,7 +34,7 @@ def _yetki(request: Request) -> Optional[JSONResponse]:
 def _hafta(ham: Optional[str]):
     if ham == "son":
         return "son"
-    if ham and ham.isdigit() and 1 <= int(ham) <= 38:
+    if ham and ham.isdigit() and int(ham) >= 1:
         return int(ham)
     return None
 
@@ -46,7 +46,7 @@ def super_lig_ozeti(request: Request, hafta: Optional[str] = None):
         return red
     h = _hafta(hafta)
     if h is None:
-        return _hata(400, "invalid_round", "hafta 1-38 arasında bir sayı ya da 'son' olmalı")
+        return _hata(400, "invalid_round", "hafta pozitif bir sayı ya da 'son' olmalı")
     try:
         girdi = ozet_verisi(h)
         if girdi is None:

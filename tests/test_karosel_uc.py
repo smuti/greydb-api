@@ -27,7 +27,7 @@ def test_anahtar_yoksa_401_ve_503(monkeypatch):
 
 def test_gecersiz_hafta_400(monkeypatch):
     monkeypatch.setenv("SUNUCU_ANAHTARI", "gizli")
-    for h in ("0", "99x", "abc", "39", ""):
+    for h in ("0", "99x", "abc", "-1", ""):
         o = client.get(f"/api/karosel/ozet/super-lig?hafta={h}", headers=GW)
         assert o.status_code == 400 and o.json()["error"] == "invalid_round", h
     assert client.get("/api/karosel/ozet/super-lig", headers=GW).status_code == 400          # hafta zorunlu
@@ -64,3 +64,11 @@ def test_tutarsiz_veri_503(monkeypatch):
     monkeypatch.setattr(r, "ozet_verisi", lambda hafta: k)
     o = client.get("/api/karosel/ozet/super-lig?hafta=2", headers=GW)
     assert o.status_code == 503 and o.json()["error"] == "source_unavailable"
+
+
+def test_buyuk_hafta_numarasi_gecerli_biçim_veritabani_404_der(monkeypatch):
+    """Kontrat §8: ?hafta=99 -> 404 round_not_found (400 değil): biçim geçerli, öyle bir hafta yok."""
+    monkeypatch.setenv("SUNUCU_ANAHTARI", "gizli")
+    monkeypatch.setattr(r, "ozet_verisi", lambda hafta: None)
+    o = client.get("/api/karosel/ozet/super-lig?hafta=99", headers=GW)
+    assert o.status_code == 404 and o.json()["error"] == "round_not_found"
