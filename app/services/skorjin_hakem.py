@@ -123,7 +123,8 @@ def hakem_ek_alani(sezon: Optional[Dict[str, Any]], ev: Optional[Dict[str, Any]]
     Hiçbiri yoksa boş sözlük döner (alan yazılmaz)."""
     out: Dict[str, Any] = {}
     if sezon and int(sezon["n"]) >= SEZON_MIN:
-        out["season"] = {"n": int(sezon["n"]), "yellow_avg": _r(sezon["sari"]), "red_avg": _r(sezon["kirmizi"])}
+        out["season"] = {"n": int(sezon["n"]), "yellow_avg": _r(sezon["sari"]), "red_avg": _r(sezon["kirmizi"]), "foul_avg": _r(sezon["faul"]),
+                         "penalty_avg": _r(sezon["penalti"]), "goals_avg": _r(sezon["gol"]), "home_win_rate": _r(sezon["ev_galibiyet"], 3)}
         if sira and int(sira["toplam"]) >= 1:
             out["season"]["rank"] = {"of": int(sira["toplam"]) + 1, "yellow": int(sira["sari_ustu"]) + 1, "red": int(sira["kirmizi_ustu"]) + 1}
     takim = lambda t: {"n": int(t["n"]), "yellow": int(t["sari"]), "red": int(t["kirmizi"])} if t and int(t["n"]) > 0 else None  # noqa: E731
