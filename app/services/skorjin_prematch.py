@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
 from app.services.iddaa_dagilim import _ad as market_adi
-from app.services.skorjin_hakem import hakem_alani, hakem_bilgisi
+from app.services.skorjin_hakem import hakem_alani, hakem_bilgisi, hakem_ek_kaynagi
 
 MS_MARKET = "Maç Sonucu"
 ALT_UST_25 = "Alt/Üst 2.5"
@@ -208,6 +208,7 @@ class Kaynaklar:
     alias: Optional[Callable[[bool], Dict[str, Any]]] = None      # (dry_run) -> hakem alias senkron raporu
     program: Optional[Callable[[Any, datetime], Tuple[Optional[Dict[str, Any]], Optional[Dict[str, Any]]]]] = None   # (takım, maç günü) -> (schedule, rotation)
     hakem: Optional[Callable[[str, Optional[str], Any, datetime], Tuple[Optional[Dict[str, Any]], Optional[Dict[str, Any]]]]] = None   # (ad, ülke, lig, maç günü) -> (hakem, lig istatistiği)
+    hakem_ek: Optional[Callable[[str, Optional[str], Any, Any, Any, datetime], Dict[str, Any]]] = None   # (ad, ülke, lig, ev_id, dep_id, maç günü) -> {"season", "teams"} (isteğe bağlı)
     karne: Optional[Callable[[Dict[str, Any]], None]] = None      # gol karnesi kaydı (greydb.gol_karne_tahmin); yoksa karne tutulmaz
     son_oran_kaydi: Optional[Callable[[int], Optional[datetime]]] = None   # iddaa kimliği -> son otomatik oran kaydının zamanı (UTC, naive)
     son_oran_turleri: Optional[Callable[[int], Optional[Set[str]]]] = None  # iddaa kimliği -> son kayıttaki (her kaynak) açık pazar türleri "t_st"; kayıt yoksa None
@@ -385,6 +386,11 @@ def _eksik_alanlari(m: Dict[str, Any], k: Kaynaklar, simdi: datetime, rapor: Dic
         except Exception:  # noqa: BLE001 — istatistik sorgusu başarısızsa hakem adı yine de yazılır
             rapor["hakem_hatasi"] += 1
     hakem = hakem_alani(bilgi, ist, lig)
+    if hakem and k.hakem_ek is not None and "yellow_avg" in hakem:
+        try:
+            hakem.update(k.hakem_ek(bilgi["name"], bilgi.get("country"), m["league_id"], m["home_team_id"], m["away_team_id"], m["match_date"]))
+        except Exception:  # noqa: BLE001 — ek alanlar yoksa temel hakem verisi yine yazılır
+            rapor["hakem_hatasi"] += 1
     return {"absences": eksik, "absences_at": simdi if eksik else None, "absences_source": KAYNAK_FOTMOB if eksik else None,
             "referee": hakem, "referee_at": simdi if hakem else None}
 
@@ -673,6 +679,10 @@ def _program_kaynagi():
     return program_kaynagi()
 
 
+def _hakem_ek_kaynagi():
+    return hakem_ek_kaynagi()
+
+
 def _hakem_kaynagi():
     from app.services.skorjin_hakem import hakem_kaynagi
     return hakem_kaynagi()
@@ -684,7 +694,7 @@ def gercek_kaynaklar() -> Kaynaklar:
         maclar=_yaklasan,
         form=lambda takim, tarih: execute_query(FORM_SQL, {"t": takim, "tarih": tarih}),
         h2h=lambda a, b, tarih: execute_query(H2H_SQL, {"a": a, "b": b, "tarih": tarih}),
-        model=_model, iddaa=_iddaa, mevcut=_mevcut, yaz=_yaz, fotmob=_fotmob, sezon=_sezon_kaynagi(), okuma=_okuma_kaynagi(), oyuncu=_oyuncu_kaynagi(), hakem=_hakem_kaynagi(), program=_program_kaynagi(), alias=_alias_senkron, karne=_karne_yaz,
+        model=_model, iddaa=_iddaa, mevcut=_mevcut, yaz=_yaz, fotmob=_fotmob, sezon=_sezon_kaynagi(), okuma=_okuma_kaynagi(), oyuncu=_oyuncu_kaynagi(), hakem=_hakem_kaynagi(), hakem_ek=_hakem_ek_kaynagi(), program=_program_kaynagi(), alias=_alias_senkron, karne=_karne_yaz,
         son_oran_kaydi=_son_oran_kaydi, son_oran_turleri=_son_oran_turleri, oran_kaydet=_oran_kaydet,
     )
 

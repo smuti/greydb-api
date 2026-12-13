@@ -253,3 +253,34 @@ def test_gercek_kaynak_adayda_yoksa_yine_tam_adla_sorgular(monkeypatch):
     monkeypatch.setattr(h, "_sorgu", sorgu)
     assert h.hakem_kaynagi()("Yeni Hakem", "Italy", 4, MAC_GUNU) == (None, None)
     assert istenen[0] == ["Yeni Hakem"]
+
+
+# ---------------------------------------------------------------- bu sezon, sıra ve iki takımla maçlar (isteğe bağlı ek alanlar)
+def test_ek_alan_sezon_sira_ve_takim_kartlari():
+    from app.services.skorjin_hakem import hakem_ek_alani
+    ek = hakem_ek_alani({"n": 9, "sari": 4.6667, "kirmizi": 0.2222}, {"n": 3, "sari": 11, "kirmizi": 1}, {"n": 0, "sari": 0, "kirmizi": 0},
+                        {"toplam": 17, "sari_ustu": 1, "kirmizi_ustu": 16})
+    assert ek["season"] == {"n": 9, "yellow_avg": 4.67, "red_avg": 0.22, "rank": {"of": 18, "yellow": 2, "red": 17}}
+    assert ek["teams"] == {"home": {"n": 3, "yellow": 11, "red": 1}, "away": None}
+
+
+def test_ek_alan_sezonda_az_maci_olan_hakemde_sezon_yok_takim_maci_yoksa_alan_yok():
+    from app.services.skorjin_hakem import hakem_ek_alani
+    assert hakem_ek_alani({"n": 2, "sari": 4, "kirmizi": 0}, None, None) == {}
+
+
+def test_ek_alanlar_hakem_grubuna_eklenir_ek_hata_verirse_temel_veri_yazilir():
+    def ek(ad, ulke, lig, ev, dep, tarih):
+        return {"season": {"n": 9, "yellow_avg": 4.67, "red_avg": 0.22}}
+    k = Kosu(detay())
+    import dataclasses
+    kay = dataclasses.replace(k.kaynaklar(), hakem_ek=ek)
+    r = hazirla("gunluk", False, kay, SIMDI, "harman-v1")
+    assert k.yazilan[0][1]["referee"]["season"]["n"] == 9 and k.yazilan[0][1]["referee"]["yellow_avg"] == 3.51
+
+    def patlar(*a):
+        raise RuntimeError("db")
+    k2 = Kosu(detay())
+    kay2 = dataclasses.replace(k2.kaynaklar(), hakem_ek=patlar)
+    r2 = hazirla("gunluk", False, kay2, SIMDI, "harman-v1")
+    assert "season" not in k2.yazilan[0][1]["referee"] and r2["hakem_hatasi"] == 1
