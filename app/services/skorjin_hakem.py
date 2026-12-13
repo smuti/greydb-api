@@ -49,6 +49,31 @@ ALIAS_UPSERT_SQL = ("INSERT INTO greydb.referee_alias (variant, country, canonic
                     "VALUES (:variant, :country, :canonical, 'auto', :status, now()) "
                     "ON CONFLICT (variant, country) DO UPDATE SET canonical = EXCLUDED.canonical, status = EXCLUDED.status, updated_at = now() "
                     "WHERE greydb.referee_alias.source = 'auto'")
+SEZON_SQL = ("WITH mm AS (" + _STAT.format(birlesim="JOIN public.match_context c ON c.match_id = m.id",
+                                         filtre="c.referee = ANY(:adlar) AND m.match_date >= :bas") + "), " + _PEN + _OZET)
+SIRA_SQL = """
+WITH h AS (
+  SELECT c.referee AS ad, count(*) AS n, avg(s.home_yellow_cards + s.away_yellow_cards) AS sari, avg(s.home_red_cards + s.away_red_cards) AS kirmizi
+  FROM public.matches m
+  JOIN public.match_context c ON c.match_id = m.id
+  JOIN public.match_stats s ON s.match_id = m.id
+  WHERE m.finished AND NOT COALESCE(m.cancelled, false) AND m.home_score IS NOT NULL AND m.away_score IS NOT NULL
+    AND m.league_id = :lig AND m.match_date >= :bas AND m.match_date < :tarih AND NULLIF(c.referee, '') IS NOT NULL
+  GROUP BY c.referee HAVING count(*) >= :min
+)
+SELECT count(*) AS toplam, count(*) FILTER (WHERE sari > :sari) AS sari_ustu, count(*) FILTER (WHERE kirmizi > :kirmizi) AS kirmizi_ustu
+FROM h WHERE ad <> ALL(:adlar)
+"""
+TAKIM_SQL = """
+SELECT count(*) AS n,
+       COALESCE(sum(CASE WHEN m.home_team_id = :takim THEN s.home_yellow_cards ELSE s.away_yellow_cards END), 0) AS sari,
+       COALESCE(sum(CASE WHEN m.home_team_id = :takim THEN s.home_red_cards ELSE s.away_red_cards END), 0) AS kirmizi
+FROM public.matches m
+JOIN public.match_context c ON c.match_id = m.id
+JOIN public.match_stats s ON s.match_id = m.id
+WHERE m.finished AND NOT COALESCE(m.cancelled, false) AND m.home_score IS NOT NULL AND m.away_score IS NOT NULL
+  AND m.match_date < :tarih AND c.referee = ANY(:adlar) AND (m.home_team_id = :takim OR m.away_team_id = :takim)
+"""
 LIG_SQL = "WITH mm AS (" + _STAT.format(birlesim="", filtre="m.league_id = :lig") + "), " + _PEN + _OZET
 
 
@@ -86,6 +111,26 @@ def hakem_alani(bilgi: Optional[Dict[str, Any]], ist: Optional[Dict[str, Any]], 
                           "penalty_avg": _r(lig["penalti"]), "goals_avg": _r(lig["gol"]),
                           "home_win_rate": _r(lig["ev_galibiyet"], 3)}
     return alan
+
+
+SEZON_MIN = 3         # bu sezon için en az maç (sezon özetiyle aynı kural)
+
+
+def hakem_ek_alani(sezon: Optional[Dict[str, Any]], ev: Optional[Dict[str, Any]], dep: Optional[Dict[str, Any]], sira: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """`referee` grubuna eklenen isteğe bağlı alanlar: `season` (hakemin bu sezonki maç başı kart ortalaması, en az SEZON_MIN maç) ve
+    `rank` (bu sezon aynı ligde en az SEZON_MIN maçı olan hakemler arasında sarı ve kırmızı kart ortalamasına göre sıra: 1 = en çok; yazılan `of` hakem sayısı) ve
+    `teams` (hakemin bu maçın iki takımıyla yönettiği maçlarda O TAKIMIN gördüğü sarı/kırmızı kart toplamı; maç yoksa o taraf null).
+    Hiçbiri yoksa boş sözlük döner (alan yazılmaz)."""
+    out: Dict[str, Any] = {}
+    if sezon and int(sezon["n"]) >= SEZON_MIN:
+        out["season"] = {"n": int(sezon["n"]), "yellow_avg": _r(sezon["sari"]), "red_avg": _r(sezon["kirmizi"])}
+        if sira and int(sira["toplam"]) >= 1:
+            out["season"]["rank"] = {"of": int(sira["toplam"]) + 1, "yellow": int(sira["sari_ustu"]) + 1, "red": int(sira["kirmizi_ustu"]) + 1}
+    takim = lambda t: {"n": int(t["n"]), "yellow": int(t["sari"]), "red": int(t["kirmizi"])} if t and int(t["n"]) > 0 else None  # noqa: E731
+    h, a = takim(ev), takim(dep)
+    if h or a:
+        out["teams"] = {"home": h, "away": a}
+    return out
 
 
 def _fold(metin: Optional[str]) -> str:
@@ -172,6 +217,30 @@ def alias_cozumle(ad: str, ulke: Optional[str], alias_satirlari: Sequence[Dict[s
     return list(dict.fromkeys(grup + [kanonik, ad]))
 
 
+def hakem_ek_kaynagi() -> Callable[[str, Optional[str], Any, Any, Any, datetime], Dict[str, Any]]:
+    """(hakem_adı, ülke, lig_id, ev_takım_id, dep_takım_id, maç_tarihi) -> `hakem_ek_alani` sözlüğü. Yazımlar `hakem_kaynagi` ile aynı çözülür."""
+    from app.services.skorjin_sezon import sezon_icin
+    adaylar: List[Optional[List[Tuple[str, str]]]] = [None]
+    alias: List[Optional[List[Dict[str, Any]]]] = [None]
+
+    def kaynak(ad: str, ulke: Optional[str], lig: Any, ev: Any, dep: Any, tarih: datetime) -> Dict[str, Any]:
+        if adaylar[0] is None:
+            adaylar[0] = [(r["ad"], r["ulke"]) for r in _sorgu(ADLAR_SQL, {})]
+        if alias[0] is None:
+            alias[0] = _alias_oku()
+        adlar = alias_cozumle(ad, ulke, alias[0], adaylar[0]) or [ad]
+        bas = tarih.replace(year=sezon_icin(tarih), month=7, day=1, hour=0, minute=0, second=0, microsecond=0)
+        sezon = _satir(_sorgu(SEZON_SQL, {"adlar": adlar, "tarih": tarih, "bas": bas}))
+        takim = lambda t: _satir(_sorgu(TAKIM_SQL, {"adlar": adlar, "tarih": tarih, "takim": t}))  # noqa: E731
+        sira = None
+        if sezon and int(sezon["n"]) >= SEZON_MIN:
+            sira = _satir_toplam(_sorgu(SIRA_SQL, {"lig": lig, "bas": bas, "tarih": tarih, "min": SEZON_MIN, "adlar": adlar,
+                                                    "sari": float(sezon["sari"]), "kirmizi": float(sezon["kirmizi"] or 0)}))
+        return hakem_ek_alani(sezon, takim(ev), takim(dep), sira)
+
+    return kaynak
+
+
 def _sorgu(sql: str, params: Dict[str, Any]):
     from app.services.db import execute_query
     return execute_query(sql, params)
@@ -212,6 +281,10 @@ def alias_senkronla(dry_run: bool = True) -> Dict[str, Any]:
             yazilan += 1
     return {"plan": len(plan), "degisecek": len(yazilacak), "yazilan": yazilan,
             "inceleme": sorted(r["variant"] for r in plan if r["status"] == "inceleme")}
+
+
+def _satir_toplam(rows) -> Optional[Dict[str, Any]]:
+    return dict(rows[0]) if rows else None
 
 
 def _satir(rows) -> Optional[Dict[str, Any]]:
