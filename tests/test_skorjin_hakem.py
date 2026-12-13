@@ -258,15 +258,16 @@ def test_gercek_kaynak_adayda_yoksa_yine_tam_adla_sorgular(monkeypatch):
 # ---------------------------------------------------------------- bu sezon, sıra ve iki takımla maçlar (isteğe bağlı ek alanlar)
 def test_ek_alan_sezon_sira_ve_takim_kartlari():
     from app.services.skorjin_hakem import hakem_ek_alani
-    ek = hakem_ek_alani({"n": 9, "sari": 4.6667, "kirmizi": 0.2222}, {"n": 3, "sari": 11, "kirmizi": 1}, {"n": 0, "sari": 0, "kirmizi": 0},
+    ek = hakem_ek_alani({"n": 9, "sari": 4.6667, "kirmizi": 0.2222, "faul": 24.5, "penalti": 0.33, "gol": 3.1, "ev_galibiyet": 0.444}, {"n": 3, "sari": 11, "kirmizi": 1}, {"n": 0, "sari": 0, "kirmizi": 0},
                         {"toplam": 17, "sari_ustu": 1, "kirmizi_ustu": 16})
-    assert ek["season"] == {"n": 9, "yellow_avg": 4.67, "red_avg": 0.22, "rank": {"of": 18, "yellow": 2, "red": 17}}
+    assert ek["season"] == {"n": 9, "yellow_avg": 4.67, "red_avg": 0.22, "foul_avg": 24.5, "penalty_avg": 0.33, "goals_avg": 3.1, "home_win_rate": 0.444,
+                            "rank": {"of": 18, "yellow": 2, "red": 17}}
     assert ek["teams"] == {"home": {"n": 3, "yellow": 11, "red": 1}, "away": None}
 
 
 def test_ek_alan_sezonda_az_maci_olan_hakemde_sezon_yok_takim_maci_yoksa_alan_yok():
     from app.services.skorjin_hakem import hakem_ek_alani
-    assert hakem_ek_alani({"n": 2, "sari": 4, "kirmizi": 0}, None, None) == {}
+    assert hakem_ek_alani({"n": 2, "sari": 4, "kirmizi": 0, "faul": 20, "penalti": 0, "gol": 3, "ev_galibiyet": 0.5}, None, None) == {}
 
 
 def test_ek_alanlar_hakem_grubuna_eklenir_ek_hata_verirse_temel_veri_yazilir():
