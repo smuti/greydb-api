@@ -19,7 +19,9 @@ _ESLEME = {"munih": "munchen", "muenchen": "munchen", "lizbon": "cp", "prag": "p
             "saint": "st", "kopenhag": "kobenhavn", "marsilya": "marseille", "bilbao": "club"}
 # Çok sözcüklü yazım farkları (sözcük sınırıyla, normalleştirilmiş metinde): iddaa "Santander" / "Deportivo La Coruna" yazar, bizde "Racing Santander" / "Deportivo A Coruña".
 # "a coruna" -> "la coruna" ayrıca baştaki tek harfli "A"nın kısaltma sanılıp "Deportivo Alaves" ile karışmasını önler.
-_TAKMA_AD = (("racing santander", "santander"), ("a coruna", "la coruna"))
+# Copa del Rey: iddaa "RS Gimnastica de Torrelavega" / "Gimnastica Torrelavega" ve "Alaves" yazar, kayıtta "RS Gimnástica" / "Deportivo Alaves".
+_TAKMA_AD = (("racing santander", "santander"), ("a coruna", "la coruna"),
+             ("gimnastica de torrelavega", "gimnastica"), ("gimnastica torrelavega", "gimnastica"), ("deportivo alaves", "alaves"))
 # Kadın ve genç takım işaretleri: erkek A takımıyla karışmamalı
 _ISARET = {"u15", "u16", "u17", "u18", "u19", "u20", "u21", "u23", "k", "w", "women", "ii", "b", "reserves", "youth"}
 
