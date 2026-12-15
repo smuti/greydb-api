@@ -98,7 +98,7 @@ def _kupon_satiri(k: Dict[str, Any], bacaklar: List[Dict[str, Any]]) -> Dict[str
         "nedenler": k["nedenler"] or [], "ana_risk": k["ana_risk"], "yorum": k["yorum"], "sinyal": k["sinyal"], "risk_seviyesi": k["risk_seviyesi"],
         "toplam_oran": f(k["toplam_oran"]), "en_yuksek_odeme": f(k["en_yuksek_odeme"]), "kombinasyon_sayisi": k["kombinasyon_sayisi"],
         "sonuc": k["sonuc"], "odeme": f(k["odeme"]), "sonuc_zamani": z(k["sonuc_zamani"]), "yayin_zamani": z(k["yayin_zamani"]),
-        "olusturan_email": k["olusturan_email"], "olusturma": z(k["olusturma"]), "guncelleme": z(k["guncelleme"]),
+        "olusturan_email": k["olusturan_email"], "sadece_email": k.get("sadece_email"), "olusturma": z(k["olusturma"]), "guncelleme": z(k["guncelleme"]),
         "bacaklar": sorted([_bacak_satiri(b) for b in bacaklar], key=lambda b: (b["sira"], b["id"])),
     }
 
@@ -117,6 +117,19 @@ def _takim_sutunlarini_hazirla() -> None:
     for q in _TAKIM_SUTUNLARI:
         execute_insert(q, {})
     _takim_sutunlari_hazir = True
+
+
+_SADECE_SUTUNU = "ALTER TABLE greydb.kuponlar ADD COLUMN IF NOT EXISTS sadece_email TEXT"
+_sadece_sutunu_hazir = False
+
+
+def _sadece_sutunu_hazirla() -> None:
+    """Hesaba özel kupon sütunu (sadece_email) yoksa ekler (idempotent; ilk kullanımda bir kez): dağıtım ile migration sırası önemli olmasın."""
+    global _sadece_sutunu_hazir
+    if _sadece_sutunu_hazir:
+        return
+    execute_insert(_SADECE_SUTUNU, {})
+    _sadece_sutunu_hazir = True
 
 
 def _takimli(bacaklar: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
@@ -168,17 +181,18 @@ def db_getir(kupon_id: int) -> Optional[Dict[str, Any]]:
 @_yazma
 def db_ekle(k: Dict[str, Any], email: str) -> Dict[str, Any]:
     _takim_sutunlarini_hazirla()
+    _sadece_sutunu_hazirla()
     k = {**k, "bacaklar": _takimli(k["bacaklar"])}
     with transaction():
         yayin = "COALESCE(CAST(:planli AS timestamp), now() AT TIME ZONE 'utc')" if k["durum"] == "yayinda" else "NULL"
         satir = execute_insert(
             f"""INSERT INTO greydb.kuponlar (seviye, durum, zamanlama, one_cikan, sistem_k, nedenler, ana_risk, yorum, sinyal, risk_seviyesi,
-                    toplam_oran, en_yuksek_odeme, kombinasyon_sayisi, olusturan_email, yayin_zamani)
+                    toplam_oran, en_yuksek_odeme, kombinasyon_sayisi, olusturan_email, sadece_email, yayin_zamani)
                 VALUES (:seviye, :durum, :zamanlama, :one_cikan, :sistem_k, CAST(:nedenler AS jsonb), :ana_risk, :yorum, :sinyal, :risk,
-                    :toplam, :odeme, :komb, :email, {yayin}) RETURNING id""",
+                    :toplam, :odeme, :komb, :email, :sadece, {yayin}) RETURNING id""",
             {"seviye": k["seviye"], "durum": k["durum"], "zamanlama": k["zamanlama"], "one_cikan": k["one_cikan"], "sistem_k": k["sistem_k"],
              "nedenler": json.dumps(k["nedenler"]), "ana_risk": k["ana_risk"], "yorum": k["yorum"], "sinyal": k["sinyal"], "risk": k["risk_seviyesi"],
-             "toplam": k["toplam_oran"], "odeme": k["en_yuksek_odeme"], "komb": k["kombinasyon_sayisi"], "email": email, "planli": k.get("planli_yayin")},
+             "toplam": k["toplam_oran"], "odeme": k["en_yuksek_odeme"], "komb": k["kombinasyon_sayisi"], "email": email, "sadece": k.get("sadece_email"), "planli": k.get("planli_yayin")},
         )
         _bacaklari_yaz(satir["id"], k["bacaklar"])
     return db_getir(satir["id"])
@@ -199,6 +213,9 @@ def db_liste(filtre: Dict[str, Any]):
 
 def _db_liste_ham(filtre: Dict[str, Any]):
     kosul, p = ["1=1"], {"limit": filtre.get("limit", 20), "offset": filtre.get("offset", 0)}
+    if filtre.get("ozel_filtre"):
+        _sadece_sutunu_hazirla()
+        kosul.append("(sadece_email IS NULL OR lower(sadece_email) = :istek)"); p["istek"] = filtre.get("istek_email")
     if filtre.get("durum"):
         kosul.append("durum = :durum"); p["durum"] = filtre["durum"]
     if filtre.get("seviye"):
@@ -226,12 +243,14 @@ def _db_liste_ham(filtre: Dict[str, Any]):
 @_yazma
 def db_guncelle(kupon_id: int, k: Dict[str, Any]) -> Dict[str, Any]:
     _takim_sutunlarini_hazirla()
+    _sadece_sutunu_hazirla()
     k = {**k, "bacaklar": _takimli(k["bacaklar"])}
     with transaction():
         execute_insert(
             """UPDATE greydb.kuponlar SET seviye=:seviye, durum=:durum, zamanlama=:zamanlama, one_cikan=:one_cikan, sistem_k=:sistem_k,
                    nedenler=CAST(:nedenler AS jsonb), ana_risk=:ana_risk, yorum=:yorum, sinyal=:sinyal, risk_seviyesi=:risk,
                    toplam_oran=:toplam, en_yuksek_odeme=:odeme, kombinasyon_sayisi=:komb, guncelleme=(now() AT TIME ZONE 'utc'),
+                   sadece_email = CASE WHEN :sadece_verildi THEN :sadece ELSE sadece_email END,
                    yayin_zamani = CASE WHEN :durum <> 'yayinda' THEN yayin_zamani
                                        WHEN :verildi AND CAST(:planli AS timestamp) IS NOT NULL THEN CAST(:planli AS timestamp)
                                        WHEN yayin_zamani IS NULL OR (:verildi AND yayin_zamani > (now() AT TIME ZONE 'utc')) THEN (now() AT TIME ZONE 'utc')
@@ -240,7 +259,8 @@ def db_guncelle(kupon_id: int, k: Dict[str, Any]) -> Dict[str, Any]:
             {"id": kupon_id, "seviye": k["seviye"], "durum": k["durum"], "zamanlama": k["zamanlama"], "one_cikan": k["one_cikan"], "sistem_k": k["sistem_k"],
              "nedenler": json.dumps(k["nedenler"]), "ana_risk": k["ana_risk"], "yorum": k["yorum"], "sinyal": k["sinyal"], "risk": k["risk_seviyesi"],
              "toplam": k["toplam_oran"], "odeme": k["en_yuksek_odeme"], "komb": k["kombinasyon_sayisi"],
-             "planli": k.get("planli_yayin"), "verildi": bool(k.get("planli_verildi"))},
+             "planli": k.get("planli_yayin"), "verildi": bool(k.get("planli_verildi")),
+             "sadece": k.get("sadece_email"), "sadece_verildi": bool(k.get("sadece_verildi"))},
         )
         execute_insert("DELETE FROM greydb.kupon_bacaklari WHERE kupon_id = :id", {"id": kupon_id})
         _bacaklari_yaz(kupon_id, k["bacaklar"])
@@ -293,7 +313,23 @@ def _cikti(kupon: Dict[str, Any], k: "Kimlik") -> Dict[str, Any]:
     g = kilitle(kupon, k.etkin_seviye)
     if not k.admin:
         g.pop("olusturan_email", None)
+        g.pop("sadece_email", None)
     return g
+
+
+def _istek_email(k: "Kimlik") -> Optional[str]:
+    return (k.email or "").strip().lower() or None
+
+
+def ozel_gorunur_mu(kupon: Dict[str, Any], k: "Kimlik", ozel_hepsi: bool = False) -> bool:
+    """Hesaba özel kupon (sadece_email dolu): yalnız e-postanın sahibine görünür. Yönetici de listede varsayılan GÖRMEZ (bildirim döngüsü yönetici kimliğiyle
+    okur; özel kupon herkese bildirim olmasın): ozel_hepsi=True ile (liste ?ozel=true) ya da tek kupon isteğinde görür."""
+    sahip = (kupon.get("sadece_email") or "").strip().lower()
+    if not sahip:
+        return True
+    if k.admin:
+        return ozel_hepsi
+    return _istek_email(k) == sahip
 
 
 def _hata(e: KuponHatasi):
@@ -314,20 +350,22 @@ def kupon_olustur(govde: KuponGirdisi, request: Request):
 
 @router.get("/kuponlar")
 def kupon_listele(request: Request, durum: Optional[str] = None, seviye: Optional[str] = None, one_cikan: Optional[bool] = None,
-                        sonuclanmis: Optional[bool] = None, sayfa: int = Query(1, ge=1), sayfa_boyutu: int = Query(20, ge=1, le=100)):
+                        sonuclanmis: Optional[bool] = None, ozel: bool = False, sayfa: int = Query(1, ge=1), sayfa_boyutu: int = Query(20, ge=1, le=100)):
     k = kimlik(request)
     filtre = {"durum": durum if k.admin else "yayinda", "yayinlanmis": None if k.admin else True, "seviye": seviye if seviye in SEVIYELER else None, "one_cikan": one_cikan,
               "sonuclanmis": sonuclanmis, "limit": sayfa_boyutu, "offset": (sayfa - 1) * sayfa_boyutu}
+    if not (k.admin and ozel):         # yönetici ?ozel=true demedikçe özel kuponlar listeye girmez (üyede yalnız kendi özel kuponu)
+        filtre.update({"ozel_filtre": True, "istek_email": None if k.admin else _istek_email(k)})
     items, toplam = db_liste(filtre)
-    return {"items": [_cikti(i, k) for i in items if k.admin or gorunur_mu(i, k.seviye)], "total": toplam, "sayfa": sayfa, "sayfa_boyutu": sayfa_boyutu}
+    return {"items": [_cikti(i, k) for i in items if (k.admin or gorunur_mu(i, k.seviye)) and ozel_gorunur_mu(i, k, ozel_hepsi=k.admin and ozel)], "total": toplam, "sayfa": sayfa, "sayfa_boyutu": sayfa_boyutu}
 
 
 @router.get("/kuponlar/{kupon_id}")
 def kupon_getir(kupon_id: int, request: Request):
     k = kimlik(request)
     kupon = db_getir(kupon_id)
-    if kupon is None or not (k.admin or gorunur_mu(kupon, k.seviye)):
-        raise HTTPException(status_code=404, detail="Kupon bulunamadı")
+    if kupon is None or not (k.admin or (gorunur_mu(kupon, k.seviye) and ozel_gorunur_mu(kupon, k))):
+        raise HTTPException(status_code=404, detail="Kupon bulunamadı")      # başkasının özel kuponu: varlığı da belli olmasın
     return _cikti(kupon, k)
 
 
@@ -342,6 +380,8 @@ def kupon_guncelle(kupon_id: int, govde: KuponGirdisi, request: Request):
     if not tam:        # yalnız üst bilgi: mevcut bacaklar (sonuçlarıyla) korunur
         girdi = {**{a: mevcut[a] for a in ("seviye", "durum", "zamanlama", "one_cikan", "sistem_k", "nedenler", "ana_risk", "yorum", "sinyal", "risk_seviyesi")},
                  **girdi, "bacaklar": mevcut["bacaklar"]}
+    if "sadece_email" not in girdi:        # yönetici formu bu alanı bilmez: gönderilmediyse mevcut gizlilik korunur (kupon yanlışlıkla herkese açılmasın)
+        girdi["sadece_email"] = mevcut.get("sadece_email")
     elif any(b["sonuc"] != "pending" for b in mevcut["bacaklar"]):
         raise HTTPException(status_code=409, detail="Sonuçlanmış bacağı olan kuponun bacakları değiştirilemez")
     try:

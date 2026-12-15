@@ -6,6 +6,7 @@ bacak sonuçları gizlenir (bacak sonucu seçimi ele verirdi).
 """
 import copy
 from datetime import datetime, timezone
+import re
 from typing import Any, Dict, List, Optional
 
 from app.services.kupon_hesap import en_yuksek_odeme, kombinasyon_sayisi, kupon_sonucu, toplam_oran
@@ -99,6 +100,23 @@ def yayinlandi_mi(kupon: Dict[str, Any], simdi: Optional[datetime] = None) -> bo
         return True
 
 
+_EPOSTA = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+def _sadece_email(v: Any) -> Optional[str]:
+    """Hesaba özel kupon: yalnız bu e-postanın sahibi görür (geçici demo, ör. mağaza incelemesi). Boş/None = herkese açık. Küçük harfe çevrilir."""
+    if v is None:
+        return None
+    if not isinstance(v, str):
+        raise KuponHatasi("sadece_email", "e-posta adresi (metin) olmalı")
+    e = v.strip().lower()
+    if not e:
+        return None
+    if len(e) > 254 or not _EPOSTA.match(e):
+        raise KuponHatasi("sadece_email", "geçerli bir e-posta adresi olmalı")
+    return e
+
+
 def dogrula_olustur(g: Dict[str, Any], siki: bool = False) -> Dict[str, Any]:
     """İstemci girdisini doğrular, temizler ve hesaplanan alanları (oran, kombinasyon) sunucuda ekler. Hata: KuponHatasi(alan, mesaj).
     siki=True ve durum 'yayinda' ise yayın zorunlulukları da aranır: ana risk, sinyal gücü, risk seviyesi (admin formuyla aynı kurallar)."""
@@ -148,6 +166,7 @@ def dogrula_olustur(g: Dict[str, Any], siki: bool = False) -> Dict[str, Any]:
         "bacaklar": bacaklar,
         # Zamanlı yayın: girdi yayin_zamani gönderdiyse (None = hemen) onu uygular; göndermediyse mevcut yayın saati korunur.
         "planli_verildi": "yayin_zamani" in g, "planli_yayin": planli,
+        "sadece_email": _sadece_email(g.get("sadece_email")), "sadece_verildi": "sadece_email" in g,
         "toplam_oran": toplam_oran([{"odds": b["oran"]} for b in bacaklar]) if k is None else None,
         "en_yuksek_odeme": en_yuksek_odeme([{"odds": b["oran"]} for b in bacaklar], k),
         "kombinasyon_sayisi": 1 if k is None else kombinasyon_sayisi(len(bacaklar), k),
