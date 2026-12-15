@@ -7,9 +7,24 @@ Kutu türleri:
   kg:           Karşılıklı gol: beklenen KG % (Skorjin), her takımın bu sezon KG olan maç sayısı (x/y), evinde/deplasmanda
   takim_gol:    bir takımın kutusu (ev sahibi, deplasman): ligde ve evinde/deplasmanda gol atma/yeme sırası, maç başı ortalama ve toplam gol dağılımı
 """
+import re
 from datetime import datetime, timezone
 from typing import Any
 from zoneinfo import ZoneInfo
+
+from app.services.tracked_leagues_seed import SEED
+
+# Kaynak (FotMob) lig adları İngilizce gelir ("Conference League"); Maç Odası Türkçe konuşur. Çeviri sitenin takip ettiği lig listesindeki
+# ad kalıplarından (tracked_leagues_seed) yapılır; kalıbı olmayan ama adı İngilizce gelen ligler burada eklenir. Eşleşmeyen ad olduğu gibi kalır.
+_LIG_ADI_KALIPLARI = [(re.compile(s["ad_kalibi"], re.I), s["ad"]) for s in SEED if s.get("ad_kalibi")] + [(re.compile(r"^premier league$", re.I), "Premier Lig")]
+
+
+def lig_adi_tr(ad: str | None) -> str | None:
+    """Maçın lig/turnuva adını Türkçeleştirir; boş ya da bilinmeyen ad değişmez (boş -> None)."""
+    ad = (ad or "").strip()
+    if not ad:
+        return None
+    return next((tr for kalip, tr in _LIG_ADI_KALIPLARI if kalip.search(ad)), ad)
 
 ETIKETLER = ["0 gol", "1 gol", "2 gol", "3 gol", "3'ten fazla"]
 

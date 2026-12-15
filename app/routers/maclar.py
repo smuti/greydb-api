@@ -457,14 +457,14 @@ def oda_hazirla(mac_id: int) -> tuple[dict, bool, datetime | None]:
                     print(f"maclar/oda: son maçlar alınamadı ({mac_id}, takım {kimlik}): {e}")
                     tam = False
         try:
-            form_kutulari = mk.form_kutulari(bloklar, ev_id, dep_id, son_maclar, [mac.get("home_team") or "", mac.get("away_team") or ""], mac.get("league"))
+            form_kutulari = mk.form_kutulari(bloklar, ev_id, dep_id, son_maclar, [mac.get("home_team") or "", mac.get("away_team") or ""], mk.lig_adi_tr(mac.get("league")))
         except Exception as e:
             print(f"maclar/oda: form analizi üretilemedi ({mac_id}): {e}")
             tam = False
 
     baslik = None
     if mac is not None:
-        ev_id, dep_id, lig_ad = mac["home_team_id"], mac["away_team_id"], mac.get("league")
+        ev_id, dep_id, lig_ad = mac["home_team_id"], mac["away_team_id"], mk.lig_adi_tr(mac.get("league"))
         # Maçın lig kimliği, bulunamazsa üst lig kimliği: takım tabloda varsa o tabloyla çalışılır (lig listesi tutulmaz).
         adaylar = [i for i in dict.fromkeys((mac.get("league_id"), mac.get("parent_league_id"))) if i is not None]
         tablo, lig_id = [], None

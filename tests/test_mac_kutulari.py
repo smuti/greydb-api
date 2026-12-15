@@ -895,3 +895,19 @@ def test_oda_yaniti_baslamis_macta_uyari_tasir_ve_onbellekten_gelse_de_guncel(mo
     j2 = client.get("/api/maclar/42/oda").json()
     assert j1["uyari"] is None and j2["uyari"] == "Maç başladı. Görüş ve analizler maç öncesi okumadır."
     assert j2["gorus"] == j1["gorus"] and j2["kickoff"] == "2026-12-08T18:00:00Z"
+
+
+def test_lig_adi_tr_kaynak_ingilizce_adlari_turkceye_cevirir_bilinmeyeni_korur():
+    assert [mk.lig_adi_tr(x) for x in ("Conference League", "UEFA Europa Conference League", "UEFA Champions League", "Europa League", "UEFA Nations League",
+                                       "Premier League", "Süper Lig", "Serie A", "Eredivisie", None, "")] == \
+        ["Konferans Ligi", "Konferans Ligi", "Şampiyonlar Ligi", "Avrupa Ligi", "UEFA Uluslar Ligi", "Premier Lig", "Süper Lig", "Serie A", "Eredivisie", None, None]
+
+
+def test_oda_cevabinda_lig_adi_turkce_form_basligi_ve_gol_kutusu(monkeypatch):
+    kur(monkeypatch, mac={**MAC, "kickoff": "2026-12-07T17:00:00.000Z", "league": "Conference League", "home_team": "Ev Takım", "away_team": "Dep Takım"})
+    monkeypatch.setattr(mr, "son_maclar_al", lambda takim_id, tarih, ligler: SATIRLAR_1 if takim_id == 1 else SATIRLAR_3)
+    monkeypatch.setattr(mr, "skorjin_form", lambda mac_id: {"match_id": mac_id, "data_as_of": None, "bloklar": FORM_BLOKLAR})
+    j = client.get("/api/maclar/42/oda").json()
+    form = analiz(j, "form")
+    assert form["kutular"][0]["maclar"]["kapsamlar"][0]["baslik"] == "Son 5 Konferans Ligi maçı"
+    assert "Conference" not in str(j)                                                                  # cevabın hiçbir yerinde İngilizce lig adı kalmaz
