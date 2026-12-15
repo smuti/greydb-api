@@ -20,7 +20,7 @@ router = APIRouter(tags=["kuponlar"])
 _BEKLEYEN = """
 SELECT b.id, b.kupon_id, b.ev, b.dep, b.mac_zamani, b.bahis_turu, b.secim, b.fotmob_match_id, b.iddaa_event_id
 FROM greydb.kupon_bacaklari b JOIN greydb.kuponlar k ON k.id = b.kupon_id
-WHERE b.sonuc = 'pending' AND k.durum = 'yayinda' AND b.mac_zamani < :sinir ORDER BY b.mac_zamani LIMIT 500
+WHERE b.sonuc = 'pending' AND k.durum = 'yayinda' AND k.sadece_email IS NULL AND b.mac_zamani < :sinir ORDER BY b.mac_zamani LIMIT 500
 """
 
 
@@ -29,6 +29,7 @@ def _simdi() -> datetime:
 
 
 def bekleyen_bacaklar(sinir: datetime):
+    K._sadece_sutunu_hazirla()          # sorgu sadece_email sütununa bakar: yoksa önce eklenir (dağıtım ile migration sırası önemli olmasın)
     return execute_query(_BEKLEYEN, {"sinir": sinir})
 
 
@@ -49,7 +50,7 @@ def mac_yukle_yedekli(m):
 def sonuclar(request: Request, days: Optional[int] = Query(None, ge=1, le=3650), seviye: Optional[str] = None, sonuc: Optional[str] = None,
                    bacak: Optional[str] = None, zamanlama: Optional[str] = None, yazar: Optional[str] = None, sayfa: int = Query(1, ge=1), sayfa_boyutu: int = Query(20, ge=1, le=100)):
     k = K.kimlik(request)
-    kuponlar, _ = K.db_liste({"durum": "yayinda", "yayinlanmis": True, "sonuclanmis": True, "seviye": seviye if seviye in K.SEVIYELER else None, "yazar": yazar.strip().lower() if yazar else None, "limit": 5000, "offset": 0})
+    kuponlar, _ = K.db_liste({"ozel_filtre": True, "istek_email": None, "durum": "yayinda", "yayinlanmis": True, "sonuclanmis": True, "seviye": seviye if seviye in K.SEVIYELER else None, "yazar": yazar.strip().lower() if yazar else None, "limit": 5000, "offset": 0})
     simdi = _simdi()
     if days:
         sinir = (simdi - timedelta(days=days)).isoformat() + "Z"
