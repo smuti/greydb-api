@@ -143,3 +143,113 @@ def test_korner_ust95_kapsam_basina_ust_ve_mac():
 def test_korner_verisi_hic_yoksa_sayaclar_bos_sifir():
     t = {x["takim_id"]: x for x in hesapla([mac(1, 2, 1, 0)])}[1]
     assert t["korner_ozet"]["tum"]["mac"] == 0 and t["korner_dagilimi"]["toplam"]["tum"] == [0, 0, 0, 0, 0]
+
+
+# ---- İlk yarı (match_events'ten): ilk yarı skoru, ilk/ikinci yarı puan durumu, IY/MS ----
+def iy(ev, dep, eg, dg, iyev, iydep, olay=None, **ek):
+    """Maç + ilk yarı skoru. `olay`: kayıtlı gol olayı sayısı (varsayılan: tüm goller kayıtlı)."""
+    return mac(ev, dep, eg, dg, iy_ev_gol=iyev, iy_dep_gol=iydep, gol_olay=eg + dg if olay is None else olay, **ek)
+
+
+def test_ilk_yari_skor_puan_ve_gol_sayilari():
+    # T1 - T2: ilk yarı 1-0, maç sonu 1-1  /  T1 - T3: ilk yarı 0-0, maç sonu 2-0
+    t = {x["takim_id"]: x for x in hesapla([iy(1, 2, 1, 1, 1, 0), iy(1, 3, 2, 0, 0, 0)])}
+    assert (t[1]["iy_mac"], t[1]["iy_atilan"], t[1]["iy_yenilen"]) == (2, 1, 0)
+    assert (t[1]["iy_g"], t[1]["iy_b"], t[1]["iy_m"], t[1]["iy_puan"]) == (1, 1, 0, 4)          # IY: galibiyet, beraberlik
+    assert (t[2]["iy_g"], t[2]["iy_b"], t[2]["iy_m"], t[2]["iy_puan"]) == (0, 0, 1, 0)          # IY: mağlubiyet
+    assert t[3]["iy_b"] == 1 and t[3]["iy_puan"] == 1
+
+
+def test_ikinci_yari_maç_sonundan_ilk_yariyi_cikararak():
+    # T1 - T2: IY 1-0, MS 1-1  => ikinci yarı 0-1 (T1 için mağlubiyet, T2 için galibiyet)
+    t = {x["takim_id"]: x for x in hesapla([iy(1, 2, 1, 1, 1, 0)])}
+    assert (t[1]["iy2_atilan"], t[1]["iy2_yenilen"], t[1]["iy2_g"], t[1]["iy2_b"], t[1]["iy2_m"], t[1]["iy2_puan"]) == (0, 1, 0, 0, 1, 0)
+    assert (t[2]["iy2_atilan"], t[2]["iy2_yenilen"], t[2]["iy2_g"], t[2]["iy2_puan"]) == (1, 0, 1, 3)
+
+
+def test_ilk_yari_ust_alt_ve_kg():
+    t = {x["takim_id"]: x for x in hesapla([iy(1, 2, 3, 2, 2, 1), iy(1, 3, 1, 0, 0, 0)])}
+    assert t[1]["iy_ust05"] == 1 and t[1]["iy_ust15"] == 1          # ilk maçta ilk yarı toplam 3 (>1,5), ikincide 0
+    assert t[1]["iy_kg_var"] == 1
+
+
+def test_iy_ms_dokuz_kombinasyon_takim_gozunden_ve_ic_saha():
+    # sıra: IY G/B/M x MS G/B/M. T1 evinde: IY 1-0 -> MS 1-0 (IY galibiyet, MS galibiyet) => kombinasyon 0
+    t = {x["takim_id"]: x for x in hesapla([iy(1, 2, 1, 0, 1, 0)])}
+    assert t[1]["iy_ms"] == [1, 0, 0, 0, 0, 0, 0, 0, 0] and t[1]["ic_iy_ms"] == [1, 0, 0, 0, 0, 0, 0, 0, 0]
+    assert t[2]["iy_ms"] == [0, 0, 0, 0, 0, 0, 0, 0, 1] and t[2]["ic_iy_ms"] == [0] * 9        # T2 deplasmanda: IY mağlubiyet/MS mağlubiyet, iç saha kombinasyonu yok
+    # IY beraberlik, MS ev galibiyeti: T1 için [3] (IYB/MSG), T2 için IYB/MSM = [5]
+    t = {x["takim_id"]: x for x in hesapla([iy(1, 2, 2, 1, 1, 1)])}
+    assert t[1]["iy_ms"][3] == 1 and t[2]["iy_ms"][5] == 1
+
+
+def test_olaylar_tum_golleri_aciklamiyorsa_ilk_yari_uydurulmaz():
+    # skor 2-1 (3 gol) ama yalnız 2 gol olayı kayıtlı: ilk yarı verisi dışarıda, kapsam (iy_mac) sayılmaz; normal sayılar etkilenmez
+    t = {x["takim_id"]: x for x in hesapla([iy(1, 2, 2, 1, 1, 0, olay=2), iy(1, 3, 1, 0, 0, 0)])}
+    assert t[1]["oynanan"] == 2 and t[1]["iy_mac"] == 1 and t[1]["iy_atilan"] == 0
+    assert t[2]["iy_mac"] == 0 and t[2]["iy_puan"] == 0
+
+
+def test_ilk_yari_alanlari_yoksa_sifir_ve_onceki_alanlar_ayni():
+    t = hesapla([mac(1, 2, 2, 1)])[0]
+    assert t["iy_mac"] == 0 and t["iy_ms"] == [0] * 9 and t["ic_iy_ms"] == [0] * 9
+    assert (t["oynanan"], t["puan"], t["atilan"]) == (1, 3, 2)
+
+
+def test_gol_olayi_sayisi_bos_ise_ilk_yari_yok_sayilir():
+    t = hesapla([mac(1, 2, 0, 0, iy_ev_gol=0, iy_dep_gol=0, gol_olay=None)])[0]
+    assert t["iy_mac"] == 0                    # olay verisi hiç yok: 0-0'lık bir maçı ilk yarı kapsamına sokmayız (gol_olay None)
+
+
+def test_sifir_sifir_mac_olay_sayisi_sifirsa_ilk_yari_0_0_sayilir():
+    t = hesapla([mac(1, 2, 0, 0, iy_ev_gol=0, iy_dep_gol=0, gol_olay=0)])[0]
+    assert t["iy_mac"] == 1 and t["iy_b"] == 1 and t["iy_puan"] == 1
+
+
+# ---- Yedek mekanizma: ilk yarılı sorgu hata verirse eski sorguya düş (tüm lig tabloları bozulmasın) ----
+@pytest.fixture
+def standings(monkeypatch):
+    """standings router'ını veritabanı (pandas/SQLAlchemy) olmadan yükler: app.services.db sahte `execute_query` ile değiştirilir."""
+    import importlib
+    import sys
+    import types
+
+    sahte_db = types.ModuleType("app.services.db")
+    sahte_db.execute_query = lambda sql, params=None: []
+    monkeypatch.setitem(sys.modules, "app.services.db", sahte_db)
+    monkeypatch.delitem(sys.modules, "app.routers.standings", raising=False)
+    modul = importlib.import_module("app.routers.standings")
+    yield modul
+    sys.modules.pop("app.routers.standings", None)
+
+
+def test_ilk_yarili_sorgu_hata_verirse_eski_sorguya_duser(standings, monkeypatch):
+    cagrilar = []
+
+    def sahte(sql, params=None):
+        cagrilar.append(sql)
+        if "match_events" in sql:
+            raise RuntimeError("sütun yok")
+        return [{"ev_gol": 1}]
+
+    monkeypatch.setattr(standings, "execute_query", sahte)
+    assert standings.tablo_maclari(71, "2026-08-01", "2027-07-01") == [{"ev_gol": 1}]
+    assert len(cagrilar) == 2 and "match_events" in cagrilar[0] and "match_events" not in cagrilar[1]
+
+
+def test_ilk_yarili_sorgu_calisirsa_eski_sorguya_dusmez(standings, monkeypatch):
+    cagrilar = []
+    monkeypatch.setattr(standings, "execute_query", lambda sql, params=None: (cagrilar.append(sql), [{"ev_gol": 2}])[1])
+    assert standings.tablo_maclari(71, "a", "b") == [{"ev_gol": 2}]
+    assert len(cagrilar) == 1 and "match_events" in cagrilar[0]
+
+
+def test_eski_sorgu_ilk_yari_sutunlarini_icermez():
+    import re
+    from pathlib import Path
+
+    kaynak = Path("app/routers/standings.py").read_text(encoding="utf-8")
+    eski = re.search(r'_TABLO_SQL_ESKI = """(.*?)"""', kaynak, re.S).group(1)
+    yeni = re.search(r'_TABLO_SQL = """(.*?)"""', kaynak, re.S).group(1)
+    assert "iy_ev_gol" not in eski and "LATERAL" not in eski and "match_events" not in eski
+    assert "iy_ev_gol" in yeni and "iy_dep_gol" in yeni and "gol_olay" in yeni and "match_events" in yeni

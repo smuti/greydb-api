@@ -10,6 +10,11 @@ Kırılımlar (iddaa için en değerli ölçüler):
   (iki takımın sarı + kırmızısı 2,5 / 3,5 / 4,5 üstü; payda kart_mac).
 Son 5 için maçlar tarih sırasıyla verilmelidir (SQL `ORDER BY match_date`).
 
+- İlk yarı (match_events'ten, `iy_` önekli): `iy_mac` (ilk yarı skoru bilinen maç; kapsam), `iy_atilan/iy_yenilen`, `iy_g/iy_b/iy_m/iy_puan` (ilk yarı puan durumu),
+  `iy_ust05/iy_ust15/iy_kg_var`; ikinci yarı (maç sonu - ilk yarı): `iy2_atilan/iy2_yenilen/iy2_g/iy2_b/iy2_m/iy2_puan`; `iy_ms` ve `ic_iy_ms`: IY/MS dokuz kombinasyonu
+  [IY G/B/M x MS G/B/M] takım gözünden (tüm maçlar / yalnız iç saha: ev sahibi gözünden lig toplamı `ic_iy_ms` toplanarak bulunur). İlk yarı yalnız gol olayları maçın TÜM
+  golünü açıklıyorsa sayılır (kaynak küçük liglerde gol olayı vermeyebilir): uydurma yok, kapsam `iy_mac`'tadır.
+
 Skorlar bitmiş maçlardan, istatistikler (match_stats) varsa o maçlardan gelir; istatistiği olmayan maç yalnız skor sayılarına girer.
 Yanıttaki `stat_mac` / `xg_mac` takımın kaç maçında o veri bulunduğunu söyler: ön yüz kapsamı düşük ölçüyü göstermez.
 Saf fonksiyonlar (veritabanı yok): hesapla() satır listesini alır.
@@ -64,7 +69,19 @@ def _bos(kimlik: Any, ad: str) -> Dict[str, Any]:
     for k in _STAT:
         t[k] = 0
         t[f"{k}_yenilen"] = 0
+    for k in ("iy_mac", "iy_atilan", "iy_yenilen", "iy_g", "iy_b", "iy_m", "iy_puan", "iy_ust05", "iy_ust15", "iy_kg_var", "iy2_atilan", "iy2_yenilen", "iy2_g", "iy2_b", "iy2_m", "iy2_puan"):
+        t[k] = 0
+    t["iy_ms"] = [0] * 9
+    t["ic_iy_ms"] = [0] * 9
     return t
+
+
+def _sonuc(a: int, b: int) -> int:
+    """0: galibiyet, 1: beraberlik, 2: mağlubiyet (a, takımın golü)."""
+    return 0 if a > b else 1 if a == b else 2
+
+
+_PUAN = (3, 1, 0)
 
 
 def _say(deger: Any) -> Optional[float]:
@@ -80,6 +97,12 @@ def hesapla(maclar: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
             continue
         evg, depg = int(m["ev_gol"]), int(m["dep_gol"])
         toplam = evg + depg
+        # İlk yarı: gol olayları maçın TÜM golünü açıklıyorsa ve ilk yarı golleri maç sonunu aşmıyorsa geçerli (aksi halde uydurulmaz)
+        iy_ev = iy_dep = None
+        if m.get("iy_ev_gol") is not None and m.get("iy_dep_gol") is not None and m.get("gol_olay") is not None and int(m["gol_olay"]) == toplam:
+            a_ev, a_dep = int(m["iy_ev_gol"]), int(m["iy_dep_gol"])
+            if a_ev <= evg and a_dep <= depg:
+                iy_ev, iy_dep = a_ev, a_dep
         yan = (("ev", "dep", evg, depg), ("dep", "ev", depg, evg))
         xg_var = m.get("ev_xg") is not None and m.get("dep_xg") is not None
         pw, pb, pl = beklenen_sonuc(float(m["ev_xg"]), float(m["dep_xg"])) if xg_var else (0.0, 0.0, 0.0)
@@ -108,6 +131,30 @@ def hesapla(maclar: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
                                                            "korner": (_say(m.get(f"{taraf}_korner")) or 0) + (_say(m.get(f"{rakip}_korner")) or 0) if m.get(f"{taraf}_korner") is not None and m.get(f"{rakip}_korner") is not None else None,
                                                            "korner_alinan": _say(m.get(f"{taraf}_korner")) if m.get(f"{taraf}_korner") is not None and m.get(f"{rakip}_korner") is not None else None,
                                                            "korner_verilen": _say(m.get(f"{rakip}_korner")) if m.get(f"{taraf}_korner") is not None and m.get(f"{rakip}_korner") is not None else None})
+            if iy_ev is not None:
+                ia, iyy = (iy_ev, iy_dep) if taraf == "ev" else (iy_dep, iy_ev)
+                iy_s = _sonuc(ia, iyy)
+                t["iy_mac"] += 1
+                t["iy_atilan"] += ia
+                t["iy_yenilen"] += iyy
+                t[("iy_g", "iy_b", "iy_m")[iy_s]] += 1
+                t["iy_puan"] += _PUAN[iy_s]
+                if ia + iyy > 0:
+                    t["iy_ust05"] += 1
+                if ia + iyy > 1:
+                    t["iy_ust15"] += 1
+                if ia > 0 and iyy > 0:
+                    t["iy_kg_var"] += 1
+                a2, y2 = atilan - ia, yenilen - iyy                    # ikinci yarı = maç sonu - ilk yarı
+                s2 = _sonuc(a2, y2)
+                t["iy2_atilan"] += a2
+                t["iy2_yenilen"] += y2
+                t[("iy2_g", "iy2_b", "iy2_m")[s2]] += 1
+                t["iy2_puan"] += _PUAN[s2]
+                kombin = iy_s * 3 + _sonuc(atilan, yenilen)           # IY G/B/M x MS G/B/M
+                t["iy_ms"][kombin] += 1
+                if taraf == "ev":
+                    t["ic_iy_ms"][kombin] += 1
             if toplam > 0:
                 t["ust05"] += 1                       # en az 1 gol olan maç (0 gol = oynanan - ust05)
             for c in CIZGILER:
