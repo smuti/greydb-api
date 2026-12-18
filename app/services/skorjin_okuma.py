@@ -49,6 +49,26 @@ WHERE m.league_id = :lig AND m.finished AND NOT COALESCE(m.cancelled, false)
 ORDER BY m.match_date DESC
 """
 
+# Yedekli ilk yarı: aynı sorgu + gol olaylarından ilk yarı golleri (lig_tablolari ile aynı mantık: dakika <= 45; kendi kalesine gol rakibe yazılır).
+# gol_olay: kayıtlı toplam gol olayı; lig_tabani yalnız gol_olay = maç sonu toplam golse ilk yarıyı sayar (eksik olay verisinde uydurma yok).
+# Sorgu herhangi bir nedenle hata verirse okuma_kaynagi eski sorguya düşer: Skorjin'in okuma verisi (xG, sut, korner...) bozulmaz, yalnız ilk yarı alanları None kalır.
+OKUMA_SQL_IY = OKUMA_SQL.replace(
+    "sh.n > 0 AS sut_var, sh.ev_kontra, sh.dep_kontra, sh.ev_duran, sh.dep_duran\n",
+    "sh.n > 0 AS sut_var, sh.ev_kontra, sh.dep_kontra, sh.ev_duran, sh.dep_duran,\n       iy.gol_olay, iy.iy_ev_gol, iy.iy_dep_gol\n", 1,
+).replace(
+    ") sh ON true\nWHERE m.league_id = :lig AND m.finished",
+    """) sh ON true
+LEFT JOIN LATERAL (
+  SELECT COUNT(*) FILTER (WHERE e.event_type = 'GOAL') AS gol_olay,
+         COUNT(*) FILTER (WHERE e.event_type = 'GOAL' AND e.minute <= 45 AND (
+             (NOT COALESCE(e.is_own_goal, false) AND e.team_id = m.home_team_id) OR (COALESCE(e.is_own_goal, false) AND e.team_id = m.away_team_id))) AS iy_ev_gol,
+         COUNT(*) FILTER (WHERE e.event_type = 'GOAL' AND e.minute <= 45 AND (
+             (NOT COALESCE(e.is_own_goal, false) AND e.team_id = m.away_team_id) OR (COALESCE(e.is_own_goal, false) AND e.team_id = m.home_team_id))) AS iy_dep_gol
+  FROM public.match_events e WHERE e.match_id = m.id
+) iy ON true
+WHERE m.league_id = :lig AND m.finished""", 1)
+assert "match_events" in OKUMA_SQL_IY and "match_events" not in OKUMA_SQL
+
 _ORT = ("sut", "xg", "korner", "sari", "faul", "top", "ceza", "mudahale")      # ev_/dep_ öneki ile doğrudan ortalanan ölçüler
 
 
@@ -141,6 +161,11 @@ def lig_tabani(satirlar: List[Dict[str, Any]], tarih: datetime) -> Optional[Dict
     n = len(maclar)
     gol = _ort([s["home_score"] + s["away_score"] for s in maclar])
     kg = round(sum(1 for s in maclar if s["home_score"] > 0 and s["away_score"] > 0) / n, 3)
+    # ilk yarı: gol olayları maçın TÜM golünü açıklıyorsa ve ilk yarı golleri maç sonunu aşmıyorsa sayılır; yeterli maç yoksa None
+    iy = [(int(s["iy_ev_gol"]) + int(s["iy_dep_gol"])) for s in maclar
+          if s.get("iy_ev_gol") is not None and s.get("iy_dep_gol") is not None and s.get("gol_olay") is not None
+          and int(s["gol_olay"]) == s["home_score"] + s["away_score"] and int(s["iy_ev_gol"]) <= s["home_score"] and int(s["iy_dep_gol"]) <= s["away_score"]]
+    iy_yeterli = len(iy) >= 2 * SEZON_MIN
     ber = round(sum(1 for s in maclar if s["home_score"] == s["away_score"]) / n, 3)
 
     def toplam(ad: str) -> Optional[float]:
@@ -161,7 +186,8 @@ def lig_tabani(satirlar: List[Dict[str, Any]], tarih: datetime) -> Optional[Dict
                                     "rakip_yari_pas_payi", "rakip_ceza_dokunus", "mudahale", "korner", "korner_yenilen", "sari", "faul")}
     takim["n"] = n
     profiller = [p for p in (takim_profili(satirlar, t, tarih) for t in sorted({s["home_team_id"] for s in maclar} | {s["away_team_id"] for s in maclar})) if p]
-    return {"n": n, "gol": gol, "kg": kg, "beraberlik": ber, "sut_toplam": toplam("sut"), "korner_toplam": toplam("korner"), "kart_puani_toplam": kart(), "takim": takim,
+    return {"n": n, "gol": gol, "kg": kg, "beraberlik": ber,
+            "iy_n": len(iy), "iy_ust05": round(sum(1 for g in iy if g >= 1) / len(iy), 3) if iy_yeterli else None, "iy_ust15": round(sum(1 for g in iy if g >= 2) / len(iy), 3) if iy_yeterli else None, "sut_toplam": toplam("sut"), "korner_toplam": toplam("korner"), "kart_puani_toplam": kart(), "takim": takim,
             "kontra_xg_p75": _yuzdelik([p["kontra_xg"] for p in profiller if p["kontra_xg"] is not None], 0.75),
             "kontra_xg_yenilen_p75": _yuzdelik([p["kontra_xg_yenilen"] for p in profiller if p["kontra_xg_yenilen"] is not None], 0.75)}
 
@@ -278,7 +304,12 @@ def okuma_kaynagi() -> Callable[[Any, Any, Any, datetime], Optional[Dict[str, An
         if (lig, sezon) not in onbellek:
             from app.services.db import execute_query
             bas, bit = sezon_araligi(sezon)
-            onbellek[(lig, sezon)] = execute_query(OKUMA_SQL, {"lig": lig, "bas": bas, "bit": bit})
+            parametre = {"lig": lig, "bas": bas, "bit": bit}
+            try:
+                onbellek[(lig, sezon)] = execute_query(OKUMA_SQL_IY, parametre)
+            except Exception:
+                logger.exception("okuma: ilk yarılı sorgu başarısız, ilk yarısız sorguya düşüldü (lig=%s)", lig)
+                onbellek[(lig, sezon)] = execute_query(OKUMA_SQL, parametre)
         return okuma_grubu(onbellek[(lig, sezon)], ev, dep, tarih, kapsam(lig, ev, dep, tarih))
 
     return kaynak

@@ -240,3 +240,70 @@ def test_lig_kapsami_takimin_kendi_ligiyle_sinirli():
             [tm(730 + i, datetime(2025, 8, 20 + i, 18, 0), 1, 70 + i, 1, 0, tur="lig", lig_id=7, xg=1.0) for i in range(5)]      # geçen sezon başka ligde (terfi)
     k2 = z.kapsam_gruplari(terfi, [], 1, 2, MAC_GUNU)
     assert k2["own_league"]["home"]["n"] == 4 and k2["prev_league"] is None
+
+
+# ---- Lig tabanı: ilk yarıda gol olan maç oranı (gol olaylarından; eksik olay verisinde uydurma yok) ----
+def iy_satirlari(iy_ev_listesi, iy_dep_listesi=None, gol_olay=3):
+    """8 takım x 4 maç (ev 2 - dep 1, toplam 3 gol). Verilen listeler maçların ilk yarı ev / deplasman golleri (sırayla); gol_olay: kayıtlı gol olayı sayısı."""
+    rows, n = [], 0
+    for t in range(1, 9):
+        for i in range(4):
+            ev = iy_ev_listesi[n % len(iy_ev_listesi)]
+            dep = (iy_dep_listesi or [0])[n % len(iy_dep_listesi or [0])]
+            rows.append(satir(t * 10 + i, 1 + i, t, 20 + t, 2, 1, iy_ev_gol=ev, iy_dep_gol=dep, gol_olay=gol_olay, **FULL))
+            n += 1
+    return rows
+
+
+def test_lig_tabani_ilk_yarida_en_az_bir_gol_olan_mac_orani():
+    l = z.lig_tabani(iy_satirlari([1, 0]), MAC_GUNU)                 # maçların yarısında ilk yarıda gol
+    assert l["iy_ust05"] == 0.5 and l["iy_n"] == 32
+
+
+def test_lig_tabani_ilk_yarida_en_az_iki_gol_olan_mac_orani():
+    l = z.lig_tabani(iy_satirlari([1, 0, 0, 0], [1, 0, 0, 0]), MAC_GUNU)    # her dört maçın birinde 1-1 (iki gol), kalanında 0-0
+    assert l["iy_ust15"] == 0.25 and l["iy_ust05"] == 0.25
+
+
+def test_lig_tabani_gol_olaylari_maci_aciklamiyorsa_o_mac_ilk_yari_oranina_girmez():
+    rows = iy_satirlari([1])
+    rows[0] = {**rows[0], "gol_olay": 2}                                   # maç 2-1 ama yalnız 2 gol olayı kayıtlı
+    l = z.lig_tabani(rows, MAC_GUNU)
+    assert l["iy_n"] == 31 and l["iy_ust05"] == 1.0
+
+
+def test_lig_tabani_ilk_yari_alani_yoksa_none_ve_gol_kg_yine_gelir():
+    rows = [satir(t * 10 + i, 1 + i, t, 20 + t, 2, 1, **FULL) for t in range(1, 9) for i in range(4)]
+    l = z.lig_tabani(rows, MAC_GUNU)
+    assert l["iy_ust05"] is None and l["iy_ust15"] is None and l["iy_n"] == 0 and l["gol"] == 3.0
+
+
+def test_lig_tabani_ilk_yari_gol_maci_asarsa_o_mac_sayilmaz():
+    rows = iy_satirlari([1])
+    rows[0] = {**rows[0], "iy_ev_gol": 3}                                  # ilk yarı golü maç sonunu (2) aşıyor: tutarsız kayıt
+    assert z.lig_tabani(rows, MAC_GUNU)["iy_n"] == 31
+
+
+def test_okuma_sql_ilk_yariyi_gol_olaylarindan_alir():
+    assert "match_events" in z.OKUMA_SQL_IY and "iy_ev_gol" in z.OKUMA_SQL_IY and "iy_dep_gol" in z.OKUMA_SQL_IY and "gol_olay" in z.OKUMA_SQL_IY
+    assert "match_events" not in z.OKUMA_SQL                                # eski sorgu yedek olarak aynen kalır
+
+
+def test_okuma_ilk_yarili_sorgu_hata_verirse_eski_sorguya_duser_ve_okuma_gelir(monkeypatch):
+    import sys
+    import types
+
+    cagrilar = []
+
+    def sahte(sql, params=None):
+        cagrilar.append(sql)
+        if "match_events" in sql:
+            raise RuntimeError("sütun yok")
+        return takim1_maclari(5)
+
+    sahte_db = types.ModuleType("app.services.db")
+    sahte_db.execute_query = sahte
+    monkeypatch.setitem(sys.modules, "app.services.db", sahte_db)
+    grup = z.okuma_kaynagi()(71, 1, 2, MAC_GUNU)
+    assert grup is not None and grup["home"]["n"] == 5                      # okuma verisi bozulmadı
+    assert "match_events" in cagrilar[0] and "match_events" not in cagrilar[1]
