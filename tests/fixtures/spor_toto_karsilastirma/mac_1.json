@@ -1,0 +1,1476 @@
+{
+ "no": 1,
+ "ev": "Aston Villa",
+ "dep": "Leeds United",
+ "ev_id": 10252,
+ "dep_id": 8463,
+ "model": {
+  "0": 0.28,
+  "1": 0.4,
+  "2": 0.32
+ },
+ "adimlar": [
+  {
+   "tur": "form",
+   "veri": {
+    "ev": {
+     "ad": "Aston Villa",
+     "sonuclar": [
+      "B",
+      "B",
+      "G",
+      "B",
+      "G"
+     ]
+    },
+    "dep": {
+     "ad": "Leeds United",
+     "sonuclar": [
+      "G",
+      "M",
+      "G",
+      "B",
+      "G"
+     ]
+    }
+   },
+   "metin": "Aston Villa son beş maçta hiç kaybetmedi (2 maç kazandı, 3 maç berabere kaldı); 13 gol atıp 6 gol yedi. Leeds United son beş maçta 3 maç kazandı, 1 maç berabere kaldı, 1 maç kaybetti; 8 gol atıp 3 gol yedi.",
+   "baslik": "Son maçlardaki gidişat"
+  },
+  {
+   "tur": "saha",
+   "veri": {
+    "ev": {
+     "ad": "Aston Villa",
+     "sonuclar": [
+      "G",
+      "B",
+      "B",
+      "G",
+      "B"
+     ]
+    },
+    "dep": {
+     "ad": "Leeds United",
+     "sonuclar": [
+      "B",
+      "M",
+      "G",
+      "M",
+      "B"
+     ]
+    }
+   },
+   "metin": "Aston Villa evinde son 5 maçta 2 galibiyet, 3 beraberlik, 0 mağlubiyet; Leeds United deplasmanda son 5 maçta 1 galibiyet, 2 beraberlik, 2 mağlubiyet aldı.",
+   "baslik": "Sahadaki durum"
+  },
+  {
+   "tur": "gecmis",
+   "veri": {
+    "oynanan": 6,
+    "galibiyet": {
+     "Aston Villa": 3,
+     "Leeds United": 0
+    },
+    "beraberlik": 3
+   },
+   "metin": "Son altı karşılaşmada **Aston Villa daha çok kazandı**.",
+   "baslik": "Aralarındaki maçlar"
+  },
+  {
+   "tur": "sonuc",
+   "veri": {
+    "tip": "uclu",
+    "secim": [
+     "1",
+     "0",
+     "2"
+    ]
+   },
+   "metin": "Bana göre bu maç açık: Aston Villa %40, beraberlik %28, Leeds United %32.",
+   "baslik": "Bana göre sonuç"
+  }
+ ],
+ "dayanaklar": [
+  {
+   "id": "guc",
+   "guc": 0.67,
+   "yon": "bilgi",
+   "ozet": "%40 Aston Villa · %28 beraberlik · %32 Leeds United",
+   "taraf": "ev",
+   "baslik": "Aston Villa biraz önde",
+   "notlar": [
+    "Aston Villa ile ikinci sonuç arasındaki fark 7,5 puan (5-15 puan arası fark: biraz önde)."
+   ],
+   "kartlar": [
+    {
+     "alt": "Bizim okuma",
+     "rows": [
+      {
+       "key": "home",
+       "label": "Aston Villa",
+       "value": 0.4
+      },
+      {
+       "key": "draw",
+       "label": "Beraberlik",
+       "value": 0.28
+      },
+      {
+       "key": "away",
+       "label": "Leeds United",
+       "value": 0.32
+      }
+     ],
+     "type": "prob_bar"
+    }
+   ]
+  },
+  {
+   "id": "duran_top",
+   "guc": 0.67,
+   "yon": "bilgi",
+   "ozet": "Leeds United üretiyor, Aston Villa savunamıyor",
+   "taraf": "dep",
+   "baslik": "Duran top etkili",
+   "notlar": [
+    "Leeds United duran toptan 0,61 xG üretiyor (xG'sinin %35'ı), Aston Villa duran toptan 0,42 xG yiyor (lig 0,40)."
+   ],
+   "kartlar": [
+    {
+     "alt": "Korner (son 5 maç, maç başına): Aston Villa 8,0, Leeds United 5,0; Korner (sezon, maç başına): Aston Villa 5,0, Leeds United 4,4; Rakibe verdiği korner (son 5 maç, maç başına): Aston Villa 3,8, Leeds United 4,0.",
+     "rows": [
+      {
+       "away": 5.0,
+       "home": 8.0,
+       "label": "Korner (son 5 maç, maç başına)",
+       "league_avg": 4.88
+      },
+      {
+       "away": 4.38,
+       "home": 5.0,
+       "note": "Aston Villa 15 maç, Leeds United 16 maç",
+       "label": "Korner (sezon, maç başına)",
+       "league_avg": 4.88
+      },
+      {
+       "away": 4.0,
+       "home": 3.8,
+       "label": "Rakibe verdiği korner (son 5 maç, maç başına)",
+       "league_avg": 4.88
+      }
+     ],
+     "type": "bar_compare",
+     "away_name": "Leeds United",
+     "home_name": "Aston Villa"
+    },
+    {
+     "alt": "Son 5 maçta korner (eskiden yeniye): Aston Villa 7, 9, 12, 6, 6; Leeds United 9, 5, 3, 3, 5.",
+     "note": "Eskiden yeniye; her takımın kendi son maçları.",
+     "type": "column_chart",
+     "unit": "",
+     "title": "Son 5 maçta korner",
+     "extras": null,
+     "groups": [
+      {
+       "title": "Korner (maç başına değil, o maçtaki sayı)",
+       "series": [
+        {
+         "n": 5,
+         "name": "Aston Villa",
+         "values": [
+          7,
+          9,
+          12,
+          6,
+          6
+         ]
+        },
+        {
+         "n": 5,
+         "name": "Leeds United",
+         "values": [
+          9,
+          5,
+          3,
+          3,
+          5
+         ]
+        }
+       ]
+      }
+     ],
+     "categories": [
+      "5. son",
+      "4. son",
+      "3. son",
+      "2. son",
+      "Son maç"
+     ],
+     "category_team_ids": null
+    }
+   ]
+  },
+  {
+   "id": "kilit_eksik",
+   "guc": 0.67,
+   "yon": "bilgi",
+   "ozet": "Aston Villa: Victor Nilsson Lindelöf (3.) · Leeds United: Ethan Ampadu (1.), Noah Okafor (2.) (takımın en üretken ilk üç oyuncusundan)",
+   "taraf": "denge",
+   "baslik": "Kilit eksikler iki tarafta da var",
+   "notlar": [
+    "Aston Villa: Victor Nilsson Lindelöf (sakat), takımın etkili oyuncuları arasında 3. sırada.",
+    "Aston Villa: eksik oyuncuların takım üretimindeki payı %4.",
+    "Leeds United: Ethan Ampadu (cezalı), takımın etkili oyuncuları arasında 1. sırada.",
+    "Leeds United: Noah Okafor (sakat), takımın etkili oyuncuları arasında 2. sırada.",
+    "Leeds United: eksik oyuncuların takım üretimindeki payı %13."
+   ],
+   "kartlar": [
+    {
+     "alt": "Eksik oyuncular. Aston Villa: Amadou Onana (sakat), Leon Goretzka (sakat), Victor Nilsson Lindelöf (sakat); Leeds United: Ethan Ampadu (cezalı), Noah Okafor (sakat), Brenden Aaronson (sakat), Mateo Joseph (sakat).",
+     "type": "absences",
+     "teams": [
+      {
+       "name": "Aston Villa",
+       "players": [
+        {
+         "name": "Amadou Onana",
+         "reason": null,
+         "status": "sakat",
+         "expected_return": "Nisan 2027 ortası"
+        },
+        {
+         "name": "Leon Goretzka",
+         "reason": null,
+         "status": "sakat",
+         "expected_return": "Ocak 2027 ortası"
+        },
+        {
+         "name": "Victor Nilsson Lindelöf",
+         "reason": null,
+         "status": "sakat",
+         "expected_return": "Aralık 2026 sonu"
+        }
+       ],
+       "info_available": true
+      },
+      {
+       "name": "Leeds United",
+       "players": [
+        {
+         "name": "Ethan Ampadu",
+         "reason": null,
+         "status": "cezali",
+         "expected_return": "Aralık 2026 sonu"
+        },
+        {
+         "name": "Noah Okafor",
+         "reason": null,
+         "status": "sakat",
+         "expected_return": "Aralık 2026 sonu"
+        },
+        {
+         "name": "Brenden Aaronson",
+         "reason": null,
+         "status": "sakat",
+         "expected_return": "Mart 2027 başı"
+        },
+        {
+         "name": "Mateo Joseph",
+         "reason": null,
+         "status": "sakat",
+         "expected_return": "Ocak 2027 başı"
+        }
+       ],
+       "info_available": true
+      }
+     ],
+     "source": "Maç verisi",
+     "updated_at": "2026-12-21T03:30:00.789695Z"
+    }
+   ]
+  },
+  {
+   "id": "oyuncu_hucum_ev_defans_dep",
+   "guc": 0.4,
+   "yon": "bilgi",
+   "ozet": "Leeds United defans hattı düellolarda güçlü: Aston Villa forvetleri için zor",
+   "taraf": "dep",
+   "baslik": "Aston Villa forvetleri x Leeds United defans hattı",
+   "notlar": [
+    "Aston Villa forvetleri (Nicolas Jackson, Emiliano Buendía): ikisi toplam 1,31 xG+xA/90.",
+    "Leeds United defans hattı (Tarik Muharemović, James Justin, Nico Elvedi): düelloların %61'ini kazanıyor, havada %58."
+   ],
+   "kartlar": [
+    {
+     "alt": "Aston Villa · Hücum",
+     "rows": [
+      [
+       "Nicolas Jackson · FW",
+       "0,70 xG+xA/90",
+       "8 gol, 1 asist · 3,2 şut/90"
+      ],
+      [
+       "Emiliano Buendía · FW",
+       "0,61 xG+xA/90",
+       "0 gol, 2 asist · 3,3 şut/90"
+      ],
+      [
+       "John McGinn · FW",
+       "0,58 xG+xA/90",
+       "2 gol, 3 asist · 1,2 şut/90"
+      ]
+     ],
+     "type": "table",
+     "columns": [
+      "Oyuncu",
+      "Değer",
+      "Ayrıntı"
+     ]
+    },
+    {
+     "alt": "Leeds United · Savunma",
+     "rows": [
+      [
+       "Tarik Muharemović · DF",
+       "%71 düello",
+       "havada %73"
+      ],
+      [
+       "Nico Elvedi · DF",
+       "%64 düello",
+       "havada %67"
+      ],
+      [
+       "Gabriel Gudmundsson · MF",
+       "%62 düello",
+       "havada %44"
+      ]
+     ],
+     "type": "table",
+     "columns": [
+      "Oyuncu",
+      "Değer",
+      "Ayrıntı"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "mac_akisi",
+   "guc": 0.0,
+   "yon": "bilgi",
+   "ozet": "ölçüler ligle kıyaslı",
+   "taraf": "denge",
+   "baslik": "Maçın akışı",
+   "notlar": [
+    "Etiketler yalnızca kural tetiklenince çıkar: gol az için beklenen gol lig ortalamasının en az 0,3 altında ve 2,5 alt %60 üstü olmalı; bol korner için beklenen korner lig ortalamasının en az 1 üstünde olmalı. Bu maçta bunlar sağlanmadı."
+   ],
+   "kartlar": [
+    {
+     "alt": "Maçın akışı",
+     "rows": [
+      [
+       "Beklenen toplam gol",
+       "2,70",
+       "2,84",
+       "biraz altında"
+      ],
+      [
+       "Karşılıklı gol",
+       "%56",
+       "%53",
+       "biraz üstünde"
+      ],
+      [
+       "2,5 üst",
+       "%51",
+       "—",
+       "yarı yarıya yakın"
+      ],
+      [
+       "Beraberlik",
+       "%28",
+       "%30",
+       "normal; \"beraberliğe yatkın\" çıkmadı"
+      ]
+     ],
+     "type": "table",
+     "columns": [
+      "Ölçü",
+      "Bu maç",
+      "Lig",
+      "Okuma"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "kapsam",
+   "guc": 0.0,
+   "yon": "bilgi",
+   "ozet": "maç başına ortalamalar; kapsamlar birbirine karıştırılmaz",
+   "taraf": "denge",
+   "baslik": "Lig mi Avrupa mı: aynı takım, ayrı sayılar",
+   "notlar": [
+    "Avrupa tabanı (Champions League, bu sezon, 108 takım-maçı): xG 1,69, şut 14,6, korner 4,7. Avrupa sayıları lig tabanıyla değil bununla kıyaslanır."
+   ],
+   "kartlar": [
+    {
+     "alt": "Lig mi Avrupa mı: aynı takım, ayrı sayılar",
+     "rows": [
+      [
+       "Aston Villa",
+       "",
+       "",
+       "",
+       ""
+      ],
+      [
+       "Maç sayısı",
+       "10 maç",
+       "6 maç",
+       "38 maç",
+       "8 maç"
+      ],
+      [
+       "Üretilen xG",
+       "1,94",
+       "2,02",
+       "1,27",
+       "1,61"
+      ],
+      [
+       "Yenilen xG",
+       "1,46",
+       "1,39",
+       "1,42",
+       "1,21"
+      ],
+      [
+       "Şut",
+       "16,4",
+       "15,8",
+       "12,7",
+       "12,8"
+      ],
+      [
+       "Yenilen şut",
+       "13,9",
+       "12,8",
+       "12,9",
+       "11,4"
+      ],
+      [
+       "Korner (kendi)",
+       "6,0",
+       "6,2",
+       "5,2",
+       "5,2"
+      ],
+      [
+       "Topa sahip olma %",
+       "54",
+       "44",
+       "54",
+       "58"
+      ],
+      [
+       "Sarı kart",
+       "2,3",
+       "2,0",
+       "1,5",
+       "2,0"
+      ]
+     ],
+     "type": "table",
+     "columns": [
+      "Ölçü",
+      "Bu sezon lig",
+      "Bu sezon Avrupa (lig aşaması; eleme maçları dahil değil)",
+      "Geçen sezon lig",
+      "Geçen sezon Avrupa (lig aşaması; eleme maçları dahil değil)"
+     ]
+    },
+    {
+     "alt": "Lig mi Avrupa mı: aynı takım, ayrı sayılar",
+     "rows": [
+      [
+       "Leeds United",
+       "",
+       "",
+       "",
+       ""
+      ],
+      [
+       "Maç sayısı",
+       "10 maç",
+       "Avrupa maçı yok (en az 3 maç gerekir)",
+       "37 maç",
+       "Avrupa maçı yok (en az 3 maç gerekir)"
+      ],
+      [
+       "Üretilen xG",
+       "1,68",
+       "—",
+       "1,42",
+       "—"
+      ],
+      [
+       "Yenilen xG",
+       "0,92",
+       "—",
+       "1,48",
+       "—"
+      ],
+      [
+       "Şut",
+       "13,8",
+       "—",
+       "12,4",
+       "—"
+      ],
+      [
+       "Yenilen şut",
+       "10,8",
+       "—",
+       "12,7",
+       "—"
+      ],
+      [
+       "Korner (kendi)",
+       "4,4",
+       "—",
+       "4,5",
+       "—"
+      ],
+      [
+       "Topa sahip olma %",
+       "51",
+       "—",
+       "46",
+       "—"
+      ],
+      [
+       "Sarı kart",
+       "1,8",
+       "—",
+       "1,7",
+       "—"
+      ]
+     ],
+     "type": "table",
+     "columns": [
+      "Ölçü",
+      "Bu sezon lig",
+      "Bu sezon Avrupa (lig aşaması; eleme maçları dahil değil)",
+      "Geçen sezon lig",
+      "Geçen sezon Avrupa (lig aşaması; eleme maçları dahil değil)"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "yuz_yuze",
+   "guc": 0.0,
+   "yon": "bilgi",
+   "ozet": "son 10 lig maçı, maç başına",
+   "taraf": "denge",
+   "baslik": "Takımlar yüz yüze",
+   "notlar": [],
+   "kartlar": [
+    {
+     "alt": "Takımlar yüz yüze (oyun fazlarına göre)",
+     "rows": [
+      [
+       "Topa sahipken",
+       "",
+       "",
+       "",
+       ""
+      ],
+      [
+       "Topa sahip olma %",
+       "53,6",
+       "51,2",
+       "50,0",
+       ""
+      ],
+      [
+       "Rakip yarı sahada pas payı %",
+       "46",
+       "46",
+       "49",
+       ""
+      ],
+      [
+       "Rakip ceza sahasında dokunuş",
+       "27,0",
+       "23,6",
+       "25,8",
+       "Aston Villa"
+      ],
+      [
+       "Şut",
+       "16,4",
+       "13,8",
+       "13,9",
+       "Aston Villa"
+      ],
+      [
+       "Üretilen xG",
+       "1,95",
+       "1,75",
+       "1,54",
+       "Aston Villa"
+      ],
+      [
+       "Topsuzken (savunma)",
+       "",
+       "",
+       "",
+       ""
+      ],
+      [
+       "Yenilen xG",
+       "1,47",
+       "0,93",
+       "1,54",
+       "Leeds United"
+      ],
+      [
+       "Yenilen şut",
+       "13,9",
+       "10,8",
+       "13,9",
+       "Leeds United"
+      ],
+      [
+       "Müdahale",
+       "18,7",
+       "17,4",
+       "15,8",
+       "Aston Villa"
+      ],
+      [
+       "Geçişler",
+       "",
+       "",
+       "",
+       ""
+      ],
+      [
+       "Kontradan üretilen xG",
+       "0,22",
+       "0,54",
+       "0,28",
+       "Leeds United"
+      ],
+      [
+       "Kontradan yenilen xG",
+       "0,24",
+       "0,09",
+       "0,28",
+       "Leeds United"
+      ],
+      [
+       "Duran toplar",
+       "",
+       "",
+       "",
+       ""
+      ],
+      [
+       "Duran toptan üretilen xG",
+       "0,57",
+       "0,61",
+       "0,40",
+       "Leeds United"
+      ],
+      [
+       "Duran toptan yenilen xG",
+       "0,42",
+       "0,19",
+       "0,40",
+       "Leeds United"
+      ],
+      [
+       "Korner (kendi / yenilen)",
+       "6,0 / 4,4",
+       "4,4 / 3,8",
+       "4,9",
+       ""
+      ],
+      [
+       "Disiplin",
+       "",
+       "",
+       "",
+       ""
+      ],
+      [
+       "Sarı kart / faul",
+       "2,3 / 10,9",
+       "1,8 / 12,7",
+       "2,0 / 11,6",
+       "Leeds United daha temiz"
+      ]
+     ],
+     "type": "table",
+     "columns": [
+      "Ölçü",
+      "Aston Villa",
+      "Leeds United",
+      "Lig",
+      "Üstün"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "form",
+   "guc": 0.07,
+   "yon": "bilgi",
+   "ozet": "**İki takımın gidişatı birbirine yakın**; form tek başına sonucu belirlemez.",
+   "taraf": "denge",
+   "baslik": "Son maçlardaki gidişat",
+   "notlar": [
+    "Aston Villa son 5 maçtır kaybetmedi",
+    "Aston Villa son beş maçta 13 gol atıp 6 gol yedi",
+    "Leeds United son 3 maçtır kaybetmedi",
+    "Leeds United son beş maçta 8 gol atıp 3 gol yedi"
+   ],
+   "kartlar": [
+    {
+     "alt": "Form şeridi, eskiden yeniye. Aston Villa son 5 maç: B B G B G | Leeds United son 5 maç: G M G B G | Aston Villa evinde: G B B G B | Leeds United deplasmanda: B M G M B",
+     "type": "form_strip",
+     "teams": [
+      {
+       "name": "Aston Villa",
+       "venue": "all",
+       "matches": [
+        {
+         "date": "2026-11-21",
+         "score": "0-0",
+         "venue": "H",
+         "opponent": "Sunderland"
+        },
+        {
+         "date": "2026-11-28",
+         "score": "2-2",
+         "venue": "A",
+         "opponent": "Ipswich Town"
+        },
+        {
+         "date": "2026-12-02",
+         "score": "2-1",
+         "venue": "H",
+         "opponent": "Everton"
+        },
+        {
+         "date": "2026-12-05",
+         "score": "3-3",
+         "venue": "H",
+         "opponent": "Crystal Palace"
+        },
+        {
+         "date": "2026-12-13",
+         "score": "6-0",
+         "venue": "A",
+         "opponent": "Coventry City"
+        }
+       ],
+       "results": [
+        "B",
+        "B",
+        "G",
+        "B",
+        "G"
+       ]
+      },
+      {
+       "name": "Leeds United",
+       "venue": "all",
+       "matches": [
+        {
+         "date": "2026-11-28",
+         "score": "3-0",
+         "venue": "H",
+         "opponent": "Coventry City"
+        },
+        {
+         "date": "2026-12-02",
+         "score": "0-2",
+         "venue": "A",
+         "opponent": "Manchester City"
+        },
+        {
+         "date": "2026-12-05",
+         "score": "2-1",
+         "venue": "H",
+         "opponent": "Ipswich Town"
+        },
+        {
+         "date": "2026-12-12",
+         "score": "0-0",
+         "venue": "A",
+         "opponent": "Liverpool"
+        },
+        {
+         "date": "2026-12-19",
+         "score": "3-0",
+         "venue": "H",
+         "opponent": "Fulham"
+        }
+       ],
+       "results": [
+        "G",
+        "M",
+        "G",
+        "B",
+        "G"
+       ]
+      },
+      {
+       "name": "Aston Villa",
+       "venue": "home",
+       "matches": [
+        {
+         "date": "2026-10-24",
+         "score": "2-1",
+         "venue": "H",
+         "opponent": "Manchester City"
+        },
+        {
+         "date": "2026-10-31",
+         "score": "1-1",
+         "venue": "H",
+         "opponent": "Fulham"
+        },
+        {
+         "date": "2026-11-21",
+         "score": "0-0",
+         "venue": "H",
+         "opponent": "Sunderland"
+        },
+        {
+         "date": "2026-12-02",
+         "score": "2-1",
+         "venue": "H",
+         "opponent": "Everton"
+        },
+        {
+         "date": "2026-12-05",
+         "score": "3-3",
+         "venue": "H",
+         "opponent": "Crystal Palace"
+        }
+       ],
+       "results": [
+        "G",
+        "B",
+        "B",
+        "G",
+        "B"
+       ]
+      },
+      {
+       "name": "Leeds United",
+       "venue": "away",
+       "matches": [
+        {
+         "date": "2026-10-25",
+         "score": "0-0",
+         "venue": "A",
+         "opponent": "Sunderland"
+        },
+        {
+         "date": "2026-10-31",
+         "score": "0-2",
+         "venue": "A",
+         "opponent": "AFC Bournemouth"
+        },
+        {
+         "date": "2026-11-21",
+         "score": "4-1",
+         "venue": "A",
+         "opponent": "Chelsea"
+        },
+        {
+         "date": "2026-12-02",
+         "score": "0-2",
+         "venue": "A",
+         "opponent": "Manchester City"
+        },
+        {
+         "date": "2026-12-12",
+         "score": "0-0",
+         "venue": "A",
+         "opponent": "Liverpool"
+        }
+       ],
+       "results": [
+        "B",
+        "M",
+        "G",
+        "M",
+        "B"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hucum",
+   "guc": 0.62,
+   "yon": "bilgi",
+   "ozet": "Sezon boyunca maç başına daha çok gol atan takım Aston Villa. Sezon boyunca maç başına gol: Aston Villa 1,80, Leeds United 1,38 (lig ortalaması 1,42).",
+   "taraf": "ev",
+   "baslik": "Hücum gücü",
+   "notlar": [],
+   "kartlar": [
+    {
+     "alt": "Sezon maç başı değerler. Pozisyona girme, xG (maç başına): Aston Villa 1,60, Leeds United 1,57, lig 1,52. Pozisyona girme, Şut (maç başına): Aston Villa 14,13, Leeds United 13,06, lig 13,90. Pozisyona girme, İsabetli şut (maç başına): Aston Villa 4,47, Leeds United 3,94, lig 4,45. Pozisyona girme, Korner (maç başına): Aston Villa 5,00, Leeds United 4,38, lig 4,88. Bitiricilik, Gol (maç başına): Aston Villa 1,80, Leeds United 1,38, lig 1,42. Bitiricilik, Gol ÷ şut: Aston Villa 0,123, Leeds United 0,112, lig 0,102. Bitiricilik, Gol ÷ isabetli şut: Aston Villa 0,35, Leeds United 0,337, lig 0,319. Bitiricilik, Gol − xG (maç başına): Aston Villa 0,13, Leeds United -0,04, lig -0,10.",
+     "rows": [
+      {
+       "away": 1.57,
+       "home": 1.6,
+       "note": "xG verisi: Aston Villa 15 maç, Leeds United 16 maç",
+       "group": "Pozisyona girme",
+       "label": "xG (maç başına)",
+       "league_avg": 1.52
+      },
+      {
+       "away": 13.06,
+       "home": 14.13,
+       "note": "Şut verisi: Aston Villa 15 maç, Leeds United 16 maç",
+       "group": "Pozisyona girme",
+       "label": "Şut (maç başına)",
+       "league_avg": 13.9
+      },
+      {
+       "away": 3.94,
+       "home": 4.47,
+       "note": "Şut verisi: Aston Villa 15 maç, Leeds United 16 maç",
+       "group": "Pozisyona girme",
+       "label": "İsabetli şut (maç başına)",
+       "league_avg": 4.45
+      },
+      {
+       "away": 4.38,
+       "home": 5.0,
+       "note": "Şut verisi: Aston Villa 15 maç, Leeds United 16 maç",
+       "group": "Pozisyona girme",
+       "label": "Korner (maç başına)",
+       "league_avg": 4.88
+      },
+      {
+       "away": 1.38,
+       "home": 1.8,
+       "group": "Bitiricilik",
+       "label": "Gol (maç başına)",
+       "league_avg": 1.42
+      },
+      {
+       "away": 0.112,
+       "home": 0.123,
+       "group": "Bitiricilik",
+       "label": "Gol ÷ şut",
+       "league_avg": 0.102
+      },
+      {
+       "away": 0.337,
+       "home": 0.349,
+       "group": "Bitiricilik",
+       "label": "Gol ÷ isabetli şut",
+       "league_avg": 0.319
+      },
+      {
+       "away": -0.04,
+       "home": 0.13,
+       "note": "xG verisi: Aston Villa 200 maç, Leeds United 200 maç",
+       "group": "Bitiricilik",
+       "label": "Gol − xG (maç başına)",
+       "league_avg": -0.1
+      }
+     ],
+     "type": "bar_compare",
+     "away_name": "Leeds United",
+     "home_name": "Aston Villa"
+    },
+    {
+     "alt": "Son 5 maç ile önceki 5 maç. Atılan gol: Aston Villa 2,60 (önceki 2,00). Atılan gol: Leeds United 1,60 (önceki 1,20). xG: Aston Villa 2,07 (önceki 1,83). xG: Leeds United 2,00 (önceki 1,50).",
+     "note": null,
+     "rows": [
+      {
+       "band": "belirgin_iyilesme",
+       "name": "Aston Villa",
+       "label": "Atılan gol",
+       "recent": 2.6,
+       "previous": 2.0,
+       "change_pct": 30.0
+      },
+      {
+       "band": "belirgin_iyilesme",
+       "name": "Leeds United",
+       "label": "Atılan gol",
+       "recent": 1.6,
+       "previous": 1.2,
+       "change_pct": 33.3
+      },
+      {
+       "band": "iyilesme",
+       "name": "Aston Villa",
+       "label": "xG",
+       "recent": 2.07,
+       "previous": 1.83,
+       "change_pct": 13.2
+      },
+      {
+       "band": "belirgin_iyilesme",
+       "name": "Leeds United",
+       "label": "xG",
+       "recent": 2.0,
+       "previous": 1.5,
+       "change_pct": 33.7
+      }
+     ],
+     "type": "trend",
+     "title": "Son 5 maç / önceki 5 maç",
+     "window": 5
+    }
+   ]
+  },
+  {
+   "id": "defans",
+   "guc": 0.5,
+   "yon": "bilgi",
+   "ozet": "Sezon boyunca maç başına daha az gol yiyen takım Leeds United. Sezon boyunca maç başına yenen gol: Aston Villa 1,53, Leeds United 0,75 (lig ortalaması 1,42).",
+   "taraf": "dep",
+   "baslik": "Savunma",
+   "notlar": [],
+   "kartlar": [
+    {
+     "alt": "Sezon maç başı değerler. Pozisyona izin verme, Yenen xG (maç başına): Aston Villa 1,59, Leeds United 1,14, lig 1,52. Pozisyona izin verme, Rakibin şutu (maç başına): Aston Villa 14,67, Leeds United 12,13, lig 13,90. Pozisyona izin verme, Rakibin isabetli şutu (maç başına): Aston Villa 4,33, Leeds United 3,88, lig 4,45. Pozisyona izin verme, Verilen korner (maç başına): Aston Villa 4,53, Leeds United 4,00, lig 4,88. Rakibin bitiriciliği, Yenen gol (maç başına): Aston Villa 1,53, Leeds United 0,75, lig 1,42. Rakibin bitiriciliği, Yenen gol ÷ rakibin şutu: Aston Villa 0,11, Leeds United 0,115, lig 0,102. Rakibin bitiriciliği, Yenen gol ÷ rakibin isabetli şutu: Aston Villa 0,32, Leeds United 0,330, lig 0,319. Rakibin bitiriciliği, Yenen gol − yenen xG (maç başına): Aston Villa -0,05, Leeds United 0,06, lig -0,10.",
+     "rows": [
+      {
+       "away": 1.14,
+       "home": 1.59,
+       "note": "xG verisi: Aston Villa 15 maç, Leeds United 16 maç",
+       "group": "Pozisyona izin verme",
+       "label": "Yenen xG (maç başına)",
+       "league_avg": 1.52
+      },
+      {
+       "away": 12.13,
+       "home": 14.67,
+       "note": "Şut verisi: Aston Villa 15 maç, Leeds United 16 maç",
+       "group": "Pozisyona izin verme",
+       "label": "Rakibin şutu (maç başına)",
+       "league_avg": 13.9
+      },
+      {
+       "away": 3.88,
+       "home": 4.33,
+       "note": "Şut verisi: Aston Villa 15 maç, Leeds United 16 maç",
+       "group": "Pozisyona izin verme",
+       "label": "Rakibin isabetli şutu (maç başına)",
+       "league_avg": 4.45
+      },
+      {
+       "away": 4.0,
+       "home": 4.53,
+       "note": "Şut verisi: Aston Villa 15 maç, Leeds United 16 maç",
+       "group": "Pozisyona izin verme",
+       "label": "Verilen korner (maç başına)",
+       "league_avg": 4.88
+      },
+      {
+       "away": 0.75,
+       "home": 1.53,
+       "group": "Rakibin bitiriciliği",
+       "label": "Yenen gol (maç başına)",
+       "league_avg": 1.42
+      },
+      {
+       "away": 0.115,
+       "home": 0.112,
+       "group": "Rakibin bitiriciliği",
+       "label": "Yenen gol ÷ rakibin şutu",
+       "league_avg": 0.102
+      },
+      {
+       "away": 0.33,
+       "home": 0.317,
+       "group": "Rakibin bitiriciliği",
+       "label": "Yenen gol ÷ rakibin isabetli şutu",
+       "league_avg": 0.319
+      },
+      {
+       "away": 0.06,
+       "home": -0.05,
+       "note": "xG verisi: Aston Villa 200 maç, Leeds United 200 maç",
+       "group": "Rakibin bitiriciliği",
+       "label": "Yenen gol − yenen xG (maç başına)",
+       "league_avg": -0.1
+      }
+     ],
+     "type": "bar_compare",
+     "away_name": "Leeds United",
+     "home_name": "Aston Villa"
+    },
+    {
+     "alt": "Son 5 maç ile önceki 5 maç. Yenen gol: Aston Villa 1,20 (önceki 1,60). Yenen gol: Leeds United 0,60 (önceki 0,80). Yenen xG: Aston Villa 1,00 (önceki 1,94). Yenen xG: Leeds United 0,96 (önceki 0,89).",
+     "note": null,
+     "rows": [
+      {
+       "band": "belirgin_iyilesme",
+       "name": "Aston Villa",
+       "label": "Yenen gol",
+       "recent": 1.2,
+       "previous": 1.6,
+       "change_pct": -25.0
+      },
+      {
+       "band": "belirgin_iyilesme",
+       "name": "Leeds United",
+       "label": "Yenen gol",
+       "recent": 0.6,
+       "previous": 0.8,
+       "change_pct": -25.0
+      },
+      {
+       "band": "belirgin_iyilesme",
+       "name": "Aston Villa",
+       "label": "Yenen xG",
+       "recent": 1.0,
+       "previous": 1.94,
+       "change_pct": -48.5
+      },
+      {
+       "band": "degismedi",
+       "name": "Leeds United",
+       "label": "Yenen xG",
+       "recent": 0.96,
+       "previous": 0.89,
+       "change_pct": 7.4
+      }
+     ],
+     "type": "trend",
+     "title": "Son 5 maç / önceki 5 maç",
+     "window": 5
+    }
+   ]
+  },
+  {
+   "id": "puan_durumu",
+   "guc": 0.4,
+   "yon": "bilgi",
+   "ozet": "Aston Villa 22 puanla 11. sırada, Leeds United 27 puanla 5. sırada (20 takım).",
+   "taraf": "dep",
+   "baslik": "Puan durumu",
+   "notlar": [],
+   "kartlar": [
+    {
+     "alt": "Puan durumu: Arsenal 1. sıra, 37 puan, 16 maç; Leeds United 5. sıra, 27 puan, 16 maç; Aston Villa 11. sıra, 22 puan, 15 maç; Manchester United 20. sıra, 11 puan, 16 maç.",
+     "rows": [
+      [
+       "1",
+       "Arsenal",
+       "16",
+       "28",
+       "14",
+       "+14",
+       "37"
+      ],
+      [
+       "5",
+       "Leeds United",
+       "16",
+       "22",
+       "12",
+       "+10",
+       "27"
+      ],
+      [
+       "11",
+       "Aston Villa",
+       "15",
+       "27",
+       "23",
+       "+4",
+       "22"
+      ],
+      [
+       "20",
+       "Manchester United",
+       "16",
+       "21",
+       "35",
+       "-14",
+       "11"
+      ]
+     ],
+     "tabs": [
+      {
+       "id": "all",
+       "rows": [
+        [
+         "1",
+         "Arsenal",
+         "16",
+         "28",
+         "14",
+         "+14",
+         "37"
+        ],
+        [
+         "5",
+         "Leeds United",
+         "16",
+         "22",
+         "12",
+         "+10",
+         "27"
+        ],
+        [
+         "11",
+         "Aston Villa",
+         "15",
+         "27",
+         "23",
+         "+4",
+         "22"
+        ],
+        [
+         "20",
+         "Manchester United",
+         "16",
+         "21",
+         "35",
+         "-14",
+         "11"
+        ]
+       ],
+       "label": "Genel",
+       "marks": [
+        null,
+        "away",
+        "home",
+        null
+       ]
+      },
+      {
+       "id": "home",
+       "rows": [
+        [
+         "1",
+         "Arsenal",
+         "8",
+         "19",
+         "7",
+         "+12",
+         "22"
+        ],
+        [
+         "4",
+         "Leeds United",
+         "8",
+         "15",
+         "4",
+         "+11",
+         "18"
+        ],
+        [
+         "14",
+         "Aston Villa",
+         "8",
+         "11",
+         "11",
+         "0",
+         "10"
+        ],
+        [
+         "20",
+         "Fulham",
+         "7",
+         "8",
+         "12",
+         "-4",
+         "5"
+        ]
+       ],
+       "label": "Ev",
+       "marks": [
+        null,
+        "away",
+        "home",
+        null
+       ]
+      },
+      {
+       "id": "away",
+       "rows": [
+        [
+         "1",
+         "Newcastle United",
+         "8",
+         "15",
+         "10",
+         "+5",
+         "16"
+        ],
+        [
+         "4",
+         "Aston Villa",
+         "7",
+         "16",
+         "12",
+         "+4",
+         "12"
+        ],
+        [
+         "10",
+         "Leeds United",
+         "8",
+         "7",
+         "8",
+         "-1",
+         "9"
+        ],
+        [
+         "20",
+         "Manchester United",
+         "9",
+         "8",
+         "19",
+         "-11",
+         "3"
+        ]
+       ],
+       "label": "Deplasman",
+       "marks": [
+        null,
+        "home",
+        "away",
+        null
+       ]
+      }
+     ],
+     "type": "table",
+     "columns": [
+      "Sıra",
+      "Takım",
+      "O",
+      "A",
+      "Y",
+      "Av",
+      "P"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "yorgunluk",
+   "guc": 1.0,
+   "yon": "bilgi",
+   "ozet": "Aston Villa son maçını 13 gün önce oynadı, Leeds United 7 gün önce.",
+   "taraf": "ev",
+   "baslik": "Dinlenme ve yorgunluk",
+   "notlar": [],
+   "kartlar": [
+    {
+     "alt": "Son 14 günde maç günleri: Aston Villa 13 gün önce; Leeds United 7 gün önce, 14 gün önce.",
+     "type": "calendar_strip",
+     "teams": [
+      {
+       "name": "Aston Villa",
+       "days_ago": [
+        13
+       ]
+      },
+      {
+       "name": "Leeds United",
+       "days_ago": [
+        7,
+        14
+       ]
+      }
+     ],
+     "title": "Son 14 gün",
+     "window": 14
+    },
+    {
+     "alt": "Program: Aston Villa son maçtan 13 gün sonra, son 7 günde 0 maç; Leeds United son maçtan 7 gün sonra, son 7 günde 1 maç.",
+     "rows": [
+      [
+       "Son maçtan beri geçen gün",
+       "13",
+       "7"
+      ],
+      [
+       "Son 7 günde maç",
+       "0",
+       "1"
+      ],
+      [
+       "Son 14 günde maç",
+       "1",
+       "2"
+      ],
+      [
+       "Son 7 günde Avrupa maçı",
+       "Hayır",
+       "Hayır"
+      ],
+      [
+       "Son maç",
+       "Premier League, deplasman, 6-0 (Coventry City)",
+       "Premier League, iç saha, 3-0 (Fulham)"
+      ]
+     ],
+     "tabs": null,
+     "type": "table",
+     "columns": [
+      "",
+      "Aston Villa",
+      "Leeds United"
+     ]
+    },
+    {
+     "alt": "İlk 11 değişikliği (ardışık iki maçın başlangıç kadrosu arasındaki fark): Aston Villa son maçta 1; Leeds United son maçta 0.",
+     "rows": [
+      [
+       "İlk 11'de ortalama değişiklik",
+       "2,0 (10 maç)",
+       "1,3 (10 maç)"
+      ],
+      [
+       "Son maçta değişiklik",
+       "1",
+       "0"
+      ],
+      [
+       "Kısa dinlenme sonrası (4 gün ve altı)",
+       "2,17 (6 maç)",
+       "2,00 (2 maç)"
+      ],
+      [
+       "Normal dinlenme sonrası",
+       "1,75 (4 maç)",
+       "1,12 (8 maç)"
+      ]
+     ],
+     "tabs": null,
+     "type": "table",
+     "columns": [
+      "",
+      "Aston Villa",
+      "Leeds United"
+     ]
+    }
+   ]
+  }
+ ]
+}

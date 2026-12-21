@@ -1,0 +1,474 @@
+{
+ "kartlar": [
+  {
+   "onde": "ev",
+   "ek": "1 kilit eksik",
+   "dk": "2 kilit eksik",
+   "ev": [
+    "Victor Nilsson Lindelöf (sakat), takımın etkili oyuncuları arasında 3. sırada.",
+    "eksik oyuncuların takım üretimindeki payı %4."
+   ],
+   "dep": [
+    "Ethan Ampadu (cezalı), takımın etkili oyuncuları arasında 1. sırada.",
+    "Noah Okafor (sakat), takımın etkili oyuncuları arasında 2. sırada.",
+    "eksik oyuncuların takım üretimindeki payı %13."
+   ],
+   "ozet": null,
+   "ik": "heart-pulse",
+   "baslik": "Sakatlık, ceza, kadro"
+  },
+  {
+   "onde": "denk",
+   "ek": "2 G · 3 B · 0 M",
+   "dk": "3 G · 1 B · 1 M",
+   "ev": [
+    "Son 5 maç; 13 gol attı, 6 yedi."
+   ],
+   "dep": [
+    "Son 5 maç; 8 gol attı, 3 yedi."
+   ],
+   "ozet": null,
+   "mac": {
+    "ev": [
+     {
+      "t": "13.12",
+      "y": "2026",
+      "yer": "D",
+      "rk": "Coventry City",
+      "rkId": 8669,
+      "sk": "6-0",
+      "s": "G"
+     },
+     {
+      "t": "05.12",
+      "y": "2026",
+      "yer": "E",
+      "rk": "Crystal Palace",
+      "rkId": 9826,
+      "sk": "3-3",
+      "s": "B"
+     },
+     {
+      "t": "02.12",
+      "y": "2026",
+      "yer": "E",
+      "rk": "Everton",
+      "rkId": 8668,
+      "sk": "2-1",
+      "s": "G"
+     },
+     {
+      "t": "28.11",
+      "y": "2026",
+      "yer": "D",
+      "rk": "Ipswich Town",
+      "rkId": 9902,
+      "sk": "2-2",
+      "s": "B"
+     },
+     {
+      "t": "21.11",
+      "y": "2026",
+      "yer": "E",
+      "rk": "Sunderland",
+      "rkId": 8472,
+      "sk": "0-0",
+      "s": "B"
+     }
+    ],
+    "dep": [
+     {
+      "t": "19.12",
+      "y": "2026",
+      "yer": "E",
+      "rk": "Fulham",
+      "rkId": 9879,
+      "sk": "3-0",
+      "s": "G"
+     },
+     {
+      "t": "12.12",
+      "y": "2026",
+      "yer": "D",
+      "rk": "Liverpool",
+      "rkId": 8650,
+      "sk": "0-0",
+      "s": "B"
+     },
+     {
+      "t": "05.12",
+      "y": "2026",
+      "yer": "E",
+      "rk": "Ipswich Town",
+      "rkId": 9902,
+      "sk": "2-1",
+      "s": "G"
+     },
+     {
+      "t": "02.12",
+      "y": "2026",
+      "yer": "D",
+      "rk": "Manchester City",
+      "rkId": 8456,
+      "sk": "0-2",
+      "s": "M"
+     },
+     {
+      "t": "28.11",
+      "y": "2026",
+      "yer": "E",
+      "rk": "Coventry City",
+      "rkId": 8669,
+      "sk": "3-0",
+      "s": "G"
+     }
+    ]
+   },
+   "ik": "trending-up",
+   "baslik": "Son maçlardaki form"
+  },
+  {
+   "onde": "ev",
+   "ek": "3 galibiyet",
+   "dk": "0 galibiyet",
+   "ev": [
+    "Son 5 karşılaşma: 2 beraberlik, 0 mağlubiyet."
+   ],
+   "dep": [
+    "Son 5 karşılaşma: 2 beraberlik, 3 mağlubiyet."
+   ],
+   "ozet": null,
+   "h2h": [
+    {
+     "t": "21.02.2026",
+     "h": "Aston Villa",
+     "hId": 10252,
+     "a": "Leeds United",
+     "aId": 8463,
+     "gh": 1,
+     "ga": 1,
+     "evIcin": "B"
+    },
+    {
+     "t": "23.11.2025",
+     "h": "Leeds United",
+     "hId": 8463,
+     "a": "Aston Villa",
+     "aId": 10252,
+     "gh": 1,
+     "ga": 2,
+     "evIcin": "G"
+    },
+    {
+     "t": "13.01.2023",
+     "h": "Aston Villa",
+     "hId": 10252,
+     "a": "Leeds United",
+     "aId": 8463,
+     "gh": 2,
+     "ga": 1,
+     "evIcin": "G"
+    },
+    {
+     "t": "02.10.2022",
+     "h": "Leeds United",
+     "hId": 8463,
+     "a": "Aston Villa",
+     "aId": 10252,
+     "gh": 0,
+     "ga": 0,
+     "evIcin": "B"
+    },
+    {
+     "t": "10.03.2022",
+     "h": "Leeds United",
+     "hId": 8463,
+     "a": "Aston Villa",
+     "aId": 10252,
+     "gh": 0,
+     "ga": 3,
+     "evIcin": "G"
+    }
+   ],
+   "ik": "swords",
+   "baslik": "Aralarındaki maçlar"
+  },
+  {
+   "onde": "ev",
+   "ek": "2 G · 3 B · 0 M",
+   "dk": "1 G · 2 B · 2 M",
+   "ev": [
+    "Evinde son 5 maç."
+   ],
+   "dep": [
+    "Deplasmanda son 5 maç."
+   ],
+   "ozet": null,
+   "mac": {
+    "ev": [
+     {
+      "t": "05.12",
+      "y": "2026",
+      "yer": "E",
+      "rk": "Crystal Palace",
+      "rkId": 9826,
+      "sk": "3-3",
+      "s": "B"
+     },
+     {
+      "t": "02.12",
+      "y": "2026",
+      "yer": "E",
+      "rk": "Everton",
+      "rkId": 8668,
+      "sk": "2-1",
+      "s": "G"
+     },
+     {
+      "t": "21.11",
+      "y": "2026",
+      "yer": "E",
+      "rk": "Sunderland",
+      "rkId": 8472,
+      "sk": "0-0",
+      "s": "B"
+     },
+     {
+      "t": "31.10",
+      "y": "2026",
+      "yer": "E",
+      "rk": "Fulham",
+      "rkId": 9879,
+      "sk": "1-1",
+      "s": "B"
+     },
+     {
+      "t": "24.10",
+      "y": "2026",
+      "yer": "E",
+      "rk": "Manchester City",
+      "rkId": 8456,
+      "sk": "2-1",
+      "s": "G"
+     }
+    ],
+    "dep": [
+     {
+      "t": "12.12",
+      "y": "2026",
+      "yer": "D",
+      "rk": "Liverpool",
+      "rkId": 8650,
+      "sk": "0-0",
+      "s": "B"
+     },
+     {
+      "t": "02.12",
+      "y": "2026",
+      "yer": "D",
+      "rk": "Manchester City",
+      "rkId": 8456,
+      "sk": "0-2",
+      "s": "M"
+     },
+     {
+      "t": "21.11",
+      "y": "2026",
+      "yer": "D",
+      "rk": "Chelsea",
+      "rkId": 8455,
+      "sk": "4-1",
+      "s": "G"
+     },
+     {
+      "t": "31.10",
+      "y": "2026",
+      "yer": "D",
+      "rk": "AFC Bournemouth",
+      "rkId": 8678,
+      "sk": "0-2",
+      "s": "M"
+     },
+     {
+      "t": "25.10",
+      "y": "2026",
+      "yer": "D",
+      "rk": "Sunderland",
+      "rkId": 8472,
+      "sk": "0-0",
+      "s": "B"
+     }
+    ]
+   },
+   "ik": "house",
+   "baslik": "İç saha / dış saha"
+  },
+  {
+   "onde": "dep",
+   "ek": "Orta sırada",
+   "dk": "Avrupa potasında",
+   "ev": [
+    "11. sırada (20 takım)."
+   ],
+   "dep": [
+    "5. sırada (20 takım)."
+   ],
+   "ozet": null,
+   "tablo": {
+    "ev": {
+     "genel": {
+      "O": 15,
+      "G": 5,
+      "B": 7,
+      "M": 3,
+      "A": 27,
+      "Y": 23,
+      "Av": 4,
+      "P": 22,
+      "sira": 11
+     },
+     "ic": {
+      "O": 8,
+      "G": 2,
+      "B": 4,
+      "M": 2,
+      "A": 11,
+      "Y": 11,
+      "Av": 0,
+      "P": 10,
+      "sira": 14
+     },
+     "dis": {
+      "O": 7,
+      "G": 3,
+      "B": 3,
+      "M": 1,
+      "A": 16,
+      "Y": 12,
+      "Av": 4,
+      "P": 12,
+      "sira": 4
+     }
+    },
+    "dep": {
+     "genel": {
+      "O": 16,
+      "G": 7,
+      "B": 6,
+      "M": 3,
+      "A": 22,
+      "Y": 12,
+      "Av": 10,
+      "P": 27,
+      "sira": 5
+     },
+     "ic": {
+      "O": 8,
+      "G": 5,
+      "B": 3,
+      "M": 0,
+      "A": 15,
+      "Y": 4,
+      "Av": 11,
+      "P": 18,
+      "sira": 4
+     },
+     "dis": {
+      "O": 8,
+      "G": 2,
+      "B": 3,
+      "M": 3,
+      "A": 7,
+      "Y": 8,
+      "Av": -1,
+      "P": 9,
+      "sira": 10
+     }
+    }
+   },
+   "ik": "trophy",
+   "baslik": "Puan durumu ve maçın önemi"
+  },
+  {
+   "onde": "ev",
+   "ek": "Maç başı 1,80 gol",
+   "dk": "Maç başı 1,38 gol",
+   "ev": [
+    "Maç başına 1,80 gol atıyor (lig 1,42)."
+   ],
+   "dep": [
+    "Maç başına 1,38 gol atıyor (lig 1,42)."
+   ],
+   "ozet": null,
+   "ik": "goal",
+   "baslik": "Gol, şut, xG, topla oynama"
+  },
+  {
+   "onde": "denk",
+   "ek": "Yorgunluk notu",
+   "dk": "Yorgunluk notu",
+   "ev": [
+    "Aston Villa son maçını 13 gün önce oynadı, Leeds United 7 gün önce."
+   ],
+   "dep": [
+    "Aston Villa son maçını 13 gün önce oynadı, Leeds United 7 gün önce."
+   ],
+   "ozet": null,
+   "ik": "timer",
+   "baslik": "Fikstür yoğunluğu ve yorgunluk"
+  },
+  {
+   "onde": "dep",
+   "ek": "Forvetler zorlanır",
+   "dk": "Defans düelloda güçlü",
+   "ev": [
+    "Aston Villa forvetleri (Nicolas Jackson, Emiliano Buendía): ikisi toplam 1,31 xG+xA/90."
+   ],
+   "dep": [
+    "Leeds United defans hattı (Tarik Muharemović, James Justin, Nico Elvedi): düelloların %61'ini kazanıyor, havada %58."
+   ],
+   "ozet": null,
+   "ik": "route",
+   "baslik": "Taktik ve oyun stili"
+  },
+  {
+   "onde": "denk",
+   "ek": "5 maçtır yenilmedi",
+   "dk": "Dalgalı gidişat",
+   "ev": [
+    "Teknik direktör verisi henüz yok."
+   ],
+   "dep": [
+    "Teknik direktör verisi henüz yok."
+   ],
+   "ozet": null,
+   "ik": "flame",
+   "baslik": "Teknik direktör ve takımın havası"
+  },
+  {
+   "onde": "yok",
+   "ek": "Hakem henüz açıklanmadı",
+   "dk": "",
+   "ev": [
+    "Hakem açıklandığında burada takımın o hakemle sonuçları görünür."
+   ],
+   "dep": [
+    "Hakem açıklandığında burada takımın o hakemle sonuçları görünür."
+   ],
+   "ozet": null,
+   "ik": "flag",
+   "baslik": "Hakem"
+  }
+ ],
+ "ozet": {
+  "ev": 4,
+  "dep": 2,
+  "denk": 3
+ },
+ "p": [
+  40,
+  28,
+  32
+ ],
+ "cumle": "Bana göre bu maç açık: Aston Villa %40, beraberlik %28, Leeds United %32."
+}
