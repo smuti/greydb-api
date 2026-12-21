@@ -1,0 +1,1327 @@
+{
+ "no": 9,
+ "ev": "Manchester United",
+ "dep": "Nottingham Forest",
+ "ev_id": 10260,
+ "dep_id": 10203,
+ "model": {
+  "0": 0.25,
+  "1": 0.47,
+  "2": 0.27
+ },
+ "adimlar": [
+  {
+   "tur": "form",
+   "veri": {
+    "ev": {
+     "ad": "Manchester United",
+     "sonuclar": [
+      "M",
+      "M",
+      "G",
+      "M",
+      "M"
+     ]
+    },
+    "dep": {
+     "ad": "Nottingham Forest",
+     "sonuclar": [
+      "G",
+      "B",
+      "B",
+      "B",
+      "G"
+     ]
+    }
+   },
+   "metin": "Manchester United son beş maçta 1 maç kazandı, 4 maç kaybetti; 7 gol atıp 12 gol yedi. Nottingham Forest son beş maçta hiç kaybetmedi (2 maç kazandı, 3 maç berabere kaldı); 8 gol atıp 6 gol yedi.",
+   "baslik": "Son maçlardaki gidişat"
+  },
+  {
+   "tur": "saha",
+   "veri": {
+    "ev": {
+     "ad": "Manchester United",
+     "sonuclar": [
+      "B",
+      "M",
+      "B",
+      "M",
+      "G"
+     ]
+    },
+    "dep": {
+     "ad": "Nottingham Forest",
+     "sonuclar": [
+      "B",
+      "M",
+      "M",
+      "B",
+      "B"
+     ]
+    }
+   },
+   "metin": "Manchester United evinde son 5 maçta 1 galibiyet, 2 beraberlik, 2 mağlubiyet; Nottingham Forest deplasmanda son 5 maçta 0 galibiyet, 3 beraberlik, 2 mağlubiyet aldı.",
+   "baslik": "Sahadaki durum"
+  },
+  {
+   "tur": "gecmis",
+   "veri": {
+    "oynanan": 8,
+    "galibiyet": {
+     "Manchester United": 4,
+     "Nottingham Forest": 3
+    },
+    "beraberlik": 1
+   },
+   "metin": "Son sekiz karşılaşmada **Manchester United daha çok kazandı**.",
+   "baslik": "Aralarındaki maçlar"
+  },
+  {
+   "tur": "sonuc",
+   "veri": {
+    "tip": "cift",
+    "secim": [
+     "1",
+     "0"
+    ]
+   },
+   "metin": "Bana göre Manchester United ya da beraberlik: ikisi toplam %72.",
+   "baslik": "Bana göre sonuç"
+  }
+ ],
+ "dayanaklar": [
+  {
+   "id": "guc",
+   "guc": 1.0,
+   "yon": "destek",
+   "ozet": "%47 Manchester United · %25 beraberlik · %27 Nottingham Forest",
+   "taraf": "ev",
+   "baslik": "Manchester United önde",
+   "notlar": [
+    "Manchester United ile ikinci sonuç arasındaki fark 19,8 puan (15 puan ve üstü fark: önde)."
+   ],
+   "kartlar": [
+    {
+     "alt": "Bizim okuma",
+     "rows": [
+      {
+       "key": "home",
+       "label": "Manchester United",
+       "value": 0.47
+      },
+      {
+       "key": "draw",
+       "label": "Beraberlik",
+       "value": 0.25
+      },
+      {
+       "key": "away",
+       "label": "Nottingham Forest",
+       "value": 0.27
+      }
+     ],
+     "type": "prob_bar"
+    }
+   ]
+  },
+  {
+   "id": "kontra_dep",
+   "guc": 0.67,
+   "yon": "destek",
+   "ozet": "Kontradan 0,44 xG yiyor; Manchester United kontradan 0,29 üretiyor",
+   "taraf": "ev",
+   "baslik": "Nottingham Forest kontraya açık",
+   "notlar": [
+    "Nottingham Forest kontradan maç başına 0,44 xG yiyor (liginin üst %25 eşiği 0,40).",
+    "Rakip Manchester United kontradan 0,29 xG üretiyor (üst %25 eşiği 0,38)."
+   ],
+   "kartlar": [
+    {
+     "alt": "Sezon maç başı değerler. Pozisyona izin verme, Yenen xG (maç başına): Manchester United 1,91, Nottingham Forest 1,36, lig 1,52. Pozisyona izin verme, Rakibin şutu (maç başına): Manchester United 12,44, Nottingham Forest 11,38, lig 13,90. Pozisyona izin verme, Rakibin isabetli şutu (maç başına): Manchester United 5,38, Nottingham Forest 3,38, lig 4,45. Pozisyona izin verme, Verilen korner (maç başına): Manchester United 4,44, Nottingham Forest 4,38, lig 4,88. Rakibin bitiriciliği, Yenen gol (maç başına): Manchester United 2,19, Nottingham Forest 1,31, lig 1,42. Rakibin bitiriciliği, Yenen gol ÷ rakibin şutu: Manchester United 0,11, Nottingham Forest 0,111, lig 0,102. Rakibin bitiriciliği, Yenen gol ÷ rakibin isabetli şutu: Manchester United 0,33, Nottingham Forest 0,336, lig 0,319. Rakibin bitiriciliği, Yenen gol − yenen xG (maç başına): Manchester United -0,06, Nottingham Forest 0,03, lig -0,10.",
+     "rows": [
+      {
+       "away": 1.36,
+       "home": 1.91,
+       "note": "xG verisi: Manchester United 16 maç, Nottingham Forest 16 maç",
+       "group": "Pozisyona izin verme",
+       "label": "Yenen xG (maç başına)",
+       "league_avg": 1.52
+      },
+      {
+       "away": 11.38,
+       "home": 12.44,
+       "note": "Şut verisi: Manchester United 16 maç, Nottingham Forest 16 maç",
+       "group": "Pozisyona izin verme",
+       "label": "Rakibin şutu (maç başına)",
+       "league_avg": 13.9
+      },
+      {
+       "away": 3.38,
+       "home": 5.38,
+       "note": "Şut verisi: Manchester United 16 maç, Nottingham Forest 16 maç",
+       "group": "Pozisyona izin verme",
+       "label": "Rakibin isabetli şutu (maç başına)",
+       "league_avg": 4.45
+      },
+      {
+       "away": 4.38,
+       "home": 4.44,
+       "note": "Şut verisi: Manchester United 16 maç, Nottingham Forest 16 maç",
+       "group": "Pozisyona izin verme",
+       "label": "Verilen korner (maç başına)",
+       "league_avg": 4.88
+      },
+      {
+       "away": 1.31,
+       "home": 2.19,
+       "group": "Rakibin bitiriciliği",
+       "label": "Yenen gol (maç başına)",
+       "league_avg": 1.42
+      },
+      {
+       "away": 0.111,
+       "home": 0.11,
+       "group": "Rakibin bitiriciliği",
+       "label": "Yenen gol ÷ rakibin şutu",
+       "league_avg": 0.102
+      },
+      {
+       "away": 0.336,
+       "home": 0.326,
+       "group": "Rakibin bitiriciliği",
+       "label": "Yenen gol ÷ rakibin isabetli şutu",
+       "league_avg": 0.319
+      },
+      {
+       "away": 0.03,
+       "home": -0.06,
+       "note": "xG verisi: Manchester United 200 maç, Nottingham Forest 168 maç",
+       "group": "Rakibin bitiriciliği",
+       "label": "Yenen gol − yenen xG (maç başına)",
+       "league_avg": -0.1
+      }
+     ],
+     "type": "bar_compare",
+     "away_name": "Nottingham Forest",
+     "home_name": "Manchester United"
+    },
+    {
+     "alt": "Son 5 maç ile önceki 5 maç. Yenen gol: Manchester United 2,40 (önceki 2,80). Yenen gol: Nottingham Forest 1,20 (önceki 1,40). Yenen xG: Manchester United 1,71 (önceki 2,72). Yenen xG: Nottingham Forest 1,62 (önceki 1,29).",
+     "note": null,
+     "rows": [
+      {
+       "band": "iyilesme",
+       "name": "Manchester United",
+       "label": "Yenen gol",
+       "recent": 2.4,
+       "previous": 2.8,
+       "change_pct": -14.3
+      },
+      {
+       "band": "iyilesme",
+       "name": "Nottingham Forest",
+       "label": "Yenen gol",
+       "recent": 1.2,
+       "previous": 1.4,
+       "change_pct": -14.3
+      },
+      {
+       "band": "belirgin_iyilesme",
+       "name": "Manchester United",
+       "label": "Yenen xG",
+       "recent": 1.71,
+       "previous": 2.72,
+       "change_pct": -37.0
+      },
+      {
+       "band": "belirgin_kotulesme",
+       "name": "Nottingham Forest",
+       "label": "Yenen xG",
+       "recent": 1.62,
+       "previous": 1.29,
+       "change_pct": 26.0
+      }
+     ],
+     "type": "trend",
+     "title": "Son 5 maç / önceki 5 maç",
+     "window": 5
+    },
+    {
+     "alt": "Sezon maç başı değerler. Pozisyona girme, xG (maç başına): Manchester United 1,84, Nottingham Forest 1,64, lig 1,52. Pozisyona girme, Şut (maç başına): Manchester United 19,13, Nottingham Forest 15,50, lig 13,90. Pozisyona girme, İsabetli şut (maç başına): Manchester United 5,75, Nottingham Forest 3,75, lig 4,45. Pozisyona girme, Korner (maç başına): Manchester United 6,00, Nottingham Forest 3,94, lig 4,88. Bitiricilik, Gol (maç başına): Manchester United 1,31, Nottingham Forest 1,06, lig 1,42. Bitiricilik, Gol ÷ şut: Manchester United 0,099, Nottingham Forest 0,105, lig 0,102. Bitiricilik, Gol ÷ isabetli şut: Manchester United 0,28, Nottingham Forest 0,324, lig 0,319. Bitiricilik, Gol − xG (maç başına): Manchester United -0,13, Nottingham Forest 0,01, lig -0,10.",
+     "rows": [
+      {
+       "away": 1.64,
+       "home": 1.84,
+       "note": "xG verisi: Manchester United 16 maç, Nottingham Forest 16 maç",
+       "group": "Pozisyona girme",
+       "label": "xG (maç başına)",
+       "league_avg": 1.52
+      },
+      {
+       "away": 15.5,
+       "home": 19.13,
+       "note": "Şut verisi: Manchester United 16 maç, Nottingham Forest 16 maç",
+       "group": "Pozisyona girme",
+       "label": "Şut (maç başına)",
+       "league_avg": 13.9
+      },
+      {
+       "away": 3.75,
+       "home": 5.75,
+       "note": "Şut verisi: Manchester United 16 maç, Nottingham Forest 16 maç",
+       "group": "Pozisyona girme",
+       "label": "İsabetli şut (maç başına)",
+       "league_avg": 4.45
+      },
+      {
+       "away": 3.94,
+       "home": 6.0,
+       "note": "Şut verisi: Manchester United 16 maç, Nottingham Forest 16 maç",
+       "group": "Pozisyona girme",
+       "label": "Korner (maç başına)",
+       "league_avg": 4.88
+      },
+      {
+       "away": 1.06,
+       "home": 1.31,
+       "group": "Bitiricilik",
+       "label": "Gol (maç başına)",
+       "league_avg": 1.42
+      },
+      {
+       "away": 0.105,
+       "home": 0.099,
+       "group": "Bitiricilik",
+       "label": "Gol ÷ şut",
+       "league_avg": 0.102
+      },
+      {
+       "away": 0.324,
+       "home": 0.281,
+       "group": "Bitiricilik",
+       "label": "Gol ÷ isabetli şut",
+       "league_avg": 0.319
+      },
+      {
+       "away": 0.01,
+       "home": -0.13,
+       "note": "xG verisi: Manchester United 200 maç, Nottingham Forest 168 maç",
+       "group": "Bitiricilik",
+       "label": "Gol − xG (maç başına)",
+       "league_avg": -0.1
+      }
+     ],
+     "type": "bar_compare",
+     "away_name": "Nottingham Forest",
+     "home_name": "Manchester United"
+    },
+    {
+     "alt": "Son 5 maç ile önceki 5 maç. Atılan gol: Manchester United 1,40 (önceki 1,00). Atılan gol: Nottingham Forest 1,60 (önceki 0,80). xG: Manchester United 2,27 (önceki 1,49). xG: Nottingham Forest 1,74 (önceki 1,40).",
+     "note": null,
+     "rows": [
+      {
+       "band": "belirgin_iyilesme",
+       "name": "Manchester United",
+       "label": "Atılan gol",
+       "recent": 1.4,
+       "previous": 1.0,
+       "change_pct": 40.0
+      },
+      {
+       "band": "belirgin_iyilesme",
+       "name": "Nottingham Forest",
+       "label": "Atılan gol",
+       "recent": 1.6,
+       "previous": 0.8,
+       "change_pct": 100.0
+      },
+      {
+       "band": "belirgin_iyilesme",
+       "name": "Manchester United",
+       "label": "xG",
+       "recent": 2.27,
+       "previous": 1.49,
+       "change_pct": 52.8
+      },
+      {
+       "band": "belirgin_iyilesme",
+       "name": "Nottingham Forest",
+       "label": "xG",
+       "recent": 1.74,
+       "previous": 1.4,
+       "change_pct": 24.5
+      }
+     ],
+     "type": "trend",
+     "title": "Son 5 maç / önceki 5 maç",
+     "window": 5
+    }
+   ]
+  },
+  {
+   "id": "kilit_eksik",
+   "guc": 0.67,
+   "yon": "destek",
+   "ozet": "James McAtee yok: takımın en üretken 2. oyuncusu",
+   "taraf": "ev",
+   "baslik": "Kilit eksik: Nottingham Forest",
+   "notlar": [
+    "Nottingham Forest: James McAtee (sakat), takımın etkili oyuncuları arasında 2. sırada.",
+    "Nottingham Forest: eksik oyuncuların takım üretimindeki payı %13."
+   ],
+   "kartlar": [
+    {
+     "alt": "Eksik oyuncular. Manchester United: Benjamin Šeško (sakat), Carlos Baleba (sakat), Leny Yoro (sakat), Lisandro Martínez (şüpheli), Matthijs de Ligt (şüpheli), Manuel Ugarte (sakat); Nottingham Forest: James McAtee (sakat), Nicolò Savona (sakat), Nicolás Domínguez (sakat), Chris Wood (sakat).",
+     "type": "absences",
+     "teams": [
+      {
+       "name": "Manchester United",
+       "players": [
+        {
+         "name": "Benjamin Šeško",
+         "reason": null,
+         "status": "sakat",
+         "expected_return": "Ocak 2027 başı"
+        },
+        {
+         "name": "Carlos Baleba",
+         "reason": null,
+         "status": "sakat",
+         "expected_return": "Ocak 2027 ortası"
+        },
+        {
+         "name": "Leny Yoro",
+         "reason": null,
+         "status": "sakat",
+         "expected_return": "Aralık 2026 sonu"
+        },
+        {
+         "name": "Lisandro Martínez",
+         "reason": null,
+         "status": "supheli",
+         "expected_return": null
+        },
+        {
+         "name": "Matthijs de Ligt",
+         "reason": null,
+         "status": "supheli",
+         "expected_return": null
+        },
+        {
+         "name": "Manuel Ugarte",
+         "reason": null,
+         "status": "sakat",
+         "expected_return": "Nisan 2027 başı"
+        }
+       ],
+       "info_available": true
+      },
+      {
+       "name": "Nottingham Forest",
+       "players": [
+        {
+         "name": "James McAtee",
+         "reason": null,
+         "status": "sakat",
+         "expected_return": "Aralık 2026 sonu"
+        },
+        {
+         "name": "Nicolò Savona",
+         "reason": null,
+         "status": "sakat",
+         "expected_return": "Aralık 2026 sonu"
+        },
+        {
+         "name": "Nicolás Domínguez",
+         "reason": null,
+         "status": "sakat",
+         "expected_return": "Ocak 2027 başı"
+        },
+        {
+         "name": "Chris Wood",
+         "reason": null,
+         "status": "sakat",
+         "expected_return": "Ocak 2027 başı"
+        }
+       ],
+       "info_available": true
+      }
+     ],
+     "source": "Maç verisi",
+     "updated_at": "2026-12-21T03:30:00.789695Z"
+    }
+   ]
+  },
+  {
+   "id": "oyun_stili",
+   "guc": 0.43,
+   "yon": "destek",
+   "ozet": "Sezon boyunca topa daha çok sahip olan takım Manchester United (%55, Nottingham Forest %46). Ligde ortalama %50. Veri: Manchester United 16, Nottingham Forest 16 maç.",
+   "taraf": "ev",
+   "baslik": "Oyun stili",
+   "notlar": [],
+   "kartlar": [
+    {
+     "alt": "Oyun stili, sezon maç başı: Topa sahip olma (%): Manchester United 54,70, Nottingham Forest 45,90, lig 50,00. Pas isabeti (%): Manchester United 83,40, Nottingham Forest 76,80, lig 80,40. Orta (maç başına): Manchester United 4,60, Nottingham Forest 4,40, lig 4,10. Ceza sahasında dokunuş (maç başına): Manchester United 29,90, Nottingham Forest 23,80, lig 25,80. Açık oyun xG (maç başına): Manchester United 1,39, Nottingham Forest 1,08, lig 1,05. Duran top xG (maç başına): Manchester United 0,30, Nottingham Forest 0,46, lig 0,38. Ofsayt (maç başına): Manchester United 1,80, Nottingham Forest 1,30, lig 1,80.",
+     "rows": [
+      {
+       "away": 45.9,
+       "home": 54.7,
+       "group": "Oyun kurma",
+       "label": "Topa sahip olma (%)",
+       "league_avg": 50.0
+      },
+      {
+       "away": 76.8,
+       "home": 83.4,
+       "group": "Oyun kurma",
+       "label": "Pas isabeti (%)",
+       "league_avg": 80.4
+      },
+      {
+       "away": 4.4,
+       "home": 4.6,
+       "group": "Pozisyon yaratma",
+       "label": "Orta (maç başına)",
+       "league_avg": 4.1
+      },
+      {
+       "away": 23.8,
+       "home": 29.9,
+       "group": "Pozisyon yaratma",
+       "label": "Ceza sahasında dokunuş (maç başına)",
+       "league_avg": 25.8
+      },
+      {
+       "away": 1.08,
+       "home": 1.39,
+       "group": "Pozisyon yaratma",
+       "label": "Açık oyun xG (maç başına)",
+       "league_avg": 1.05
+      },
+      {
+       "away": 0.46,
+       "home": 0.3,
+       "group": "Pozisyon yaratma",
+       "label": "Duran top xG (maç başına)",
+       "league_avg": 0.38
+      },
+      {
+       "away": 1.3,
+       "home": 1.8,
+       "group": "Ofsayt",
+       "label": "Ofsayt (maç başına)",
+       "league_avg": 1.8
+      }
+     ],
+     "type": "bar_compare",
+     "away_name": "Nottingham Forest",
+     "home_name": "Manchester United"
+    }
+   ]
+  },
+  {
+   "id": "puan_durumu",
+   "guc": 0.47,
+   "yon": "risk",
+   "ozet": "Manchester United 11 puanla 20. sırada, Nottingham Forest 18 puanla 13. sırada (20 takım).",
+   "taraf": "dep",
+   "baslik": "Puan durumu",
+   "notlar": [],
+   "kartlar": [
+    {
+     "alt": "Puan durumu: Arsenal 1. sıra, 37 puan, 16 maç; Nottingham Forest 13. sıra, 18 puan, 16 maç; Manchester United 20. sıra, 11 puan, 16 maç.",
+     "rows": [
+      [
+       "1",
+       "Arsenal",
+       "16",
+       "28",
+       "14",
+       "+14",
+       "37"
+      ],
+      [
+       "13",
+       "Nottingham Forest",
+       "16",
+       "17",
+       "21",
+       "-4",
+       "18"
+      ],
+      [
+       "20",
+       "Manchester United",
+       "16",
+       "21",
+       "35",
+       "-14",
+       "11"
+      ]
+     ],
+     "tabs": [
+      {
+       "id": "all",
+       "rows": [
+        [
+         "1",
+         "Arsenal",
+         "16",
+         "28",
+         "14",
+         "+14",
+         "37"
+        ],
+        [
+         "13",
+         "Nottingham Forest",
+         "16",
+         "17",
+         "21",
+         "-4",
+         "18"
+        ],
+        [
+         "20",
+         "Manchester United",
+         "16",
+         "21",
+         "35",
+         "-14",
+         "11"
+        ]
+       ],
+       "label": "Genel",
+       "marks": [
+        null,
+        "away",
+        "home"
+       ]
+      },
+      {
+       "id": "home",
+       "rows": [
+        [
+         "1",
+         "Arsenal",
+         "8",
+         "19",
+         "7",
+         "+12",
+         "22"
+        ],
+        [
+         "13",
+         "Nottingham Forest",
+         "8",
+         "8",
+         "7",
+         "+1",
+         "11"
+        ],
+        [
+         "17",
+         "Manchester United",
+         "7",
+         "13",
+         "16",
+         "-3",
+         "8"
+        ],
+        [
+         "20",
+         "Fulham",
+         "7",
+         "8",
+         "12",
+         "-4",
+         "5"
+        ]
+       ],
+       "label": "Ev",
+       "marks": [
+        null,
+        "away",
+        "home",
+        null
+       ]
+      },
+      {
+       "id": "away",
+       "rows": [
+        [
+         "1",
+         "Newcastle United",
+         "8",
+         "15",
+         "10",
+         "+5",
+         "16"
+        ],
+        [
+         "14",
+         "Nottingham Forest",
+         "8",
+         "9",
+         "14",
+         "-5",
+         "7"
+        ],
+        [
+         "20",
+         "Manchester United",
+         "9",
+         "8",
+         "19",
+         "-11",
+         "3"
+        ]
+       ],
+       "label": "Deplasman",
+       "marks": [
+        null,
+        "away",
+        "home"
+       ]
+      }
+     ],
+     "type": "table",
+     "columns": [
+      "Sıra",
+      "Takım",
+      "O",
+      "A",
+      "Y",
+      "Av",
+      "P"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "form",
+   "guc": 0.4,
+   "yon": "risk",
+   "ozet": "Form olarak **Nottingham Forest belirgin biçimde daha iyi durumda**.",
+   "taraf": "dep",
+   "baslik": "Son maçlardaki gidişat",
+   "notlar": [
+    "Nottingham Forest son 5 maçtır kaybetmedi",
+    "Manchester United son maçını kaybetti",
+    "Manchester United son beş maçta 7 gol atıp 12 gol yedi"
+   ],
+   "kartlar": [
+    {
+     "alt": "Form şeridi, eskiden yeniye. Manchester United son 5 maç: M M G M M | Nottingham Forest son 5 maç: G B B B G | Manchester United evinde: B M B M G | Nottingham Forest deplasmanda: B M M B B",
+     "type": "form_strip",
+     "teams": [
+      {
+       "name": "Manchester United",
+       "venue": "all",
+       "matches": [
+        {
+         "date": "2026-11-28",
+         "score": "0-4",
+         "venue": "H",
+         "opponent": "Brentford"
+        },
+        {
+         "date": "2026-12-02",
+         "score": "1-2",
+         "venue": "A",
+         "opponent": "Newcastle United"
+        },
+        {
+         "date": "2026-12-05",
+         "score": "3-1",
+         "venue": "H",
+         "opponent": "Coventry City"
+        },
+        {
+         "date": "2026-12-13",
+         "score": "1-2",
+         "venue": "A",
+         "opponent": "Crystal Palace"
+        },
+        {
+         "date": "2026-12-20",
+         "score": "2-3",
+         "venue": "A",
+         "opponent": "Arsenal"
+        }
+       ],
+       "results": [
+        "M",
+        "M",
+        "G",
+        "M",
+        "M"
+       ]
+      },
+      {
+       "name": "Nottingham Forest",
+       "venue": "all",
+       "matches": [
+        {
+         "date": "2026-11-27",
+         "score": "3-2",
+         "venue": "H",
+         "opponent": "Chelsea"
+        },
+        {
+         "date": "2026-12-02",
+         "score": "1-1",
+         "venue": "A",
+         "opponent": "Hull City"
+        },
+        {
+         "date": "2026-12-05",
+         "score": "0-0",
+         "venue": "H",
+         "opponent": "Brighton & Hove Albion"
+        },
+        {
+         "date": "2026-12-13",
+         "score": "2-2",
+         "venue": "A",
+         "opponent": "Sunderland"
+        },
+        {
+         "date": "2026-12-20",
+         "score": "2-1",
+         "venue": "H",
+         "opponent": "Everton"
+        }
+       ],
+       "results": [
+        "G",
+        "B",
+        "B",
+        "B",
+        "G"
+       ]
+      },
+      {
+       "name": "Manchester United",
+       "venue": "home",
+       "matches": [
+        {
+         "date": "2026-10-10",
+         "score": "1-1",
+         "venue": "H",
+         "opponent": "Tottenham Hotspur"
+        },
+        {
+         "date": "2026-10-25",
+         "score": "0-3",
+         "venue": "H",
+         "opponent": "AFC Bournemouth"
+        },
+        {
+         "date": "2026-11-08",
+         "score": "4-4",
+         "venue": "H",
+         "opponent": "Aston Villa"
+        },
+        {
+         "date": "2026-11-28",
+         "score": "0-4",
+         "venue": "H",
+         "opponent": "Brentford"
+        },
+        {
+         "date": "2026-12-05",
+         "score": "3-1",
+         "venue": "H",
+         "opponent": "Coventry City"
+        }
+       ],
+       "results": [
+        "B",
+        "M",
+        "B",
+        "M",
+        "G"
+       ]
+      },
+      {
+       "name": "Nottingham Forest",
+       "venue": "away",
+       "matches": [
+        {
+         "date": "2026-10-23",
+         "score": "1-1",
+         "venue": "A",
+         "opponent": "Ipswich Town"
+        },
+        {
+         "date": "2026-10-31",
+         "score": "0-2",
+         "venue": "A",
+         "opponent": "Brentford"
+        },
+        {
+         "date": "2026-11-21",
+         "score": "0-2",
+         "venue": "A",
+         "opponent": "AFC Bournemouth"
+        },
+        {
+         "date": "2026-12-02",
+         "score": "1-1",
+         "venue": "A",
+         "opponent": "Hull City"
+        },
+        {
+         "date": "2026-12-13",
+         "score": "2-2",
+         "venue": "A",
+         "opponent": "Sunderland"
+        }
+       ],
+       "results": [
+        "B",
+        "M",
+        "M",
+        "B",
+        "B"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "oyuncu_hucum_ev_defans_dep",
+   "guc": 0.4,
+   "yon": "bilgi",
+   "ozet": "Belirgin bir üstünlük yok",
+   "taraf": "denge",
+   "baslik": "Manchester United forvetleri x Nottingham Forest defans hattı",
+   "notlar": [
+    "Manchester United forvetleri (Bryan Mbeumo, Joshua Zirkzee): ikisi toplam 1,19 xG+xA/90.",
+    "Nottingham Forest defans hattı (Jair Cunha, Murillo, Neco Williams): düelloların %57'ini kazanıyor, havada %56."
+   ],
+   "kartlar": [
+    {
+     "alt": "Manchester United · Hücum",
+     "rows": [
+      [
+       "Bruno Fernandes · MF",
+       "0,69 xG+xA/90",
+       "4 gol, 3 asist · 3,9 şut/90"
+      ],
+      [
+       "Bryan Mbeumo · FW",
+       "0,64 xG+xA/90",
+       "2 gol, 1 asist · 2,8 şut/90"
+      ],
+      [
+       "Joshua Zirkzee · FW",
+       "0,55 xG+xA/90",
+       "1 gol, 0 asist · 4,3 şut/90"
+      ]
+     ],
+     "type": "table",
+     "columns": [
+      "Oyuncu",
+      "Değer",
+      "Ayrıntı"
+     ]
+    },
+    {
+     "alt": "Nottingham Forest · Savunma",
+     "rows": [
+      [
+       "Ousmane Diomande · DF",
+       "%63 düello",
+       "havada %67"
+      ],
+      [
+       "Murillo · DF",
+       "%61 düello",
+       "havada %74"
+      ],
+      [
+       "Jair Cunha · DF",
+       "%60 düello",
+       "havada %42"
+      ]
+     ],
+     "type": "table",
+     "columns": [
+      "Oyuncu",
+      "Değer",
+      "Ayrıntı"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "duran_toplar",
+   "guc": 0.0,
+   "yon": "bilgi",
+   "ozet": "Korner: Manchester United 5,6, Nottingham Forest 4,2 (kim daha çok: Manchester United).",
+   "taraf": "denge",
+   "baslik": "Duran toplar ve sayısal beklentiler",
+   "notlar": [],
+   "kartlar": [
+    {
+     "alt": "Maç başına beklenen değerler: korner, kart puanı, şut, i̇sabetli şut, faul",
+     "rows": [
+      {
+       "away": 4.2,
+       "home": 5.6,
+       "label": "Korner"
+      },
+      {
+       "away": 2.4,
+       "home": 2.0,
+       "label": "Kart puanı"
+      },
+      {
+       "away": 12.2,
+       "home": 17.7,
+       "label": "Şut"
+      },
+      {
+       "away": 3.9,
+       "home": 6.0,
+       "label": "İsabetli şut"
+      },
+      {
+       "away": 13.9,
+       "home": 10.9,
+       "label": "Faul"
+      }
+     ],
+     "type": "stat_tiles"
+    }
+   ]
+  },
+  {
+   "id": "kapsam",
+   "guc": 0.0,
+   "yon": "bilgi",
+   "ozet": "maç başına ortalamalar; kapsamlar birbirine karıştırılmaz",
+   "taraf": "denge",
+   "baslik": "Lig mi Avrupa mı: aynı takım, ayrı sayılar",
+   "notlar": [
+    "Avrupa tabanı (Champions League, bu sezon, 108 takım-maçı): xG 1,69, şut 14,6, korner 4,7. Avrupa sayıları lig tabanıyla değil bununla kıyaslanır."
+   ],
+   "kartlar": [
+    {
+     "alt": "Lig mi Avrupa mı: aynı takım, ayrı sayılar",
+     "rows": [
+      [
+       "Manchester United",
+       "",
+       "",
+       "",
+       ""
+      ],
+      [
+       "Maç sayısı",
+       "10 maç",
+       "6 maç",
+       "38 maç",
+       "Avrupa maçı yok (en az 3 maç gerekir)"
+      ],
+      [
+       "Üretilen xG",
+       "1,88",
+       "1,76",
+       "1,72",
+       "—"
+      ],
+      [
+       "Yenilen xG",
+       "2,21",
+       "1,80",
+       "1,28",
+       "—"
+      ],
+      [
+       "Şut",
+       "18,1",
+       "12,2",
+       "15,7",
+       "—"
+      ],
+      [
+       "Yenilen şut",
+       "13,4",
+       "13,2",
+       "11,6",
+       "—"
+      ],
+      [
+       "Korner (kendi)",
+       "5,6",
+       "3,8",
+       "4,8",
+       "—"
+      ],
+      [
+       "Topa sahip olma %",
+       "52",
+       "50",
+       "52",
+       "—"
+      ],
+      [
+       "Sarı kart",
+       "2,3",
+       "1,8",
+       "1,6",
+       "—"
+      ]
+     ],
+     "type": "table",
+     "columns": [
+      "Ölçü",
+      "Bu sezon lig",
+      "Bu sezon Avrupa (lig aşaması; eleme maçları dahil değil)",
+      "Geçen sezon lig",
+      "Geçen sezon Avrupa (lig aşaması; eleme maçları dahil değil)"
+     ]
+    },
+    {
+     "alt": "Lig mi Avrupa mı: aynı takım, ayrı sayılar",
+     "rows": [
+      [
+       "Nottingham Forest",
+       "",
+       "",
+       "",
+       ""
+      ],
+      [
+       "Maç sayısı",
+       "10 maç",
+       "Avrupa maçı yok (en az 3 maç gerekir)",
+       "38 maç",
+       "8 maç"
+      ],
+      [
+       "Üretilen xG",
+       "1,56",
+       "—",
+       "1,21",
+       "2,20"
+      ],
+      [
+       "Yenilen xG",
+       "1,45",
+       "—",
+       "1,51",
+       "0,66"
+      ],
+      [
+       "Şut",
+       "14,2",
+       "—",
+       "12,5",
+       "16,0"
+      ],
+      [
+       "Yenilen şut",
+       "11,7",
+       "—",
+       "13,3",
+       "7,0"
+      ],
+      [
+       "Korner (kendi)",
+       "3,8",
+       "—",
+       "5,2",
+       "4,9"
+      ],
+      [
+       "Topa sahip olma %",
+       "44",
+       "—",
+       "47",
+       "54"
+      ],
+      [
+       "Sarı kart",
+       "2,1",
+       "—",
+       "1,6",
+       "2,2"
+      ]
+     ],
+     "type": "table",
+     "columns": [
+      "Ölçü",
+      "Bu sezon lig",
+      "Bu sezon Avrupa (lig aşaması; eleme maçları dahil değil)",
+      "Geçen sezon lig",
+      "Geçen sezon Avrupa (lig aşaması; eleme maçları dahil değil)"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "yuz_yuze",
+   "guc": 0.0,
+   "yon": "bilgi",
+   "ozet": "son 10 lig maçı, maç başına",
+   "taraf": "denge",
+   "baslik": "Takımlar yüz yüze",
+   "notlar": [],
+   "kartlar": [
+    {
+     "alt": "Takımlar yüz yüze (oyun fazlarına göre)",
+     "rows": [
+      [
+       "Topa sahipken",
+       "",
+       "",
+       "",
+       ""
+      ],
+      [
+       "Topa sahip olma %",
+       "52,5",
+       "44,2",
+       "50,0",
+       "Manchester United"
+      ],
+      [
+       "Rakip yarı sahada pas payı %",
+       "51",
+       "48",
+       "49",
+       "Manchester United"
+      ],
+      [
+       "Rakip ceza sahasında dokunuş",
+       "27,3",
+       "21,7",
+       "25,8",
+       "Manchester United"
+      ],
+      [
+       "Şut",
+       "18,1",
+       "14,2",
+       "13,9",
+       "Manchester United"
+      ],
+      [
+       "Üretilen xG",
+       "1,88",
+       "1,57",
+       "1,54",
+       "Manchester United"
+      ],
+      [
+       "Topsuzken (savunma)",
+       "",
+       "",
+       "",
+       ""
+      ],
+      [
+       "Yenilen xG",
+       "2,22",
+       "1,46",
+       "1,54",
+       "Nottingham Forest"
+      ],
+      [
+       "Yenilen şut",
+       "13,4",
+       "11,7",
+       "13,9",
+       "Nottingham Forest"
+      ],
+      [
+       "Müdahale",
+       "18,4",
+       "19,0",
+       "15,8",
+       ""
+      ],
+      [
+       "Geçişler",
+       "",
+       "",
+       "",
+       ""
+      ],
+      [
+       "Kontradan üretilen xG",
+       "0,29",
+       "0,45",
+       "0,28",
+       "Nottingham Forest"
+      ],
+      [
+       "Kontradan yenilen xG",
+       "0,54",
+       "0,44",
+       "0,28",
+       "Nottingham Forest"
+      ],
+      [
+       "Duran toplar",
+       "",
+       "",
+       "",
+       ""
+      ],
+      [
+       "Duran toptan üretilen xG",
+       "0,34",
+       "0,47",
+       "0,40",
+       "Nottingham Forest"
+      ],
+      [
+       "Duran toptan yenilen xG",
+       "0,57",
+       "0,41",
+       "0,40",
+       "Nottingham Forest"
+      ],
+      [
+       "Korner (kendi / yenilen)",
+       "5,6 / 4,8",
+       "3,8 / 4,2",
+       "4,9",
+       ""
+      ],
+      [
+       "Disiplin",
+       "",
+       "",
+       "",
+       ""
+      ],
+      [
+       "Sarı kart / faul",
+       "2,3 / 12,0",
+       "2,1 / 14,1",
+       "2,0 / 11,6",
+       "Nottingham Forest daha temiz"
+      ]
+     ],
+     "type": "table",
+     "columns": [
+      "Ölçü",
+      "Manchester United",
+      "Nottingham Forest",
+      "Lig",
+      "Üstün"
+     ]
+    }
+   ]
+  }
+ ]
+}

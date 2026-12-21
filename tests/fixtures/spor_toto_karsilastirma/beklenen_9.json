@@ -1,0 +1,473 @@
+{
+ "kartlar": [
+  {
+   "onde": "ev",
+   "ek": "Kilit eksik yok",
+   "dk": "1 kilit eksik",
+   "ev": [
+    "Bildirilen kilit eksik yok."
+   ],
+   "dep": [
+    "James McAtee (sakat), takımın etkili oyuncuları arasında 2. sırada.",
+    "eksik oyuncuların takım üretimindeki payı %13."
+   ],
+   "ozet": null,
+   "ik": "heart-pulse",
+   "baslik": "Sakatlık, ceza, kadro"
+  },
+  {
+   "onde": "dep",
+   "ek": "1 G · 0 B · 4 M",
+   "dk": "2 G · 3 B · 0 M",
+   "ev": [
+    "Son 5 maç; 7 gol attı, 12 yedi."
+   ],
+   "dep": [
+    "Son 5 maç; 8 gol attı, 6 yedi."
+   ],
+   "ozet": null,
+   "mac": {
+    "ev": [
+     {
+      "t": "20.12",
+      "y": "2026",
+      "yer": "D",
+      "rk": "Arsenal",
+      "rkId": 9825,
+      "sk": "2-3",
+      "s": "M"
+     },
+     {
+      "t": "13.12",
+      "y": "2026",
+      "yer": "D",
+      "rk": "Crystal Palace",
+      "rkId": 9826,
+      "sk": "1-2",
+      "s": "M"
+     },
+     {
+      "t": "05.12",
+      "y": "2026",
+      "yer": "E",
+      "rk": "Coventry City",
+      "rkId": 8669,
+      "sk": "3-1",
+      "s": "G"
+     },
+     {
+      "t": "02.12",
+      "y": "2026",
+      "yer": "D",
+      "rk": "Newcastle United",
+      "rkId": 10261,
+      "sk": "1-2",
+      "s": "M"
+     },
+     {
+      "t": "28.11",
+      "y": "2026",
+      "yer": "E",
+      "rk": "Brentford",
+      "rkId": 9937,
+      "sk": "0-4",
+      "s": "M"
+     }
+    ],
+    "dep": [
+     {
+      "t": "20.12",
+      "y": "2026",
+      "yer": "E",
+      "rk": "Everton",
+      "rkId": 8668,
+      "sk": "2-1",
+      "s": "G"
+     },
+     {
+      "t": "13.12",
+      "y": "2026",
+      "yer": "D",
+      "rk": "Sunderland",
+      "rkId": 8472,
+      "sk": "2-2",
+      "s": "B"
+     },
+     {
+      "t": "05.12",
+      "y": "2026",
+      "yer": "E",
+      "rk": "Brighton & Hove Albion",
+      "rkId": 10204,
+      "sk": "0-0",
+      "s": "B"
+     },
+     {
+      "t": "02.12",
+      "y": "2026",
+      "yer": "D",
+      "rk": "Hull City",
+      "rkId": 8667,
+      "sk": "1-1",
+      "s": "B"
+     },
+     {
+      "t": "27.11",
+      "y": "2026",
+      "yer": "E",
+      "rk": "Chelsea",
+      "rkId": 8455,
+      "sk": "3-2",
+      "s": "G"
+     }
+    ]
+   },
+   "ik": "trending-up",
+   "baslik": "Son maçlardaki form"
+  },
+  {
+   "onde": "dep",
+   "ek": "1 galibiyet",
+   "dk": "3 galibiyet",
+   "ev": [
+    "Son 5 karşılaşma: 1 beraberlik, 3 mağlubiyet."
+   ],
+   "dep": [
+    "Son 5 karşılaşma: 1 beraberlik, 1 mağlubiyet."
+   ],
+   "ozet": null,
+   "h2h": [
+    {
+     "t": "17.05.2026",
+     "h": "Manchester United",
+     "hId": 10260,
+     "a": "Nottingham Forest",
+     "aId": 10203,
+     "gh": 3,
+     "ga": 2,
+     "evIcin": "G"
+    },
+    {
+     "t": "01.11.2025",
+     "h": "Nottingham Forest",
+     "hId": 10203,
+     "a": "Manchester United",
+     "aId": 10260,
+     "gh": 2,
+     "ga": 2,
+     "evIcin": "B"
+    },
+    {
+     "t": "01.04.2025",
+     "h": "Nottingham Forest",
+     "hId": 10203,
+     "a": "Manchester United",
+     "aId": 10260,
+     "gh": 1,
+     "ga": 0,
+     "evIcin": "M"
+    },
+    {
+     "t": "07.12.2024",
+     "h": "Manchester United",
+     "hId": 10260,
+     "a": "Nottingham Forest",
+     "aId": 10203,
+     "gh": 2,
+     "ga": 3,
+     "evIcin": "M"
+    },
+    {
+     "t": "30.12.2023",
+     "h": "Nottingham Forest",
+     "hId": 10203,
+     "a": "Manchester United",
+     "aId": 10260,
+     "gh": 2,
+     "ga": 1,
+     "evIcin": "M"
+    }
+   ],
+   "ik": "swords",
+   "baslik": "Aralarındaki maçlar"
+  },
+  {
+   "onde": "denk",
+   "ek": "1 G · 2 B · 2 M",
+   "dk": "0 G · 3 B · 2 M",
+   "ev": [
+    "Evinde son 5 maç."
+   ],
+   "dep": [
+    "Deplasmanda son 5 maç."
+   ],
+   "ozet": null,
+   "mac": {
+    "ev": [
+     {
+      "t": "05.12",
+      "y": "2026",
+      "yer": "E",
+      "rk": "Coventry City",
+      "rkId": 8669,
+      "sk": "3-1",
+      "s": "G"
+     },
+     {
+      "t": "28.11",
+      "y": "2026",
+      "yer": "E",
+      "rk": "Brentford",
+      "rkId": 9937,
+      "sk": "0-4",
+      "s": "M"
+     },
+     {
+      "t": "08.11",
+      "y": "2026",
+      "yer": "E",
+      "rk": "Aston Villa",
+      "rkId": 10252,
+      "sk": "4-4",
+      "s": "B"
+     },
+     {
+      "t": "25.10",
+      "y": "2026",
+      "yer": "E",
+      "rk": "AFC Bournemouth",
+      "rkId": 8678,
+      "sk": "0-3",
+      "s": "M"
+     },
+     {
+      "t": "10.10",
+      "y": "2026",
+      "yer": "E",
+      "rk": "Tottenham Hotspur",
+      "rkId": 8586,
+      "sk": "1-1",
+      "s": "B"
+     }
+    ],
+    "dep": [
+     {
+      "t": "13.12",
+      "y": "2026",
+      "yer": "D",
+      "rk": "Sunderland",
+      "rkId": 8472,
+      "sk": "2-2",
+      "s": "B"
+     },
+     {
+      "t": "02.12",
+      "y": "2026",
+      "yer": "D",
+      "rk": "Hull City",
+      "rkId": 8667,
+      "sk": "1-1",
+      "s": "B"
+     },
+     {
+      "t": "21.11",
+      "y": "2026",
+      "yer": "D",
+      "rk": "AFC Bournemouth",
+      "rkId": 8678,
+      "sk": "0-2",
+      "s": "M"
+     },
+     {
+      "t": "31.10",
+      "y": "2026",
+      "yer": "D",
+      "rk": "Brentford",
+      "rkId": 9937,
+      "sk": "0-2",
+      "s": "M"
+     },
+     {
+      "t": "23.10",
+      "y": "2026",
+      "yer": "D",
+      "rk": "Ipswich Town",
+      "rkId": 9902,
+      "sk": "1-1",
+      "s": "B"
+     }
+    ]
+   },
+   "ik": "house",
+   "baslik": "İç saha / dış saha"
+  },
+  {
+   "onde": "dep",
+   "ek": "Küme düşme hattında",
+   "dk": "Orta sırada",
+   "ev": [
+    "20. sırada (20 takım)."
+   ],
+   "dep": [
+    "13. sırada (20 takım)."
+   ],
+   "ozet": null,
+   "tablo": {
+    "ev": {
+     "genel": {
+      "O": 16,
+      "G": 2,
+      "B": 5,
+      "M": 9,
+      "A": 21,
+      "Y": 35,
+      "Av": -14,
+      "P": 11,
+      "sira": 20
+     },
+     "ic": {
+      "O": 7,
+      "G": 2,
+      "B": 2,
+      "M": 3,
+      "A": 13,
+      "Y": 16,
+      "Av": -3,
+      "P": 8,
+      "sira": 17
+     },
+     "dis": {
+      "O": 9,
+      "G": 0,
+      "B": 3,
+      "M": 6,
+      "A": 8,
+      "Y": 19,
+      "Av": -11,
+      "P": 3,
+      "sira": 20
+     }
+    },
+    "dep": {
+     "genel": {
+      "O": 16,
+      "G": 4,
+      "B": 6,
+      "M": 6,
+      "A": 17,
+      "Y": 21,
+      "Av": -4,
+      "P": 18,
+      "sira": 13
+     },
+     "ic": {
+      "O": 8,
+      "G": 3,
+      "B": 2,
+      "M": 3,
+      "A": 8,
+      "Y": 7,
+      "Av": 1,
+      "P": 11,
+      "sira": 13
+     },
+     "dis": {
+      "O": 8,
+      "G": 1,
+      "B": 4,
+      "M": 3,
+      "A": 9,
+      "Y": 14,
+      "Av": -5,
+      "P": 7,
+      "sira": 14
+     }
+    }
+   },
+   "ik": "trophy",
+   "baslik": "Puan durumu ve maçın önemi"
+  },
+  {
+   "onde": "ev",
+   "ek": "Topla oynama %55",
+   "dk": "Topla oynama %46",
+   "ev": [
+    "Sezon boyunca topla oynama %55."
+   ],
+   "dep": [
+    "Sezon boyunca topla oynama %46."
+   ],
+   "ozet": null,
+   "ik": "goal",
+   "baslik": "Gol, şut, xG, topla oynama"
+  },
+  {
+   "onde": "yok",
+   "ek": "—",
+   "dk": "—",
+   "ev": [
+    "Bu maç için bilgi yok."
+   ],
+   "dep": [
+    "Bu maç için bilgi yok."
+   ],
+   "ozet": null,
+   "ik": "timer",
+   "baslik": "Fikstür yoğunluğu ve yorgunluk"
+  },
+  {
+   "onde": "ev",
+   "ek": "Belirgin üstünlük yok",
+   "dk": "Belirgin üstünlük yok",
+   "ev": [
+    "Manchester United forvetleri (Bryan Mbeumo, Joshua Zirkzee): ikisi toplam 1,19 xG+xA/90."
+   ],
+   "dep": [
+    "Nottingham Forest defans hattı (Jair Cunha, Murillo, Neco Williams): düelloların %57'ini kazanıyor, havada %56.",
+    "Nottingham Forest kontradan maç başına 0,44 xG yiyor (liginin üst %25 eşiği 0,40)."
+   ],
+   "ozet": null,
+   "ik": "route",
+   "baslik": "Taktik ve oyun stili"
+  },
+  {
+   "onde": "dep",
+   "ek": "5 maçta 4 yenilgi",
+   "dk": "5 maçtır yenilmedi",
+   "ev": [
+    "Teknik direktör verisi henüz yok."
+   ],
+   "dep": [
+    "Teknik direktör verisi henüz yok."
+   ],
+   "ozet": null,
+   "ik": "flame",
+   "baslik": "Teknik direktör ve takımın havası"
+  },
+  {
+   "onde": "yok",
+   "ek": "Hakem henüz açıklanmadı",
+   "dk": "",
+   "ev": [
+    "Hakem açıklandığında burada takımın o hakemle sonuçları görünür."
+   ],
+   "dep": [
+    "Hakem açıklandığında burada takımın o hakemle sonuçları görünür."
+   ],
+   "ozet": null,
+   "ik": "flag",
+   "baslik": "Hakem"
+  }
+ ],
+ "ozet": {
+  "ev": 3,
+  "dep": 4,
+  "denk": 1
+ },
+ "p": [
+  48,
+  25,
+  27
+ ],
+ "cumle": "Bana göre Manchester United ya da beraberlik: ikisi toplam %72."
+}

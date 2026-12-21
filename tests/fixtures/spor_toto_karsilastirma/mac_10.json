@@ -1,0 +1,1024 @@
+{
+ "no": 10,
+ "ev": "Crystal Palace",
+ "dep": "Arsenal",
+ "ev_id": 9826,
+ "dep_id": 9825,
+ "model": {
+  "0": 0.21,
+  "1": 0.19,
+  "2": 0.61
+ },
+ "adimlar": [
+  {
+   "tur": "form",
+   "veri": {
+    "ev": {
+     "ad": "Crystal Palace",
+     "sonuclar": [
+      "M",
+      "M",
+      "B",
+      "G",
+      "B"
+     ]
+    },
+    "dep": {
+     "ad": "Arsenal",
+     "sonuclar": [
+      "B",
+      "B",
+      "B",
+      "G",
+      "G"
+     ]
+    }
+   },
+   "metin": "Crystal Palace son beş maçta 1 maç kazandı, 2 maç berabere kaldı, 2 maç kaybetti; 10 gol atıp 11 gol yedi. Arsenal son beş maçta hiç kaybetmedi (2 maç kazandı, 3 maç berabere kaldı); 11 gol atıp 7 gol yedi.",
+   "baslik": "Son maçlardaki gidişat"
+  },
+  {
+   "tur": "saha",
+   "veri": {
+    "ev": {
+     "ad": "Crystal Palace",
+     "sonuclar": [
+      "G",
+      "M",
+      "M",
+      "M",
+      "G"
+     ]
+    },
+    "dep": {
+     "ad": "Arsenal",
+     "sonuclar": [
+      "G",
+      "G",
+      "B",
+      "B",
+      "B"
+     ]
+    }
+   },
+   "metin": "Crystal Palace evinde son 5 maçta 2 galibiyet, 0 beraberlik, 3 mağlubiyet; Arsenal deplasmanda son 5 maçta 2 galibiyet, 3 beraberlik, 0 mağlubiyet aldı.",
+   "baslik": "Sahadaki durum"
+  },
+  {
+   "tur": "gecmis",
+   "veri": {
+    "oynanan": 10,
+    "galibiyet": {
+     "Arsenal": 7,
+     "Crystal Palace": 1
+    },
+    "beraberlik": 2
+   },
+   "metin": "Son on karşılaşmada **Arsenal daha çok kazandı**.",
+   "baslik": "Aralarındaki maçlar"
+  },
+  {
+   "tur": "sonuc",
+   "veri": {
+    "tip": "banko",
+    "secim": [
+     "2"
+    ]
+   },
+   "metin": "Bana göre Arsenal. Arsenal galibiyeti %61.",
+   "baslik": "Bana göre sonuç"
+  }
+ ],
+ "dayanaklar": [
+  {
+   "id": "guc",
+   "guc": 1.0,
+   "yon": "destek",
+   "ozet": "%19 Crystal Palace · %21 beraberlik · %61 Arsenal",
+   "taraf": "dep",
+   "baslik": "Arsenal önde",
+   "notlar": [
+    "Arsenal ile ikinci sonuç arasındaki fark 39,7 puan (15 puan ve üstü fark: önde)."
+   ],
+   "kartlar": [
+    {
+     "alt": "Bizim okuma",
+     "rows": [
+      {
+       "key": "home",
+       "label": "Crystal Palace",
+       "value": 0.19
+      },
+      {
+       "key": "draw",
+       "label": "Beraberlik",
+       "value": 0.21
+      },
+      {
+       "key": "away",
+       "label": "Arsenal",
+       "value": 0.61
+      }
+     ],
+     "type": "prob_bar"
+    }
+   ]
+  },
+  {
+   "id": "savunma_zaafi_ev",
+   "guc": 1.0,
+   "yon": "destek",
+   "ozet": "Maç başına yenilen xG 2,01",
+   "taraf": "dep",
+   "baslik": "Crystal Palace savunmada kolay şans veriyor",
+   "notlar": [
+    "Crystal Palace maç başına 2,01 xG yiyor (lig 1,54).",
+    "Rakip Arsenal maç başına 1,73 xG üretiyor (lig 1,54)."
+   ],
+   "kartlar": [
+    {
+     "alt": "Sezon maç başı değerler. Pozisyona izin verme, Yenen xG (maç başına): Crystal Palace 2,04, Arsenal 1,11, lig 1,52. Pozisyona izin verme, Rakibin şutu (maç başına): Crystal Palace 18,63, Arsenal 12,31, lig 13,90. Pozisyona izin verme, Rakibin isabetli şutu (maç başına): Crystal Palace 6,50, Arsenal 3,19, lig 4,45. Pozisyona izin verme, Verilen korner (maç başına): Crystal Palace 7,50, Arsenal 4,31, lig 4,88. Rakibin bitiriciliği, Yenen gol (maç başına): Crystal Palace 2,38, Arsenal 0,88, lig 1,42. Rakibin bitiriciliği, Yenen gol ÷ rakibin şutu: Crystal Palace 0,11, Arsenal 0,099, lig 0,102. Rakibin bitiriciliği, Yenen gol ÷ rakibin isabetli şutu: Crystal Palace 0,33, Arsenal 0,305, lig 0,319. Rakibin bitiriciliği, Yenen gol − yenen xG (maç başına): Crystal Palace 0,07, Arsenal -0,01, lig -0,10.",
+     "rows": [
+      {
+       "away": 1.11,
+       "home": 2.04,
+       "note": "xG verisi: Crystal Palace 16 maç, Arsenal 16 maç",
+       "group": "Pozisyona izin verme",
+       "label": "Yenen xG (maç başına)",
+       "league_avg": 1.52
+      },
+      {
+       "away": 12.31,
+       "home": 18.63,
+       "note": "Şut verisi: Crystal Palace 16 maç, Arsenal 16 maç",
+       "group": "Pozisyona izin verme",
+       "label": "Rakibin şutu (maç başına)",
+       "league_avg": 13.9
+      },
+      {
+       "away": 3.19,
+       "home": 6.5,
+       "note": "Şut verisi: Crystal Palace 16 maç, Arsenal 16 maç",
+       "group": "Pozisyona izin verme",
+       "label": "Rakibin isabetli şutu (maç başına)",
+       "league_avg": 4.45
+      },
+      {
+       "away": 4.31,
+       "home": 7.5,
+       "note": "Şut verisi: Crystal Palace 16 maç, Arsenal 16 maç",
+       "group": "Pozisyona izin verme",
+       "label": "Verilen korner (maç başına)",
+       "league_avg": 4.88
+      },
+      {
+       "away": 0.88,
+       "home": 2.38,
+       "group": "Rakibin bitiriciliği",
+       "label": "Yenen gol (maç başına)",
+       "league_avg": 1.42
+      },
+      {
+       "away": 0.099,
+       "home": 0.113,
+       "group": "Rakibin bitiriciliği",
+       "label": "Yenen gol ÷ rakibin şutu",
+       "league_avg": 0.102
+      },
+      {
+       "away": 0.305,
+       "home": 0.331,
+       "group": "Rakibin bitiriciliği",
+       "label": "Yenen gol ÷ rakibin isabetli şutu",
+       "league_avg": 0.319
+      },
+      {
+       "away": -0.01,
+       "home": 0.07,
+       "note": "xG verisi: Crystal Palace 200 maç, Arsenal 200 maç",
+       "group": "Rakibin bitiriciliği",
+       "label": "Yenen gol − yenen xG (maç başına)",
+       "league_avg": -0.1
+      }
+     ],
+     "type": "bar_compare",
+     "away_name": "Arsenal",
+     "home_name": "Crystal Palace"
+    },
+    {
+     "alt": "Son 5 maç ile önceki 5 maç. Yenen gol: Crystal Palace 2,20 (önceki 3,00). Yenen gol: Arsenal 1,40 (önceki 0,40). Yenen xG: Crystal Palace 1,80 (önceki 2,23). Yenen xG: Arsenal 1,71 (önceki 0,89).",
+     "note": null,
+     "rows": [
+      {
+       "band": "belirgin_iyilesme",
+       "name": "Crystal Palace",
+       "label": "Yenen gol",
+       "recent": 2.2,
+       "previous": 3.0,
+       "change_pct": -26.7
+      },
+      {
+       "band": "belirgin_kotulesme",
+       "name": "Arsenal",
+       "label": "Yenen gol",
+       "recent": 1.4,
+       "previous": 0.4,
+       "change_pct": 250.0
+      },
+      {
+       "band": "iyilesme",
+       "name": "Crystal Palace",
+       "label": "Yenen xG",
+       "recent": 1.8,
+       "previous": 2.23,
+       "change_pct": -19.3
+      },
+      {
+       "band": "belirgin_kotulesme",
+       "name": "Arsenal",
+       "label": "Yenen xG",
+       "recent": 1.71,
+       "previous": 0.89,
+       "change_pct": 92.3
+      }
+     ],
+     "type": "trend",
+     "title": "Son 5 maç / önceki 5 maç",
+     "window": 5
+    }
+   ]
+  },
+  {
+   "id": "hakim_dep",
+   "guc": 1.0,
+   "yon": "destek",
+   "ozet": "Rakip yarı sahada daha çok pas ve ceza sahasında dokunuş",
+   "taraf": "dep",
+   "baslik": "Arsenal topu ve alanı kullanıyor",
+   "notlar": [
+    "Paslarının %55'si rakip yarı sahada (eşik %52).",
+    "Rakip ceza sahasında maç başına 34,5 dokunuş (lig 25,8)."
+   ],
+   "kartlar": [
+    {
+     "alt": "Oyun stili, sezon maç başı: Topa sahip olma (%): Crystal Palace 43,60, Arsenal 58,30, lig 50,00. Pas isabeti (%): Crystal Palace 77,90, Arsenal 85,40, lig 80,40. Orta (maç başına): Crystal Palace 2,80, Arsenal 4,10, lig 4,10. Ceza sahasında dokunuş (maç başına): Crystal Palace 18,30, Arsenal 33,40, lig 25,80. Açık oyun xG (maç başına): Crystal Palace 0,96, Arsenal 1,26, lig 1,05. Duran top xG (maç başına): Crystal Palace 0,31, Arsenal 0,36, lig 0,38. Ofsayt (maç başına): Crystal Palace 2,30, Arsenal 3,10, lig 1,80.",
+     "rows": [
+      {
+       "away": 58.3,
+       "home": 43.6,
+       "group": "Oyun kurma",
+       "label": "Topa sahip olma (%)",
+       "league_avg": 50.0
+      },
+      {
+       "away": 85.4,
+       "home": 77.9,
+       "group": "Oyun kurma",
+       "label": "Pas isabeti (%)",
+       "league_avg": 80.4
+      },
+      {
+       "away": 4.1,
+       "home": 2.8,
+       "group": "Pozisyon yaratma",
+       "label": "Orta (maç başına)",
+       "league_avg": 4.1
+      },
+      {
+       "away": 33.4,
+       "home": 18.3,
+       "group": "Pozisyon yaratma",
+       "label": "Ceza sahasında dokunuş (maç başına)",
+       "league_avg": 25.8
+      },
+      {
+       "away": 1.26,
+       "home": 0.96,
+       "group": "Pozisyon yaratma",
+       "label": "Açık oyun xG (maç başına)",
+       "league_avg": 1.05
+      },
+      {
+       "away": 0.36,
+       "home": 0.31,
+       "group": "Pozisyon yaratma",
+       "label": "Duran top xG (maç başına)",
+       "league_avg": 0.38
+      },
+      {
+       "away": 3.1,
+       "home": 2.3,
+       "group": "Ofsayt",
+       "label": "Ofsayt (maç başına)",
+       "league_avg": 1.8
+      }
+     ],
+     "type": "bar_compare",
+     "away_name": "Arsenal",
+     "home_name": "Crystal Palace"
+    }
+   ]
+  },
+  {
+   "id": "kilit_eksik",
+   "guc": 1.0,
+   "yon": "destek",
+   "ozet": "Jean-Philippe Mateta yok: takımın en üretken 1. oyuncusu",
+   "taraf": "dep",
+   "baslik": "Kilit eksik: Crystal Palace",
+   "notlar": [
+    "Crystal Palace: Jean-Philippe Mateta (sakat), takımın etkili oyuncuları arasında 1. sırada.",
+    "Crystal Palace: eksik oyuncuların takım üretimindeki payı %28."
+   ],
+   "kartlar": [
+    {
+     "alt": "Eksik oyuncular. Crystal Palace: Honest Ahanor (sakat), Ismaïla Sarr (sakat), Quinten Timber (sakat), Jean-Philippe Mateta (sakat), Chadi Riad (sakat), Tyrick Mitchell (sakat), Cheick Oumar Doucouré (sakat); Arsenal: Bukayo Saka (sakat).",
+     "type": "absences",
+     "teams": [
+      {
+       "name": "Crystal Palace",
+       "players": [
+        {
+         "name": "Honest Ahanor",
+         "reason": null,
+         "status": "sakat",
+         "expected_return": "Ocak 2027 başı"
+        },
+        {
+         "name": "Ismaïla Sarr",
+         "reason": null,
+         "status": "sakat",
+         "expected_return": "Aralık 2026 sonu"
+        },
+        {
+         "name": "Quinten Timber",
+         "reason": null,
+         "status": "sakat",
+         "expected_return": "Ocak 2027 başı"
+        },
+        {
+         "name": "Jean-Philippe Mateta",
+         "reason": null,
+         "status": "sakat",
+         "expected_return": "Aralık 2026 sonu"
+        },
+        {
+         "name": "Chadi Riad",
+         "reason": null,
+         "status": "sakat",
+         "expected_return": "Haziran 2027 sonu"
+        },
+        {
+         "name": "Tyrick Mitchell",
+         "reason": null,
+         "status": "sakat",
+         "expected_return": "Aralık 2026 sonu"
+        },
+        {
+         "name": "Cheick Oumar Doucouré",
+         "reason": null,
+         "status": "sakat",
+         "expected_return": "Ocak 2027 başı"
+        }
+       ],
+       "info_available": true
+      },
+      {
+       "name": "Arsenal",
+       "players": [
+        {
+         "name": "Bukayo Saka",
+         "reason": null,
+         "status": "sakat",
+         "expected_return": "Aralık 2026 sonu"
+        }
+       ],
+       "info_available": true
+      }
+     ],
+     "source": "Maç verisi",
+     "updated_at": "2026-12-21T03:30:00.789695Z"
+    }
+   ]
+  },
+  {
+   "id": "hucum",
+   "guc": 1.0,
+   "yon": "destek",
+   "ozet": "Sezon boyunca maç başına daha çok gol atan takım Arsenal. Sezon boyunca maç başına gol: Crystal Palace 1,38, Arsenal 1,75 (lig ortalaması 1,42).",
+   "taraf": "dep",
+   "baslik": "Hücum gücü",
+   "notlar": [],
+   "kartlar": [
+    {
+     "alt": "Sezon maç başı değerler. Pozisyona girme, xG (maç başına): Crystal Palace 1,32, Arsenal 1,76, lig 1,52. Pozisyona girme, Şut (maç başına): Crystal Palace 10,13, Arsenal 13,44, lig 13,90. Pozisyona girme, İsabetli şut (maç başına): Crystal Palace 3,81, Arsenal 5,06, lig 4,45. Pozisyona girme, Korner (maç başına): Crystal Palace 2,94, Arsenal 5,00, lig 4,88. Bitiricilik, Gol (maç başına): Crystal Palace 1,38, Arsenal 1,75, lig 1,42. Bitiricilik, Gol ÷ şut: Crystal Palace 0,108, Arsenal 0,131, lig 0,102. Bitiricilik, Gol ÷ isabetli şut: Crystal Palace 0,31, Arsenal 0,379, lig 0,319. Bitiricilik, Gol − xG (maç başına): Crystal Palace -0,08, Arsenal 0,20, lig -0,10.",
+     "rows": [
+      {
+       "away": 1.76,
+       "home": 1.32,
+       "note": "xG verisi: Crystal Palace 16 maç, Arsenal 16 maç",
+       "group": "Pozisyona girme",
+       "label": "xG (maç başına)",
+       "league_avg": 1.52
+      },
+      {
+       "away": 13.44,
+       "home": 10.13,
+       "note": "Şut verisi: Crystal Palace 16 maç, Arsenal 16 maç",
+       "group": "Pozisyona girme",
+       "label": "Şut (maç başına)",
+       "league_avg": 13.9
+      },
+      {
+       "away": 5.06,
+       "home": 3.81,
+       "note": "Şut verisi: Crystal Palace 16 maç, Arsenal 16 maç",
+       "group": "Pozisyona girme",
+       "label": "İsabetli şut (maç başına)",
+       "league_avg": 4.45
+      },
+      {
+       "away": 5.0,
+       "home": 2.94,
+       "note": "Şut verisi: Crystal Palace 16 maç, Arsenal 16 maç",
+       "group": "Pozisyona girme",
+       "label": "Korner (maç başına)",
+       "league_avg": 4.88
+      },
+      {
+       "away": 1.75,
+       "home": 1.38,
+       "group": "Bitiricilik",
+       "label": "Gol (maç başına)",
+       "league_avg": 1.42
+      },
+      {
+       "away": 0.131,
+       "home": 0.108,
+       "group": "Bitiricilik",
+       "label": "Gol ÷ şut",
+       "league_avg": 0.102
+      },
+      {
+       "away": 0.379,
+       "home": 0.308,
+       "group": "Bitiricilik",
+       "label": "Gol ÷ isabetli şut",
+       "league_avg": 0.319
+      },
+      {
+       "away": 0.2,
+       "home": -0.08,
+       "note": "xG verisi: Crystal Palace 200 maç, Arsenal 200 maç",
+       "group": "Bitiricilik",
+       "label": "Gol − xG (maç başına)",
+       "league_avg": -0.1
+      }
+     ],
+     "type": "bar_compare",
+     "away_name": "Arsenal",
+     "home_name": "Crystal Palace"
+    },
+    {
+     "alt": "Son 5 maç ile önceki 5 maç. Atılan gol: Crystal Palace 2,00 (önceki 0,60). Atılan gol: Arsenal 2,20 (önceki 1,40). xG: Crystal Palace 1,14 (önceki 1,45). xG: Arsenal 2,18 (önceki 1,27).",
+     "note": null,
+     "rows": [
+      {
+       "band": "belirgin_iyilesme",
+       "name": "Crystal Palace",
+       "label": "Atılan gol",
+       "recent": 2.0,
+       "previous": 0.6,
+       "change_pct": 233.3
+      },
+      {
+       "band": "belirgin_iyilesme",
+       "name": "Arsenal",
+       "label": "Atılan gol",
+       "recent": 2.2,
+       "previous": 1.4,
+       "change_pct": 57.1
+      },
+      {
+       "band": "belirgin_kotulesme",
+       "name": "Crystal Palace",
+       "label": "xG",
+       "recent": 1.14,
+       "previous": 1.45,
+       "change_pct": -21.8
+      },
+      {
+       "band": "belirgin_iyilesme",
+       "name": "Arsenal",
+       "label": "xG",
+       "recent": 2.18,
+       "previous": 1.27,
+       "change_pct": 71.1
+      }
+     ],
+     "type": "trend",
+     "title": "Son 5 maç / önceki 5 maç",
+     "window": 5
+    }
+   ]
+  },
+  {
+   "id": "oyuncu_hucum_dep_defans_ev",
+   "guc": 0.4,
+   "yon": "risk",
+   "ozet": "Crystal Palace defans hattı düellolarda güçlü: Arsenal forvetleri için zor",
+   "taraf": "ev",
+   "baslik": "Arsenal forvetleri x Crystal Palace defans hattı",
+   "notlar": [
+    "Arsenal forvetleri (Viktor Gyökeres, Kai Havertz): ikisi toplam 1,35 xG+xA/90.",
+    "Crystal Palace defans hattı (Chris Richards, Axel Disasi, Jaydee Canvot): düelloların %68'ini kazanıyor, havada %65."
+   ],
+   "kartlar": [
+    {
+     "alt": "Arsenal · Hücum",
+     "rows": [
+      [
+       "Viktor Gyökeres · FW",
+       "0,86 xG+xA/90",
+       "0 gol, 1 asist · 2,9 şut/90"
+      ],
+      [
+       "Mikel Merino · MF",
+       "0,53 xG+xA/90",
+       "0 gol, 1 asist · 3,1 şut/90"
+      ],
+      [
+       "Kai Havertz · FW",
+       "0,49 xG+xA/90",
+       "4 gol, 1 asist · 1,4 şut/90"
+      ]
+     ],
+     "type": "table",
+     "columns": [
+      "Oyuncu",
+      "Değer",
+      "Ayrıntı"
+     ]
+    },
+    {
+     "alt": "Crystal Palace · Savunma",
+     "rows": [
+      [
+       "Axel Disasi · DF",
+       "%73 düello",
+       "havada %75"
+      ],
+      [
+       "Chris Richards · DF",
+       "%68 düello",
+       "havada %67"
+      ],
+      [
+       "Jaydee Canvot · DF",
+       "%59 düello",
+       "havada %50"
+      ]
+     ],
+     "type": "table",
+     "columns": [
+      "Oyuncu",
+      "Değer",
+      "Ayrıntı"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "mac_akisi",
+   "guc": 0.0,
+   "yon": "bilgi",
+   "ozet": "ölçüler ligle kıyaslı",
+   "taraf": "denge",
+   "baslik": "Maçın akışı",
+   "notlar": [
+    "Etiketler yalnızca kural tetiklenince çıkar: gol az için beklenen gol lig ortalamasının en az 0,3 altında ve 2,5 alt %60 üstü olmalı; bol korner için beklenen korner lig ortalamasının en az 1 üstünde olmalı. Bu maçta bunlar sağlanmadı."
+   ],
+   "kartlar": [
+    {
+     "alt": "Maçın akışı",
+     "rows": [
+      [
+       "Beklenen toplam gol",
+       "2,95",
+       "2,84",
+       "biraz üstünde"
+      ],
+      [
+       "Karşılıklı gol",
+       "%55",
+       "%53",
+       "lig düzeyinde"
+      ],
+      [
+       "2,5 üst",
+       "%57",
+       "—",
+       "yarıdan fazla"
+      ],
+      [
+       "Beraberlik",
+       "%21",
+       "%30",
+       "normal; \"beraberliğe yatkın\" çıkmadı"
+      ],
+      [
+       "Beklenen şut (toplam)",
+       "26,0",
+       "27,8",
+       "biraz altında"
+      ],
+      [
+       "Beklenen korner (toplam)",
+       "9,8",
+       "9,8",
+       "ortalama; \"bol korner\" çıkmadı"
+      ],
+      [
+       "Beklenen kart puanı (toplam)",
+       "4,1",
+       "4,4",
+       "lig düzeyinde"
+      ]
+     ],
+     "type": "table",
+     "columns": [
+      "Ölçü",
+      "Bu maç",
+      "Lig",
+      "Okuma"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "duran_toplar",
+   "guc": 0.0,
+   "yon": "bilgi",
+   "ozet": "Korner: Crystal Palace 3,8, Arsenal 6,1 (kim daha çok: Arsenal).",
+   "taraf": "denge",
+   "baslik": "Duran toplar ve sayısal beklentiler",
+   "notlar": [],
+   "kartlar": [
+    {
+     "alt": "Maç başına beklenen değerler: korner, kart puanı, şut, i̇sabetli şut, faul",
+     "rows": [
+      {
+       "away": 6.1,
+       "home": 3.8,
+       "label": "Korner"
+      },
+      {
+       "away": 1.9,
+       "home": 2.2,
+       "label": "Kart puanı"
+      },
+      {
+       "away": 15.2,
+       "home": 10.9,
+       "label": "Şut"
+      },
+      {
+       "away": 5.4,
+       "home": 3.1,
+       "label": "İsabetli şut"
+      },
+      {
+       "away": 10.2,
+       "home": 12.6,
+       "label": "Faul"
+      }
+     ],
+     "type": "stat_tiles"
+    }
+   ]
+  },
+  {
+   "id": "kapsam",
+   "guc": 0.0,
+   "yon": "bilgi",
+   "ozet": "maç başına ortalamalar; kapsamlar birbirine karıştırılmaz",
+   "taraf": "denge",
+   "baslik": "Lig mi Avrupa mı: aynı takım, ayrı sayılar",
+   "notlar": [
+    "Avrupa tabanı (Europa League, bu sezon, 108 takım-maçı): xG 1,60, şut 14,3, korner 4,8. Avrupa sayıları lig tabanıyla değil bununla kıyaslanır.",
+    "Avrupa tabanı (Champions League, bu sezon, 108 takım-maçı): xG 1,69, şut 14,6, korner 4,7. Avrupa sayıları lig tabanıyla değil bununla kıyaslanır."
+   ],
+   "kartlar": [
+    {
+     "alt": "Lig mi Avrupa mı: aynı takım, ayrı sayılar",
+     "rows": [
+      [
+       "Crystal Palace",
+       "",
+       "",
+       "",
+       ""
+      ],
+      [
+       "Maç sayısı",
+       "10 maç",
+       "6 maç",
+       "38 maç",
+       "15 maç"
+      ],
+      [
+       "Üretilen xG",
+       "1,25",
+       "1,78",
+       "1,53",
+       "2,25"
+      ],
+      [
+       "Yenilen xG",
+       "1,98",
+       "1,62",
+       "1,35",
+       "0,80"
+      ],
+      [
+       "Şut",
+       "9,6",
+       "12,3",
+       "11,6",
+       "15,3"
+      ],
+      [
+       "Yenilen şut",
+       "19,0",
+       "12,7",
+       "11,7",
+       "8,5"
+      ],
+      [
+       "Korner (kendi)",
+       "3,0",
+       "3,5",
+       "4,2",
+       "4,8"
+      ],
+      [
+       "Topa sahip olma %",
+       "44",
+       "50",
+       "46",
+       "52"
+      ],
+      [
+       "Sarı kart",
+       "2,3",
+       "1,8",
+       "1,9",
+       "1,8"
+      ]
+     ],
+     "type": "table",
+     "columns": [
+      "Ölçü",
+      "Bu sezon lig",
+      "Bu sezon Avrupa (lig aşaması; eleme maçları dahil değil)",
+      "Geçen sezon lig",
+      "Geçen sezon Avrupa (lig aşaması; eleme maçları dahil değil)"
+     ]
+    },
+    {
+     "alt": "Lig mi Avrupa mı: aynı takım, ayrı sayılar",
+     "rows": [
+      [
+       "Arsenal",
+       "",
+       "",
+       "",
+       ""
+      ],
+      [
+       "Maç sayısı",
+       "10 maç",
+       "6 maç",
+       "38 maç",
+       "8 maç"
+      ],
+      [
+       "Üretilen xG",
+       "1,72",
+       "2,05",
+       "1,71",
+       "2,54"
+      ],
+      [
+       "Yenilen xG",
+       "1,30",
+       "1,38",
+       "0,74",
+       "0,78"
+      ],
+      [
+       "Şut",
+       "13,7",
+       "19,2",
+       "14,6",
+       "16,9"
+      ],
+      [
+       "Yenilen şut",
+       "13,3",
+       "10,7",
+       "8,2",
+       "11,1"
+      ],
+      [
+       "Korner (kendi)",
+       "5,3",
+       "6,2",
+       "5,7",
+       "5,5"
+      ],
+      [
+       "Topa sahip olma %",
+       "58",
+       "56",
+       "56",
+       "55"
+      ],
+      [
+       "Sarı kart",
+       "1,8",
+       "1,7",
+       "1,3",
+       "2,2"
+      ]
+     ],
+     "type": "table",
+     "columns": [
+      "Ölçü",
+      "Bu sezon lig",
+      "Bu sezon Avrupa (lig aşaması; eleme maçları dahil değil)",
+      "Geçen sezon lig",
+      "Geçen sezon Avrupa (lig aşaması; eleme maçları dahil değil)"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "yuz_yuze",
+   "guc": 0.0,
+   "yon": "bilgi",
+   "ozet": "son 10 lig maçı, maç başına",
+   "taraf": "denge",
+   "baslik": "Takımlar yüz yüze",
+   "notlar": [],
+   "kartlar": [
+    {
+     "alt": "Takımlar yüz yüze (oyun fazlarına göre)",
+     "rows": [
+      [
+       "Topa sahipken",
+       "",
+       "",
+       "",
+       ""
+      ],
+      [
+       "Topa sahip olma %",
+       "43,7",
+       "57,9",
+       "50,0",
+       "Arsenal"
+      ],
+      [
+       "Rakip yarı sahada pas payı %",
+       "40",
+       "55",
+       "49",
+       "Arsenal"
+      ],
+      [
+       "Rakip ceza sahasında dokunuş",
+       "18,4",
+       "34,5",
+       "25,8",
+       "Arsenal"
+      ],
+      [
+       "Şut",
+       "9,6",
+       "13,7",
+       "13,9",
+       "Arsenal"
+      ],
+      [
+       "Üretilen xG",
+       "1,30",
+       "1,73",
+       "1,54",
+       "Arsenal"
+      ],
+      [
+       "Topsuzken (savunma)",
+       "",
+       "",
+       "",
+       ""
+      ],
+      [
+       "Yenilen xG",
+       "2,01",
+       "1,30",
+       "1,54",
+       "Arsenal"
+      ],
+      [
+       "Yenilen şut",
+       "19,0",
+       "13,3",
+       "13,9",
+       "Arsenal"
+      ],
+      [
+       "Müdahale",
+       "18,6",
+       "13,6",
+       "15,8",
+       "Crystal Palace"
+      ],
+      [
+       "Geçişler",
+       "",
+       "",
+       "",
+       ""
+      ],
+      [
+       "Kontradan üretilen xG",
+       "0,40",
+       "0,26",
+       "0,28",
+       "Crystal Palace"
+      ],
+      [
+       "Kontradan yenilen xG",
+       "0,30",
+       "0,16",
+       "0,28",
+       "Arsenal"
+      ],
+      [
+       "Duran toplar",
+       "",
+       "",
+       "",
+       ""
+      ],
+      [
+       "Duran toptan üretilen xG",
+       "0,44",
+       "0,40",
+       "0,40",
+       "Crystal Palace"
+      ],
+      [
+       "Duran toptan yenilen xG",
+       "0,73",
+       "0,37",
+       "0,40",
+       "Arsenal"
+      ],
+      [
+       "Korner (kendi / yenilen)",
+       "3,0 / 8,8",
+       "5,3 / 4,9",
+       "4,9",
+       ""
+      ],
+      [
+       "Disiplin",
+       "",
+       "",
+       "",
+       ""
+      ],
+      [
+       "Sarı kart / faul",
+       "2,3 / 11,4",
+       "1,8 / 10,0",
+       "2,0 / 11,6",
+       "Arsenal daha temiz"
+      ]
+     ],
+     "type": "table",
+     "columns": [
+      "Ölçü",
+      "Crystal Palace",
+      "Arsenal",
+      "Lig",
+      "Üstün"
+     ]
+    }
+   ]
+  }
+ ]
+}
