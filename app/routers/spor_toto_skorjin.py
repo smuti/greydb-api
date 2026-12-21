@@ -106,6 +106,13 @@ def paketi_oku(donem_no: Optional[int] = Query(None, ge=1)):
             "aktif": bool(kapanis and kapanis > simdi), "guncellendi": s["guncellendi"].isoformat() if hasattr(s["guncellendi"], "isoformat") else s["guncellendi"], "paket": paket}
 
 
+def _tarih_metni(t: Any) -> Optional[str]:
+    """spor_toto_matches.mac_tarihi -> ISO metin (2026-12-26T15:30:00); yoksa None."""
+    if t is None:
+        return None
+    return t.isoformat() if hasattr(t, "isoformat") else str(t)
+
+
 @router.get("/spor-toto/hafta-eslemesi")
 def hafta_eslemesi(hafta_no: int = Query(..., ge=1)):
     """Resmî hafta (oyun programı) numarasıyla haftanın 15 maçı: sıra, takımlar, FotMob maç kimliği ve takımların FotMob kimliği (logo için; bulunamayan None). Tercih/yorum/model alanı hiç dönmez."""
@@ -113,5 +120,5 @@ def hafta_eslemesi(hafta_no: int = Query(..., ge=1)):
     if not satirlar:
         raise HTTPException(status_code=404, detail="Hafta yok")
     maclar = [{"sira": m["mac_no"], "ev": m["ev_takim"], "dep": m["deplasman_takim"], "fotmob_id": m["fotmob_match_id"],
-               "ev_id": m.get("ev_fotmob_id"), "dep_id": m.get("dep_fotmob_id")} for m in satirlar]
+               "ev_id": m.get("ev_fotmob_id"), "dep_id": m.get("dep_fotmob_id"), "tarih": _tarih_metni(m.get("mac_tarihi"))} for m in satirlar]
     return {"hafta_no": hafta_no, "maclar": maclar, "eslesen": sum(1 for m in maclar if m["fotmob_id"])}
