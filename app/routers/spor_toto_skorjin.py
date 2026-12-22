@@ -17,7 +17,7 @@ from app.services.db import execute_insert, execute_query
 router = APIRouter(tags=["spor-toto-skorjin"])
 
 EN_FAZLA_BAYT = 2_000_000          # 15 maçın dayanakları (kartlarıyla birlikte) ~0,5 MB tutar; sınır bunun üstünde, kötüye kullanıma karşı yine de dar
-OYUN_NO_FARKI = 1175            # resmî oyun programı no = dönem no + 1175
+OYUN_NO_FARKI = 1175            # bizim paket (dönem) numarası = resmî oyun programı no - 1175 (iddaa'nın dönem sayacıyla bağı YOK)
 YASAK_PARCALAR = ("tercih", "yorum", "fuat", "kullanici_secim")   # anahtar adında geçemez (küçük harfe çevrilmiş)
 
 
@@ -107,9 +107,12 @@ def paketi_oku(donem_no: Optional[int] = Query(None, ge=1)):
             "aktif": bool(kapanis and kapanis > simdi), "guncellendi": s["guncellendi"].isoformat() if hasattr(s["guncellendi"], "isoformat") else s["guncellendi"], "paket": paket}
 
 
-def oynanma_oku(donem_no: int) -> Dict[int, tuple]:
-    """Dönemin en son kayıtlı iddaa oynanma yüzdeleri: {maç sırası: (1, 0, 2)}; kayıt yoksa boş."""
-    satirlar = execute_query("SELECT DISTINCT ON (mac_sira) mac_sira, yuzde_1, yuzde_0, yuzde_2 FROM greydb.spor_toto_oynanma WHERE donem_no = :d ORDER BY mac_sira, kaydedildi DESC", {"d": donem_no})
+def oynanma_oku(kapanis: datetime) -> Dict[int, tuple]:
+    """Haftanın en son kayıtlı iddaa oynanma yüzdeleri: {maç sırası: (1, 0, 2)}. Eşleşme KAPANIŞ saatiyle (dakikaya kadar) yapılır:
+    iddaa'nın dönem sayacı bizim numaramızdan bağımsızdır ve kayabilir (bu hafta 376 / 377), numarayla eşleşmek yanlış hafta ya da boş döndürür."""
+    satirlar = execute_query(
+        "SELECT DISTINCT ON (mac_sira) mac_sira, yuzde_1, yuzde_0, yuzde_2 FROM greydb.spor_toto_oynanma "
+        "WHERE date_trunc('minute', CAST(kapanis AS timestamp)) = date_trunc('minute', CAST(:k AS timestamp)) ORDER BY mac_sira, kaydedildi DESC", {"k": kapanis})
     return {int(x["mac_sira"]): (x["yuzde_1"], x["yuzde_0"], x["yuzde_2"]) for x in satirlar}
 
 
@@ -127,7 +130,8 @@ def hafta_eslemesi(hafta_no: int = Query(..., ge=1)):
     if not satirlar:
         raise HTTPException(status_code=404, detail="Hafta yok")
     try:
-        oy = oynanma_oku(hafta_no - OYUN_NO_FARKI)          # resmî oyun no -> dönem no
+        paket = paket_oku(hafta_no - OYUN_NO_FARKI)         # bizim paket numaramız resmî oyun no'dan türer; iddaa ile eşleşme yalnız kapanış saatiyle
+        oy = oynanma_oku(paket["kapanis"]) if paket and paket.get("kapanis") else {}
     except Exception:                                      # noqa: BLE001 — yüzde okunamazsa eşleme yine döner
         oy = {}
     maclar = [{"sira": m["mac_no"], "ev": m["ev_takim"], "dep": m["deplasman_takim"], "fotmob_id": m["fotmob_match_id"],
