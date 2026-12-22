@@ -251,3 +251,13 @@ def test_milli_maci_iddaa_ile_eslesir():
     iddaa = [dict(i=3288999, hn="Ermenistan", an="Kıbrıs", d=1794502800)]
     maclar = [dict(fotmob_match_id=5181929, home="Armenia", away="Cyprus", kickoff_ts=1794502800)]
     assert eslestir(iddaa, maclar)["eslesen"] == {5181929: 3288999}
+
+
+def test_portekiz_yazim_farklari_eslesir():
+    # iddaa: "Estoril Praia", "Sporting Lizbon", "A. de Viseu " (sonda boşluk); bizde: "Estoril", "Sporting CP", "Académico Viseu"
+    for a, b in [("Estoril", "Estoril Praia"), ("Sporting CP", "Sporting Lizbon"), ("Académico Viseu", "A. de Viseu ")]:
+        assert takim_benzer(a, b), (a, b)
+
+
+def test_praia_dolgusu_baska_takimi_eslestirmez():
+    assert not takim_benzer("Estoril", "Sporting Praia")
