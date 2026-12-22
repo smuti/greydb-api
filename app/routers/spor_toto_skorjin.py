@@ -17,6 +17,7 @@ from app.services.db import execute_insert, execute_query
 router = APIRouter(tags=["spor-toto-skorjin"])
 
 EN_FAZLA_BAYT = 2_000_000          # 15 maçın dayanakları (kartlarıyla birlikte) ~0,5 MB tutar; sınır bunun üstünde, kötüye kullanıma karşı yine de dar
+OYUN_NO_FARKI = 1175            # resmî oyun programı no = dönem no + 1175
 YASAK_PARCALAR = ("tercih", "yorum", "fuat", "kullanici_secim")   # anahtar adında geçemez (küçük harfe çevrilmiş)
 
 
@@ -106,6 +107,12 @@ def paketi_oku(donem_no: Optional[int] = Query(None, ge=1)):
             "aktif": bool(kapanis and kapanis > simdi), "guncellendi": s["guncellendi"].isoformat() if hasattr(s["guncellendi"], "isoformat") else s["guncellendi"], "paket": paket}
 
 
+def oynanma_oku(donem_no: int) -> Dict[int, tuple]:
+    """Dönemin en son kayıtlı iddaa oynanma yüzdeleri: {maç sırası: (1, 0, 2)}; kayıt yoksa boş."""
+    satirlar = execute_query("SELECT DISTINCT ON (mac_sira) mac_sira, yuzde_1, yuzde_0, yuzde_2 FROM greydb.spor_toto_oynanma WHERE donem_no = :d ORDER BY mac_sira, kaydedildi DESC", {"d": donem_no})
+    return {int(x["mac_sira"]): (x["yuzde_1"], x["yuzde_0"], x["yuzde_2"]) for x in satirlar}
+
+
 def _tarih_metni(t: Any) -> Optional[str]:
     """spor_toto_matches.mac_tarihi -> ISO metin (2026-12-26T15:30:00); yoksa None."""
     if t is None:
@@ -119,6 +126,11 @@ def hafta_eslemesi(hafta_no: int = Query(..., ge=1)):
     satirlar = mac_kimlikleri(hafta_no)
     if not satirlar:
         raise HTTPException(status_code=404, detail="Hafta yok")
+    try:
+        oy = oynanma_oku(hafta_no - OYUN_NO_FARKI)          # resmî oyun no -> dönem no
+    except Exception:                                      # noqa: BLE001 — yüzde okunamazsa eşleme yine döner
+        oy = {}
     maclar = [{"sira": m["mac_no"], "ev": m["ev_takim"], "dep": m["deplasman_takim"], "fotmob_id": m["fotmob_match_id"],
-               "ev_id": m.get("ev_fotmob_id"), "dep_id": m.get("dep_fotmob_id"), "tarih": _tarih_metni(m.get("mac_tarihi"))} for m in satirlar]
+               "ev_id": m.get("ev_fotmob_id"), "dep_id": m.get("dep_fotmob_id"), "tarih": _tarih_metni(m.get("mac_tarihi")),
+               "oynanma": ({"1": oy[m["mac_no"]][0], "0": oy[m["mac_no"]][1], "2": oy[m["mac_no"]][2]} if m["mac_no"] in oy else None)} for m in satirlar]
     return {"hafta_no": hafta_no, "maclar": maclar, "eslesen": sum(1 for m in maclar if m["fotmob_id"])}

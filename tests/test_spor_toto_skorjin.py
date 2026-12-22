@@ -107,7 +107,7 @@ def test_hafta_eslemesi_herkese_acik_yalniz_sira_takim_ve_fotmob_kimligi(monkeyp
     monkeypatch.setattr(r, "mac_kimlikleri", lambda hafta_no: satirlar if hafta_no == 1542 else [])
     j = client.get("/api/spor-toto/hafta-eslemesi", params={"hafta_no": 1542}).json()
     assert j["hafta_no"] == 1542 and len(j["maclar"]) == 15
-    assert j["maclar"][0] == dk.yanit_icin({"sira": 1, "ev": "A1", "dep": "B1", "fotmob_id": 5001, "ev_id": 101, "dep_id": 201, "tarih": "2026-12-26T15:30:00"})
+    assert j["maclar"][0] == dk.yanit_icin({"sira": 1, "ev": "A1", "dep": "B1", "fotmob_id": 5001, "ev_id": 101, "dep_id": 201, "tarih": "2026-12-26T15:30:00", "oynanma": None})
     assert j["maclar"][1]["tarih"] is None
     assert j["maclar"][4]["dep_id"] is None and j["maclar"][4]["ev_id"] == 105
     assert j["maclar"][2]["fotmob_id"] is None
@@ -126,3 +126,27 @@ def test_zengin_paket_dayanaklarla_yuklenir_ve_okunur():
     assert 450_000 < len(json.dumps(zengin, ensure_ascii=False)) < 1_500_000
     assert client.put("/api/spor-toto/skorjin-paketi", json=zengin, headers=ADMIN).status_code in (200, 201)
     assert len(client.get("/api/spor-toto/skorjin-paketi").json()["paket"]["maclar"][0]["dayanaklar"]) == 24
+
+
+def test_hafta_eslemesi_son_oynanma_yuzdelerini_dondurur_yoksa_none(monkeypatch):
+    satirlar = [{"mac_no": i, "ev_takim": f"A{i}", "deplasman_takim": f"B{i}", "fotmob_match_id": 5000 + i, "ev_fotmob_id": 100 + i, "dep_fotmob_id": 200 + i, "mac_tarihi": None} for i in range(1, 16)]
+    cagri = []
+    monkeypatch.setattr(r, "mac_kimlikleri", lambda hafta_no: satirlar)
+    def oku(donem_no):
+        cagri.append(donem_no)
+        return {1: (80, 9, 11), 2: (33, 30, 37)}
+    monkeypatch.setattr(r, "oynanma_oku", oku)
+    j = client.get("/api/spor-toto/hafta-eslemesi", params={"hafta_no": 1542}).json()
+    assert cagri == [1542 - 1175]                                            # resmî oyun no -> dönem no
+    assert j["maclar"][0]["oynanma"] == {"1": 80, "0": 9, "2": 11} and j["maclar"][1]["oynanma"] == {"1": 33, "0": 30, "2": 37}
+    assert j["maclar"][2]["oynanma"] is None
+
+
+def test_hafta_eslemesi_oynanma_okunamazsa_bos_gelir_ve_uc_calisir(monkeypatch):
+    satirlar = [{"mac_no": i, "ev_takim": f"A{i}", "deplasman_takim": f"B{i}", "fotmob_match_id": None, "ev_fotmob_id": None, "dep_fotmob_id": None, "mac_tarihi": None} for i in range(1, 16)]
+    monkeypatch.setattr(r, "mac_kimlikleri", lambda hafta_no: satirlar)
+    def patla(donem_no):
+        raise RuntimeError("veritabanı yok")
+    monkeypatch.setattr(r, "oynanma_oku", patla)
+    j = client.get("/api/spor-toto/hafta-eslemesi", params={"hafta_no": 1542}).json()
+    assert len(j["maclar"]) == 15 and all(m["oynanma"] is None for m in j["maclar"])
