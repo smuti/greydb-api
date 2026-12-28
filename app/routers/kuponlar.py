@@ -308,9 +308,14 @@ class BacakSonucu(BaseModel):
     sonuc: str
 
 
+# Skorjin adına girilen kuponların yazarı (web ağ geçidi bu adresle yazar).
+SKORJIN_EPOSTA = "skorjin@greysportstv.com"
+
+
 def _cikti(kupon: Dict[str, Any], k: "Kimlik") -> Dict[str, Any]:
     """Seviyeye göre kilitle; editör e-postası yalnız admin'e (gizlilik)."""
     g = kilitle(kupon, k.etkin_seviye)
+    g["kaynak"] = "skorjin" if (kupon.get("olusturan_email") or "").strip().lower() == SKORJIN_EPOSTA else "ekip"      # e-posta gizli kalır
     if not k.admin:
         g.pop("olusturan_email", None)
         g.pop("sadece_email", None)

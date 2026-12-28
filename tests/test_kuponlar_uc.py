@@ -239,3 +239,13 @@ def test_yalniz_durum_degisikligi_yayin_saatine_dokunmaz_zamanlama_ayri_gonderil
     assert k.status_code == 200 and db.kuponlar[1]["planli_verildi"] is True and db.kuponlar[1]["planli_yayin"] == "2099-01-01T00:00:00"
     client.put("/api/kuponlar/1", json={"one_cikan": True}, headers=ADMIN)
     assert db.kuponlar[1]["planli_verildi"] is False                          # yayin_zamani gönderilmedi: veritabanı mevcut saati korur
+
+
+def test_kaynak_herkese_soylenir_ama_eposta_gizli(db):
+    """Üye kuponun Skorjin'in mi ekibin mi olduğunu görür; editör e-postası görmez."""
+    client.post("/api/kuponlar", json=GIRDI, headers={**ADMIN, "X-Kullanici-Email": "Skorjin@greysportstv.com"})
+    client.post("/api/kuponlar", json=GIRDI, headers=ADMIN)
+    for basliklar in ({}, uye("elit"), ADMIN):
+        assert client.get("/api/kuponlar/1", headers=basliklar).json()["kaynak"] == "skorjin"
+        assert client.get("/api/kuponlar/2", headers=basliklar).json()["kaynak"] == "ekip"
+    assert "olusturan_email" not in client.get("/api/kuponlar/1", headers=uye("elit")).json()
