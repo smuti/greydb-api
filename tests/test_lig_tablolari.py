@@ -214,10 +214,13 @@ def standings(monkeypatch):
     import sys
     import types
 
+    import app.routers
+
     sahte_db = types.ModuleType("app.services.db")
     sahte_db.execute_query = lambda sql, params=None: []
     monkeypatch.setitem(sys.modules, "app.services.db", sahte_db)
     monkeypatch.delitem(sys.modules, "app.routers.standings", raising=False)
+    monkeypatch.setattr(app.routers, "standings", None, raising=False)     # paket niteliği de test sonunda eski haline döner (yoksa silinir)
     modul = importlib.import_module("app.routers.standings")
     yield modul
     sys.modules.pop("app.routers.standings", None)
