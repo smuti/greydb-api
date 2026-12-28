@@ -7,6 +7,7 @@ from typing import Optional, Dict, Any
 from datetime import datetime
 from app.services.db import execute_query, execute_insert
 from app.services import oyuncu_stat
+from app.services.kirp import kirp_ham, kirp_olay
 
 
 def parse_match_round(round_value) -> int:
@@ -113,7 +114,7 @@ def save_match(match_data: dict, home_team_id: int, away_team_id: int, league_id
     home_score = teams[0].get('score', 0) if len(teams) > 0 else 0
     away_score = teams[1].get('score', 0) if len(teams) > 1 else 0
     
-    raw_json = json.dumps(match_data)
+    raw_json = json.dumps(kirp_ham(match_data))
     
     if existing:
         match_id = existing[0]['id']
@@ -525,7 +526,7 @@ def save_match_events(match_id: int, match_data: dict, home_team_id: int, away_t
             "player_out": player_out,
             "is_own_goal": is_own_goal,
             "is_penalty": is_penalty,
-            "event_data": json.dumps(event)
+            "event_data": json.dumps(kirp_olay(event))
         })
 
 
