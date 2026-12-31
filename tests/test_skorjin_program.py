@@ -22,6 +22,12 @@ def mac(gun, ay=10, lig=4, lig_ad="Super Lig", ev=True, gf=1, ga=0, rakip="R", i
             "rakip": rakip, "ilk11": ilk11}
 
 
+def plan(gun, ay=10, lig=4, lig_ad="Super Lig", ev=True, rakip="R", saat=17):
+    """Henüz oynanmamış (planlı) maç: skor yok, `upcoming_matches` satırı."""
+    return {"mac_id": 9000 + gun, "tarih": datetime(2026, ay, gun, saat, 0), "league_id": lig, "lig_ad": lig_ad,
+            "home_team_id": T if ev else 9, "away_team_id": 9 if ev else T, "rakip": rakip}
+
+
 def zincir(degisimler, araliklar=None):
     """Referans maç (1 Eylül) + her değişim için bir maç; araliklar[i] önceki maça uzaklık (gün, varsayılan 7). Liste en yeniden eskiye döner."""
     araliklar = araliklar or [7] * len(degisimler)
@@ -65,6 +71,55 @@ def test_program_girdiyi_degistirmez_sira_bagimsiz():
     rows = [mac(22), mac(19), mac(15)]
     before = [dict(r) for r in rows]
     assert p.program(list(reversed(rows)), T, MAC_GUNU) == p.program(rows, T, MAC_GUNU) and rows == before
+
+
+# ---------------------------------------------------------------- planlı maçlar (maç gününden önce, henüz oynanmamış)
+def test_planli_mac_dinlenme_gununu_belirler():
+    assert p.program([mac(12)], T, MAC_GUNU, planli=[plan(20)])["days_since_last"] == 5
+
+
+def test_planli_mac_son_mac_olarak_skorsuz_ve_isaretli_gelir():
+    s = p.program([mac(12)], T, MAC_GUNU, planli=[plan(20, ev=False, rakip="Chelsea")])
+    assert s["last"] == {"d": "2026-10-20", "competition": "Super Lig", "competition_id": 4, "venue": "A", "opp": "Chelsea", "gf": None, "ga": None, "planned": True}
+
+
+def test_planli_mac_yedi_ve_on_dort_gun_sayimina_girer():
+    s = p.program([mac(12)], T, MAC_GUNU, planli=[plan(20)])
+    assert (s["matches_7d"], s["matches_14d"]) == (1, 2)
+
+
+def test_planli_avrupa_maci_european_7d_isaretler():
+    assert p.program([mac(12)], T, MAC_GUNU, planli=[plan(22, lig=11, lig_ad="Europa League")])["european_7d"] is True
+
+
+def test_hedef_macin_kendisi_ve_sonrasi_planlida_sayilmaz():
+    assert p.program([mac(12)], T, MAC_GUNU, planli=[plan(25), plan(28)]) == p.program([mac(12)], T, MAC_GUNU)
+
+
+def test_planli_yoksa_last_planned_anahtari_yoktur():
+    assert "planned" not in p.program([mac(12)], T, MAC_GUNU)["last"]
+
+
+def test_yalniz_planli_mac_varsa_da_hesaplanir():
+    assert p.program([], T, MAC_GUNU, planli=[plan(20)])["days_since_last"] == 5
+
+
+def test_ayni_planli_mac_iki_kez_gelirse_bir_sayilir():
+    assert p.program([mac(12)], T, MAC_GUNU, planli=[plan(20), plan(20)])["matches_7d"] == 1
+
+
+def test_bitmis_listede_zaten_olan_planli_mac_cift_sayilmaz():
+    s = p.program([mac(20, mid=9020)], T, MAC_GUNU, planli=[plan(20)])
+    assert s["matches_7d"] == 1 and "planned" not in s["last"]
+
+
+def test_rotasyon_planli_maclardan_etkilenmez():
+    assert p.rotasyon(zincir([2, 5, 0, 3]), T, MAC_GUNU) == p.rotasyon(zincir([2, 5, 0, 3]), T, MAC_GUNU)
+
+
+def test_planli_sorgusu_yaklasan_maclardan_simdi_ile_mac_gunu_arasini_getirir():
+    q = p.PLANLI_SQL
+    assert "public.upcoming_matches" in q and "u.match_date < :tarih" in q and "u.match_date > NOW()" in q and "u.fotmob_match_id IS NOT NULL" in q
 
 
 # ---------------------------------------------------------------- rotasyon
@@ -177,11 +232,17 @@ def test_tablo_ddl_ve_yazma_yeni_gruplar():
         assert kolon not in sql
 
 
-def test_gercek_kaynak_takim_basina_tek_sorgu_ve_bellek(monkeypatch):
+def test_gercek_kaynak_takim_basina_iki_sorgu_bitmis_ve_planli_ve_bellek(monkeypatch):
     cagrilar = []
-    monkeypatch.setattr(p, "_sorgu", lambda sql, prm: cagrilar.append(dict(prm)) or [mac(22), mac(15)])
+    monkeypatch.setattr(p, "_sorgu", lambda sql, prm: cagrilar.append(dict(prm)) or ([plan(20, ev=False)] if "upcoming_matches" in sql else [mac(22), mac(15)]))
     fn = p.program_kaynagi()
     a = fn(T, MAC_GUNU)
     b = fn(T, MAC_GUNU)
     fn(2, MAC_GUNU)
-    assert len(cagrilar) == 2 and a == b and a[0]["days_since_last"] == 3
+    assert len(cagrilar) == 4 and a == b and a[0]["days_since_last"] == 3          # 22'si bitmiş maç (3 gün), 20'si planlı (5 gün): en yakın olan 22
+
+
+def test_gercek_kaynak_planli_mac_dinlenmeyi_kisaltir(monkeypatch):
+    monkeypatch.setattr(p, "_sorgu", lambda sql, prm: [plan(23, ev=False, rakip="Chelsea")] if "upcoming_matches" in sql else [mac(12)])
+    s, _ = p.program_kaynagi()(T, MAC_GUNU)
+    assert s["days_since_last"] == 2 and s["last"]["planned"] is True and s["last"]["opp"] == "Chelsea"
